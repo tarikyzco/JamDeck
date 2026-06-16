@@ -4,15 +4,14 @@
 
 </div>
 
-# 🎮 JamDeck
+<p align="center"><img src="JamDeck.png" width="400" alt="JamDeck"></p>
+
+# JamDeck
 
 **Game jam'ler için hepsi-bir-arada masaüstü yönetim uygulaması** — oyunları
 itch.io'dan indirir, sahnede sunar, LAN üzerinden oylatır, sonuçları açıklar ve
 48 saatlik geri sayımı mekan ekranına yansıtır. Tamamen çevrimdışı çalışır
 (yalnız indirme ve güncelleme internet ister), her jam'e göre özelleştirilir.
-
-> ℹ️ **Not:** Uygulamanın kalıcı logosu henüz seçilmedi — şu anki simge geçici
-> bir yer tutucudur.
 
 ## ⬇️ İndir
 

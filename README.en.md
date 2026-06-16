@@ -4,15 +4,14 @@
 
 </div>
 
-# 🎮 JamDeck
+<p align="center"><img src="JamDeck.png" width="400" alt="JamDeck"></p>
+
+# JamDeck
 
 **All-in-one desktop toolkit for running game jams** — downloads builds from
 itch.io, presents them on stage, runs weighted LAN voting from phones, reveals
 results, and puts a themed 48-hour countdown on the venue screen. Works fully
 offline (only downloading and updates need internet), customizable for any jam.
-
-> ℹ️ **Note:** The permanent logo hasn't been chosen yet — the current icon is
-> a temporary placeholder.
 
 ## ⬇️ Download
 

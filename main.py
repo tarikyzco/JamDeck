@@ -36,6 +36,13 @@ def main():
         except Exception:
             pass
 
+    # Görev çubuğu kimliği: pencereyi exe'nin ikon kaynağıyla açıkça eşler →
+    # görev çubuğunda doğru ve NET ikon (jenerik/yanlış ikon riskini keser).
+    try:
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("tarikyzco.JamDeck")
+    except Exception:
+        pass
+
     import webview
     from backend.api import JamDeckAPI
 

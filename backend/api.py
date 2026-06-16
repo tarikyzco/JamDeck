@@ -548,6 +548,16 @@ class JamDeckAPI:
     def set_window(self, window):
         self._window = window
 
+    def toggleFullscreen(self):
+        """F11: pencereyi tam ekran <-> normal arasında geçirir (frontend
+        keydown dinleyicisinden çağrılır)."""
+        try:
+            if self._window:
+                self._window.toggle_fullscreen()
+            return {"ok": True}
+        except Exception:
+            return {"ok": False}
+
     # ------------------------------------------------------------------ helpers
 
     def _log_exc(self, where, tb):

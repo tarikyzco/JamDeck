@@ -200,6 +200,9 @@ if exist "%BAK%" (
 )
 
 :launch
+echo Ikon onbellegi yenileniyor >> "%LOG%"
+ie4uinit.exe -ClearIconCache >nul 2>&1
+ie4uinit.exe -show >nul 2>&1
 echo Uygulama yeniden baslatiliyor >> "%LOG%"
 start "" "%EXE%"
 rd /s /q "%SRC%" 2>nul

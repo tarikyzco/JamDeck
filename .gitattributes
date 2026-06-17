@@ -1,0 +1,10 @@
+# Ignore large documentation files from language statistics
+JamDeck-Guide.html linguist-documentation
+JamDeck-Tanitim.html linguist-documentation
+docs/* linguist-documentation
+
+# Mark installer files as generated
+installer.iss linguist-generated
+
+# Mark package-lock.json as generated to prevent JSON taking over
+package-lock.json linguist-generated

@@ -1,13 +1,9 @@
-# Ignore large documentation files from language statistics
-JamDeck-Guide.html linguist-vendored=true
-JamDeck-Tanitim.html linguist-vendored=true
-docs/* linguist-vendored=true
+# Force linguist to ignore all HTML files to allow Python and JS to show
+*.html linguist-detectable=false
+JamDeck-Guide.html linguist-detectable=false
+JamDeck-Tanitim.html linguist-detectable=false
+docs/* linguist-detectable=false
 
-# Ignore tests from stats
-tests/* linguist-vendored=true
-
-# Ignore package-lock to avoid JSON taking over
-package-lock.json linguist-generated=true
-
-# Ignore installer script
-installer.iss linguist-generated=true
+# Force ignore generated files
+package-lock.json linguist-generated
+installer.iss linguist-generated

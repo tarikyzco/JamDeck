@@ -2,6 +2,7 @@ import os
 import re
 import json
 import glob
+import gzip
 import html
 import time
 import shutil
@@ -145,6 +146,17 @@ def get_lan_ip() -> str:
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
     allow_reuse_address = True
     daemon_threads = True
+    # Bağlantı kuyruğu (listen backlog). socketserver varsayılanı 5'tir: QR'ı aynı
+    # anda okutan / oy gönderen kalabalıkta 6. eşzamanlı bağlantı REDDEDİLİR
+    # (ECONNREFUSED → funnel arkasında 502). Yük testi: varsayılanla 100 eşzamanlı
+    # istekte %55 ret; 1024 ile 0 ret.
+    request_queue_size = 1024
+
+
+# İstek gövdesi üst sınırı (oy/erişim JSON'u ~200 bayt; 16 KB bol pay). Daha büyüğü
+# reddedilir → kötü niyetli dev gövdeyle bellek şişirme engellenir.
+MAX_BODY = 16 * 1024
+MAX_ID_LEN = 128   # voterId / game_id / kod / PIN için makul üst sınır
 
 
 # ---------------------------------------------------------------- voter theme
@@ -213,6 +225,8 @@ class VotingServer:
         self._thread = None
         self.running = False
         self._lock = threading.Lock()
+        self._save_lock = threading.Lock()   # disk yazımlarını sıralar (ana kilidin DIŞINDA)
+        self._page_cache = {}                # (tür, token, poll_ms) -> (ham, gzip) HTML
         # access control (Faz 2): per-group one-time codes + authorized voters
         self.access = {"codes": {}, "authorized": {}}  # codes: grp->[{code,voter,ts}]; authorized: grp->[voterId]
         self._rate = {}  # ip -> [timestamps] for per-IP rate limiting
@@ -238,6 +252,7 @@ class VotingServer:
             }
         self.config = config
         self.brand = brand or {}
+        self._page_cache = {}
         self.current_game = None
         self.launched_order = []
         self.launched_games = {}
@@ -297,11 +312,12 @@ class VotingServer:
         if self.httpd and self.running:
             self.running = False
             # bekleyen oyları kaybetmeden son kez diske yaz
-            with self._lock:
-                if self._dirty:
-                    self._dirty = False
-                    self._save_votes()
+            self._flush_dirty()
             self.httpd.shutdown()
+            try:
+                self.httpd.server_close()   # portu hemen serbest bırak (yeniden Başlat için)
+            except OSError:
+                pass
             if self._thread:
                 self._thread.join()
             self.httpd = None
@@ -323,6 +339,7 @@ class VotingServer:
 
     def set_config(self, config):
         self.config = config
+        self._page_cache = {}   # etiket/ölçek değişmiş olabilir → sayfaları yeniden üret
         self._sync_codes()
         self._bump()
 
@@ -585,24 +602,56 @@ class VotingServer:
         süre (tek dosya yazımı) tutulur; bu sıklıkta önemsiz."""
         while self.running:
             time.sleep(1.5)
-            if self._dirty:
+            # Bu döngü ASLA ölmemeli: beklenmedik bir hata (disk dolu vb.) thread'i
+            # sessizce öldürürse sonraki oylar diske hiç yazılmazdı.
+            try:
+                self._flush_dirty()
+                now = time.time()
+                # aktif-voter sayacını buda: 30 sn'dir sormayan ayrılmış sayılır (dinamik poll)
+                if self._seen:
+                    cutoff = now - 30
+                    for v in [v for v, ts in list(self._seen.items()) if ts < cutoff]:
+                        self._seen.pop(v, None)
+                # rate-limit tablosunu buda (her cihaz bir anahtar → sınırsız büyümesin)
+                if self._rate:
+                    window = float((self.config.get("rateLimit") or {}).get("windowSec", 10))
+                    with self._lock:
+                        for k in [k for k, ts in self._rate.items() if not ts or now - ts[-1] > window]:
+                            self._rate.pop(k, None)
+            except Exception:
+                pass
+
+    def _flush_dirty(self):
+        """Kaydedilmemiş oy varsa diske yaz. Ana kilit YALNIZ anlık kopya için tutulur;
+        JSON yazımı + fsync kilit DIŞINDA yapılır → yazma sürerken gelen oy/poll
+        istekleri beklemez (eskiden binlerce oyda her 1.5 sn'de tüm istekler dururdu).
+        Kilit sırası her yerde: _save_lock → _lock (kilitlenme olmaz)."""
+        with self._save_lock:
+            with self._lock:
+                if not self._dirty:
+                    return
+                self._dirty = False
+                data = [dict(v) for v in self.votes]   # sığ kopya: scores değiştirilmez, yeniden atanır
+            if not self._write_votes(data):
                 with self._lock:
-                    self._dirty = False
-                    self._save_votes()
-            # aktif-voter sayacını buda: 30 sn'dir sormayan ayrılmış sayılır (dinamik poll)
-            if self._seen:
-                cutoff = time.time() - 30
-                for v in [v for v, ts in list(self._seen.items()) if ts < cutoff]:
-                    self._seen.pop(v, None)
+                    self._dirty = True   # yazılamadı → bir sonraki turda yeniden dene
 
     def _save_votes(self):
+        """Geriye dönük uyumluluk: mevcut oyların anlık kopyasını hemen yaz."""
+        with self._save_lock:
+            with self._lock:
+                data = [dict(v) for v in self.votes]
+            self._write_votes(data)
+
+    def _write_votes(self, data):
         """Oyları çökmeye/bozulmaya dayanıklı kaydet: önce .tmp'ye yaz + fsync,
         eski sağlam dosyayı .bak'a kopyala (tek-adım geri — yanlış sıfırlamayı bile
-        kurtarır), sonra atomik os.replace. Ayrıca zaman damgalı anlık görüntü."""
+        kurtarır), sonra atomik os.replace. Ayrıca zaman damgalı anlık görüntü.
+        _save_lock tutularak çağrılır. Başarıda True."""
         try:
             tmp = VOTES_FILE + ".tmp"
             with open(tmp, "w", encoding="utf-8") as f:
-                json.dump(self.votes, f, ensure_ascii=False, indent=2)
+                json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
                 f.flush()
                 os.fsync(f.fileno())
             if os.path.exists(VOTES_FILE):
@@ -611,15 +660,18 @@ class VotingServer:
                 except OSError:
                     pass
             os.replace(tmp, VOTES_FILE)   # atomik: yarım yazılmış dosya asla kalmaz
-            self._snapshot_votes()
-        except IOError:
-            pass
+            self._snapshot_votes(data)
+            return True
+        except (OSError, TypeError, ValueError):
+            return False
 
-    def _snapshot_votes(self):
+    def _snapshot_votes(self, data=None):
         """Dolu oy durumunun zaman damgalı yedeği (vote_backups/), en fazla 60 sn'de
         bir, son 30 kopya tutulur. Boş durum yedeklenmez (yanlış sıfırlama iyi
         anlık görüntüleri itip atmasın; geri alma için .bak zaten var)."""
-        if not self.votes:
+        if data is None:
+            data = self.votes
+        if not data:
             return
         now = time.time()
         if now - getattr(self, "_last_snapshot", 0) < 60:
@@ -630,7 +682,7 @@ class VotingServer:
             os.makedirs(d, exist_ok=True)
             ts = time.strftime("%Y%m%d-%H%M%S")
             with open(os.path.join(d, "votes-%s.json" % ts), "w", encoding="utf-8") as f:
-                json.dump(self.votes, f, ensure_ascii=False, indent=2)
+                json.dump(data, f, ensure_ascii=False, separators=(",", ":"))
             snaps = sorted(glob.glob(os.path.join(d, "votes-*.json")))
             for old in snaps[:-30]:
                 try:
@@ -647,16 +699,17 @@ class VotingServer:
         seats (pin authorizations + code claims) are left intact (use 'Regenerate'
         for those), but open-access auto-admit seats ARE freed so a fresh event
         starts with an empty audience (open seats are participation, not a key)."""
-        with self._lock:
-            self.votes = []
-            self._vote_index = {}
-            self._dirty = False
-            for gname, gcfg in self.config.get("groups", {}).items():
-                if gcfg.get("access", "open") == "open":
-                    self.access["authorized"].pop(gname, None)
-            self._state_ver += 1
-            self._save_votes()
-            self._save_access()
+        with self._save_lock:
+            with self._lock:
+                self.votes = []
+                self._vote_index = {}
+                self._dirty = False
+                for gname, gcfg in self.config.get("groups", {}).items():
+                    if gcfg.get("access", "open") == "open":
+                        self.access["authorized"].pop(gname, None)
+                self._state_ver += 1
+                self._save_access()
+            self._write_votes([])
         return {"ok": True}
 
     # ----------------------------------------------------------- access control
@@ -837,6 +890,37 @@ class VotingServer:
             self._rate[key] = hits
         return True
 
+    def render_page(self, kind, token, group):
+        """Voter (/v/) ya da kod panosu (/k/) HTML'i → (ham, gzip) bayt. Önbellekli:
+        sayfa ~100 KB (gömülü i18n + görseller); QR'ı aynı anda okutan yüzlerce kişi
+        için her istekte yeniden üretip sıkıştırmak yerine bir kez üretilir. Gömülü
+        ilk poll aralığı 2.5 sn'lik basamaklara yuvarlanır (önbellek birkaç girdide
+        kalır); sayfa ilk yanıttan sonra X-Poll-Ms başlığına uyar."""
+        pms = self._poll_ms()
+        pms_q = int(-(-pms // 2500) * 2500)
+        key = (kind, token, pms_q)
+        hit = self._page_cache.get(key)
+        if hit is not None:
+            return hit
+        grp_cfg = self.config.get("groups", {}).get(group, {})
+        label = grp_cfg.get("label", group)
+        brand = self.brand or {}
+        jam_name = str(brand.get("jamName") or "JAMDECK")
+        tpl = VOTER_PAGE if kind == "v" else CODES_PAGE
+        page = (tpl
+                .replace("__LABEL__", html.escape(str(label)))
+                .replace("__SCALE__", str(int(self.config.get("scale", 10) or 10)))
+                .replace("__JAM__", html.escape(jam_name.upper()))
+                .replace("/*__THEME__*/", theme_css(brand))
+                .replace("__POLL_MS__", str(pms_q))
+                .replace("/*__I18N__*/", voter_i18n_block(brand.get("language", "tr"))))
+        raw = page.encode("utf-8")
+        out = (raw, gzip.compress(raw, 6))
+        if len(self._page_cache) > 64:   # emniyet: sınırsız büyümesin
+            self._page_cache = {}
+        self._page_cache[key] = out
+        return out
+
     def claim_access(self, group, voter, code=None, pin=None):
         """Gate entry for pin/codes groups. Returns {ok} or {ok:False, error}."""
         gcfg = self.config.get("groups", {}).get(group, {})
@@ -917,12 +1001,27 @@ class VotingServer:
                 self.end_headers()
                 self.wfile.write(body)
 
+            def _send_page(self, raw, gz):
+                use_gz = "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
+                body = gz if use_gz else raw
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Vary", "Accept-Encoding")
+                if use_gz:
+                    self.send_header("Content-Encoding", "gzip")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
             def _send_404(self, msg="404 Not Found"):
+                body = msg.encode("utf-8")
                 self.send_response(404)
                 self.send_header("Content-Type", "text/plain; charset=utf-8")
                 self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
-                self.wfile.write(msg.encode("utf-8"))
+                self.wfile.write(body)
 
             def do_OPTIONS(self):
                 self.send_response(204)
@@ -947,20 +1046,7 @@ class VotingServer:
                     if group is None:
                         self._send_404("Geçersiz bağlantı")
                         return
-                    groups_config = server.config.get("groups", {})
-                    grp_cfg = groups_config.get(group, {})
-                    label = grp_cfg.get("label", group)
-                    scale = server.config.get("scale", 10)
-                    brand = server.brand or {}
-                    jam_name = str(brand.get("jamName") or "JAMDECK")
-                    html_page = (VOTER_PAGE
-                                 .replace("__LABEL__", html.escape(label))
-                                 .replace("__SCALE__", str(scale))
-                                 .replace("__JAM__", html.escape(jam_name.upper()))
-                                 .replace("/*__THEME__*/", theme_css(brand))
-                                 .replace("__POLL_MS__", str(server._poll_ms()))
-                                 .replace("/*__I18N__*/", voter_i18n_block(brand.get("language", "tr"))))
-                    self._send_html(html_page)
+                    self._send_page(*server.render_page("v", token, group))
                     return
 
                 # Kod panosu: gruba paylaşılan tek link; kullanılan kodlar canlı düşer
@@ -971,17 +1057,7 @@ class VotingServer:
                     if group is None:
                         self._send_404("Geçersiz bağlantı")
                         return
-                    grp_cfg = server.config.get("groups", {}).get(group, {})
-                    label = grp_cfg.get("label", group)
-                    brand = server.brand or {}
-                    jam_name = str(brand.get("jamName") or "JAMDECK")
-                    html_page = (CODES_PAGE
-                                 .replace("__LABEL__", html.escape(label))
-                                 .replace("__JAM__", html.escape(jam_name.upper()))
-                                 .replace("/*__THEME__*/", theme_css(brand))
-                                 .replace("__POLL_MS__", str(server._poll_ms()))
-                                 .replace("/*__I18N__*/", voter_i18n_block(brand.get("language", "tr"))))
-                    self._send_html(html_page)
+                    self._send_page(*server.render_page("k", token, group))
                     return
 
                 if path == "/api/codes":
@@ -1025,6 +1101,9 @@ class VotingServer:
                     scale = server.config.get("scale", 10)
                     access = grp_cfg.get("access", "open")
                     voter = (query.get("voter") or [None])[0]
+                    if voter and len(voter) > MAX_ID_LEN:
+                        self._send_json({"ok": False, "error": "bad_voter"}, 400)
+                        return
                     if voter:
                         server._seen[voter] = time.time()   # dinamik poll: aktif kişi sayacı
                         server._admit_open(group, voter)    # open+limit: ilk temasta koltuk rezerve et
@@ -1077,9 +1156,26 @@ class VotingServer:
                 self._send_404()
 
             def _read_json(self):
-                content_length = int(self.headers.get("Content-Length", 0))
-                body = self.rfile.read(content_length).decode("utf-8")
-                return json.loads(body)
+                """Gövdeyi güvenle oku: boyut sınırı, UTF-8 ve nesne (dict) zorunlu.
+                Her türlü bozuklukta json.JSONDecodeError → çağıran 400 döner
+                (eskiden liste/dev gövde/bozuk UTF-8 handler'ı çökertiyordu)."""
+                try:
+                    content_length = int(self.headers.get("Content-Length", 0))
+                except (TypeError, ValueError):
+                    raise json.JSONDecodeError("bad length", "", 0)
+                if content_length <= 0 or content_length > MAX_BODY:
+                    raise json.JSONDecodeError("bad length", "", 0)
+                try:
+                    data = json.loads(self.rfile.read(content_length).decode("utf-8"))
+                except UnicodeDecodeError:
+                    raise json.JSONDecodeError("bad utf-8", "", 0)
+                if not isinstance(data, dict):
+                    raise json.JSONDecodeError("not an object", "", 0)
+                for k in ("t", "voter", "game_id", "code", "pin"):
+                    v = data.get(k)
+                    if v is not None and (not isinstance(v, (str, int)) or len(str(v)) > MAX_ID_LEN):
+                        raise json.JSONDecodeError("bad field", "", 0)
+                return data
 
             def _client_ip(self):
                 return self.client_address[0] if self.client_address else "?"

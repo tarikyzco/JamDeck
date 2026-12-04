@@ -147,7 +147,7 @@ DEFAULT_CONFIG = {
     "launcher": {
         "defaultMinutes": 5,
         "onTimeUp": "kill",
-        "killDelay": 3,
+        "killDelay": 5,
         "timerOverlay": True,
         "kioskLock": True,
     },
@@ -1113,7 +1113,10 @@ class JamDeckAPI:
             if proc is None:
                 return {"ok": False, "error": "Web oyunu açılamadı (tarayıcı/dizin yok)"}
         else:
-            exe_path = g["candidates"][int(exeIndex)]
+            try:
+                exe_path = g["candidates"][int(exeIndex)]
+            except (IndexError, TypeError, ValueError):
+                return {"ok": False, "error": "Geçersiz exe seçimi"}
             try:
                 proc = subprocess.Popen(exe_path, cwd=os.path.dirname(exe_path))
             except Exception as e:
@@ -1122,7 +1125,11 @@ class JamDeckAPI:
         web_httpd = self._active_web_server  # this launch's server (None for exe)
         self._active_process = proc
         self._active_game_id = gameId
-        self._timer_stop.clear()
+        # HER başlatmaya AYRI durdurma bayrağı: eskiden tek Event set()+clear() ediliyordu;
+        # clear() o kadar hızlı geliyordu ki önceki oyunun zamanlayıcısı durduğunu hiç
+        # görmüyor, eski oyun ölünce YENİ oyunun sayaç overlay'ini kapatıyordu.
+        stop_ev = threading.Event()
+        self._timer_stop = stop_ev
 
         # push the launched game to the voting screen (if server running)
         # NOTE: no cover — voter page only needs the name; large cover dataURLs
@@ -1137,58 +1144,94 @@ class JamDeckAPI:
         cfg = self._load_config()
         launcher = cfg.get("launcher", {})
         on_timeup = launcher.get("onTimeUp", "kill")
-        kill_delay = 5 # Forced to 5 seconds per user request
+        # Kurulum'daki "Kapatma gecikmesi" ayarı (0–30 sn). Eskiden 5'e sabitlenmişti ama
+        # arayüz kendi sayacıyla ayardaki süreyi gösterip oyunu O ANDA kapatıyordu →
+        # iki farklı süre. Artık tek kaynak bu ayar; kapatmayı yalnız backend yapar.
+        try:
+            kill_delay = max(0, min(30, int(float(launcher.get("killDelay", 5)))))
+        except (TypeError, ValueError):
+            kill_delay = 5
         show_overlay = launcher.get("timerOverlay", True)
         accent = cfg.get("theme", {}).get("colors", {}).get("accent", "#00f2ff")
 
+        try:
+            total_secs = max(1, int(float(minutes) * 60))
+        except (TypeError, ValueError):
+            total_secs = 5 * 60
+
         def timer_run():
-            # Wait dynamically until the game's window is visible
-            if not self._wait_for_window(proc, timeout=60):
-                if not self._timer_stop.is_set():
-                    self._emit("game:closed", {})
+            overlay = None
+
+            def kill_own_overlay():
+                # yalnız BU başlatmanın overlay'ini kapat (yeni oyununkine dokunma)
+                if overlay is not None and overlay.poll() is None:
+                    try:
+                        overlay.terminate()
+                    except Exception:
+                        pass
+
+            def cleanup_web():
                 if web_httpd:
                     self._stop_web_server(web_httpd)
+
+            # Wait dynamically until the game's window is visible
+            if not self._wait_for_window(proc, timeout=60, stop_ev=stop_ev):
+                if not stop_ev.is_set():
+                    self._emit("game:closed", {})
+                cleanup_web()
                 return
 
-            if show_overlay and not self._timer_stop.is_set():
+            if show_overlay and not stop_ev.is_set():
                 flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
                 try:
                     args = [sys.executable]
-                    if sys.executable.lower().endswith("python.exe") or sys.executable.lower().endswith("pythonw.exe"):
+                    if sys.executable.lower().endswith(("python.exe", "pythonw.exe")):
                         args.append(sys.argv[0])
-                    args.extend(["--overlay", str(minutes), accent])
-                    self._active_overlay = subprocess.Popen(args, creationflags=flags)
-                except Exception as e:
+                    args.extend(["--overlay", str(total_secs / 60.0), accent])
+                    overlay = subprocess.Popen(args, creationflags=flags)
+                    self._active_overlay = overlay
+                except Exception:
                     pass
 
-            remaining = max(1, int(float(minutes) * 60))
-            while remaining > 0 and not self._timer_stop.is_set():
+            remaining = total_secs
+            while remaining > 0 and not stop_ev.is_set():
                 self._emit("timer:tick", {"remaining": remaining})
-                time.sleep(1)
+                if stop_ev.wait(1):
+                    break
                 remaining -= 1
                 if proc.poll() is not None:
                     self._emit("game:closed", {})
-                    self._kill_overlay()
-                    if web_httpd:
-                        self._stop_web_server(web_httpd)
+                    kill_own_overlay()
+                    cleanup_web()
                     return
 
-            if self._timer_stop.is_set():
-                self._kill_overlay()
+            if stop_ev.is_set():
+                kill_own_overlay()
                 return
 
             self._emit("timer:tick", {"remaining": 0})
-            self._emit("timer:timesup", {})
+            self._emit("timer:timesup", {"mode": on_timeup, "delay": kill_delay})
 
             if on_timeup == "kill":
-                time.sleep(kill_delay)
-                if proc.poll() is None:
-                    self._kill_pid(proc.pid)
-                self._emit("game:closed", {})
+                # gecikme boyunca "Durdur"/yeni oyun gelirse beklemeyi kes
+                if not stop_ev.wait(kill_delay):
+                    if proc.poll() is None:
+                        self._kill_pid(proc.pid)
+                    self._emit("game:closed", {})
+                kill_own_overlay()
+                cleanup_web()
+                return
 
-            self._kill_overlay()
-            if web_httpd:
-                self._stop_web_server(web_httpd)
+            # "warn" / "return": oyun AÇIK kalır. warn'da oyun üstündeki "SÜRE BİTTİ"
+            # uyarısı birkaç sn görünür; sonra sunucu (web oyunu) oyun kapanana dek yaşar.
+            if on_timeup == "warn":
+                stop_ev.wait(6)
+            kill_own_overlay()
+            while not stop_ev.is_set() and proc.poll() is None:
+                stop_ev.wait(1)
+            if not stop_ev.is_set():
+                self._emit("game:closed", {})
+            cleanup_web()
 
         threading.Thread(target=timer_run, daemon=True).start()
         return {"ok": True}
@@ -1696,21 +1739,6 @@ class JamDeckAPI:
         webbrowser.open(f"http://127.0.0.1:{self._cd_port}/")
         return {"ok": True}
 
-    def openGuide(self):
-        try:
-            guide_script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "guide_gui.py")
-            flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-            
-            args = [sys.executable]
-            if sys.executable.lower().endswith("python.exe") or sys.executable.lower().endswith("pythonw.exe"):
-                args.append(sys.argv[0]) # For PyInstaller context compatibility if needed, but here we just need python to run it
-            
-            # Actually just running the python executable with the script is enough
-            subprocess.Popen([sys.executable, guide_script], creationflags=flags)
-        except Exception as e:
-            self._emit("log", {"channel": "system", "level": "error", "line": f"Guide error: {e}"})
-        return {"ok": True}
-
     def _kill_overlay(self):
         if getattr(self, "_active_overlay", None) and self._active_overlay.poll() is None:
             try:
@@ -1731,7 +1759,9 @@ class JamDeckAPI:
             except:
                 pass
 
-    def _wait_for_window(self, proc, timeout=60):
+    def _wait_for_window(self, proc, timeout=60, stop_ev=None):
+        if stop_ev is None:
+            stop_ev = self._timer_stop
         if sys.platform != "win32":
             time.sleep(3)
             return True
@@ -1751,7 +1781,7 @@ class JamDeckAPI:
             return True
 
         while time.time() - start_time < timeout:
-            if proc.poll() is not None or getattr(self, "_timer_stop", threading.Event()).is_set():
+            if proc.poll() is not None or stop_ev.is_set():
                 return False
                 
             pids = set([proc.pid])

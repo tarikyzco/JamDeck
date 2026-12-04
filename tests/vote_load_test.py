@@ -99,6 +99,15 @@ try:
     chk("250 eşzamanlı oy: hepsi başarılı", ok == 250, f"ok={ok} err={errs}")
     chk("250 oy sunucuda kayıtlı", len(vs.votes) == 250, f"{len(vs.votes)}")
 
+    # canlı yük göstergesi trafiği görür
+    import time as _t
+    _t.sleep(1.1)   # bursts tamamlanmış saniye kovasına düşsün
+    st = vs.get_stats()
+    chk("yük göstergesi: aktif kişi sayılır", st["active"] >= 250, str(st))
+    chk("yük göstergesi: istek/sn > 0", st["rps"] > 0, str(st))
+    chk("yük göstergesi: kabul edilen oy = 250", st["votesAccepted"] == 250, str(st))
+    chk("yük göstergesi: hata yok", st["errors60"] == 0, str(st))
+
     # gzip'li voter sayfası
     req = urllib.request.Request(f"{base}/v/{tok}", headers={"Accept-Encoding": "gzip"})
     with urllib.request.urlopen(req) as resp:
@@ -126,7 +135,11 @@ try:
 
     chk("liste gövde → 400", post_raw(b"[1,2,3]") == 400)
     chk("bozuk UTF-8 → 400", post_raw(b"\xff\xfe\x00{") == 400)
-    chk("dev gövde (100 KB) → 400", post_raw(b"{" + b" " * 100_000 + b"}") == 400)
+    # sunucu dev gövdeyi OKUMADAN 400 dönüp kapatır; istemci hâlâ gönderiyorsa yanıtı
+    # "bağlantı sıfırlandı" olarak görebilir — ikisi de "reddedildi" demektir.
+    big = post_raw(b"{" + b" " * 100_000 + b"}")
+    chk("dev gövde (100 KB) → reddedildi", big in (400, "ConnectionResetError",
+                                                   "ConnectionAbortedError", "URLError"), str(big))
     chk("çok uzun voter → 400", post_raw(json.dumps({"t": tok, "game_id": "g1", "voter": "x" * 500,
                                                      "scores": {"overall": 5}}).encode()) == 400)
 

@@ -65,7 +65,7 @@ api._games = {"g": {"folder": ".", "candidates": ["game.exe"], "name": "G", "web
 
 def run(mode, delay, minutes, wait):
     cfg = api._load_config()
-    cfg["launcher"].update(onTimeUp=mode, killDelay=delay, timerOverlay=True)
+    cfg["launcher"].update(onTimeUp=mode, killDelay=delay, timerOverlay=True, kioskLock=False)
     api.saveConfig(cfg)
     procs.clear(); killed.clear(); events.clear()
     api.launchGame("g", 0, minutes)
@@ -97,6 +97,18 @@ time.sleep(2.5)
 chk("yeniden başlatma: eski oyun kapatıldı", procs[0].pid in killed)
 chk("yeniden başlatma: yeni overlay AÇIK", procs[3].alive)
 api.stopGame()
+
+# kiosk kilidi: oyun sırasında açık, oyun bitince kalkar
+if sys.platform == "win32":
+    cfg = api._load_config()
+    cfg["launcher"].update(onTimeUp="kill", killDelay=1, timerOverlay=False, kioskLock=True)
+    api.saveConfig(cfg)
+    procs.clear(); killed.clear()
+    api.launchGame("g", 0, 1 / 60)
+    time.sleep(0.6)
+    chk("kiosk: oyun sırasında kilit açık", api._kiosk is not None and api._kiosk.active)
+    time.sleep(3)
+    chk("kiosk: oyun kapanınca kilit kalktı", api._kiosk is None)
 
 # geçersiz exe indeksi çökmeden hata döner
 r = api.launchGame("g", 7, 5)

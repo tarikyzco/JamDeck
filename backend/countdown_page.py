@@ -431,17 +431,23 @@ def _make_handler(get_state):
     return Handler
 
 
-def start_countdown_server(get_state, port=DEFAULT_PORT):
-    """Serve the countdown page on 0.0.0.0:<port> (free port if busy).
+def start_countdown_server(get_state, port=DEFAULT_PORT, lan=False):
+    """Serve the countdown page on <port> (free port if busy).
+
+    Varsayılan YALNIZ bu bilgisayar (127.0.0.1): aynı PC'deki tarayıcı/OBS için
+    yeterli ve Windows güvenlik duvarı uyarısı ÇIKMAZ (0.0.0.0 uyarıyı tetikler;
+    oylamada aynı sebeple kaldırılmıştı). lan=True → ağdaki diğer cihazlar
+    (ayrı yayın PC'si) da açabilir; ilk seferde güvenlik duvarı izni sorulabilir.
 
     `get_state` is called per /config.json request and must return the
     JSON-serializable dict {countdown, jam, theme}. Returns (httpd, port);
     stop with httpd.shutdown().
     """
+    host = "0.0.0.0" if lan else "127.0.0.1"
     try:
-        httpd = _ThreadingHTTPServer(("0.0.0.0", port), _make_handler(get_state))
+        httpd = _ThreadingHTTPServer((host, port), _make_handler(get_state))
     except OSError:
-        httpd = _ThreadingHTTPServer(("0.0.0.0", 0), _make_handler(get_state))
+        httpd = _ThreadingHTTPServer((host, 0), _make_handler(get_state))
     port = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, port

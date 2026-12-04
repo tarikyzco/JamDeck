@@ -190,6 +190,7 @@ DEFAULT_CONFIG = {
         "logoLeft": None,       # dataUrl; None = boş
         "logoCenter": None,     # None -> jam.logo kullanılır
         "logoRight": None,
+        "lan": False,           # True → OBS sayfası ağdaki diğer cihazlara da açık
     },
     # Güncelleme: GitHub Releases'tan denetle/indir/kur (repo version.py'de gömülü)
     "update": {"auto": True},
@@ -544,6 +545,7 @@ class JamDeckAPI:
         self._active_game_id = None
         self._active_web_server = None   # local HTTP server for a running web game
         self._active_web_profile = None  # temp browser user-data-dir to clean up
+        self._kiosk = None               # KioskLock (oyun sırasında Win/Alt+Tab engeli)
 
     def set_window(self, window):
         self._window = window
@@ -1103,6 +1105,7 @@ class JamDeckAPI:
 
         # Kill previous game / overlay / web server
         self._timer_stop.set()
+        self._kiosk_release()
         self._kill_overlay()
         self._stop_web_server()
         if self._active_process and self._active_process.poll() is None:
@@ -1152,6 +1155,7 @@ class JamDeckAPI:
         except (TypeError, ValueError):
             kill_delay = 5
         show_overlay = launcher.get("timerOverlay", True)
+        kiosk_on = bool(launcher.get("kioskLock", True))
         accent = cfg.get("theme", {}).get("colors", {}).get("accent", "#00f2ff")
 
         try:
@@ -1171,6 +1175,9 @@ class JamDeckAPI:
                         pass
 
             def cleanup_web():
+                # kiosk kilidini yalnız HÂLÂ bu başlatma güncelse kaldır (yeni oyununkine dokunma)
+                if self._timer_stop is stop_ev:
+                    self._kiosk_release()
                 if web_httpd:
                     self._stop_web_server(web_httpd)
 
@@ -1180,6 +1187,9 @@ class JamDeckAPI:
                     self._emit("game:closed", {})
                 cleanup_web()
                 return
+
+            if kiosk_on and not stop_ev.is_set():
+                self._kiosk_engage()
 
             if show_overlay and not stop_ev.is_set():
                 flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
@@ -1207,6 +1217,7 @@ class JamDeckAPI:
 
             if stop_ev.is_set():
                 kill_own_overlay()
+                cleanup_web()
                 return
 
             self._emit("timer:tick", {"remaining": 0})
@@ -1236,8 +1247,31 @@ class JamDeckAPI:
         threading.Thread(target=timer_run, daemon=True).start()
         return {"ok": True}
 
+    def _kiosk_engage(self):
+        try:
+            try:
+                from backend.kiosk import KioskLock
+            except ImportError:
+                from kiosk import KioskLock
+            self._kiosk_release()
+            self._kiosk = KioskLock()
+            self._kiosk.start()
+        except Exception:
+            import traceback
+            self._log_exc("kiosk", traceback.format_exc())
+
+    def _kiosk_release(self):
+        k = self._kiosk
+        self._kiosk = None
+        if k is not None:
+            try:
+                k.stop()
+            except Exception:
+                pass
+
     def stopGame(self):
         self._timer_stop.set()
+        self._kiosk_release()
         self._kill_overlay()
         self._stop_web_server()
         if self._active_process and self._active_process.poll() is None:
@@ -1478,6 +1512,15 @@ class JamDeckAPI:
                 pass
         return {"ok": True}
 
+    def getVotingStats(self):
+        """Canlı yük göstergesi (oylama ekranı 3 sn'de bir sorar)."""
+        if self._voting is not None and self._voting.is_running:
+            try:
+                return {"ok": True, **self._voting.get_stats()}
+            except Exception as e:
+                return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "not_running"}
+
     def getAccessCodes(self):
         """Per-group access mode + one-time codes (claimed flags) + seat usage.
         Only meaningful while the server is running (codes live in the server)."""
@@ -1708,23 +1751,31 @@ class JamDeckAPI:
             from backend.voting_server import get_lan_ip
         except ImportError:
             from voting_server import get_lan_ip
+        lan = bool((self._load_config().get("countdown", {}) or {}).get("lan", False))
+        # erişim modu değiştiyse (yerel <-> LAN) sunucuyu yeni adrese yeniden aç
+        if getattr(self, "_cd_httpd", None) and getattr(self, "_cd_lan", None) != lan:
+            self.stopCountdownServer()
         if not getattr(self, "_cd_httpd", None):
             try:
-                self._cd_httpd, self._cd_port = start_countdown_server(self._countdown_state)
+                self._cd_httpd, self._cd_port = start_countdown_server(self._countdown_state, lan=lan)
+                self._cd_lan = lan
             except Exception as e:
                 return {"ok": False, "error": str(e)}
-        try:
-            ip = get_lan_ip()
-        except Exception:
-            ip = "127.0.0.1"
+        ip = "127.0.0.1"
+        if lan:
+            try:
+                ip = get_lan_ip()
+            except Exception:
+                pass
         url = f"http://{ip}:{self._cd_port}/"
-        return {"ok": True, "url": url, "transparentUrl": url + "?transparent=1"}
+        return {"ok": True, "url": url, "transparentUrl": url + "?transparent=1", "lan": lan}
 
     def stopCountdownServer(self):
         httpd = getattr(self, "_cd_httpd", None)
         if httpd:
             try:
                 httpd.shutdown()
+                httpd.server_close()   # portu hemen serbest bırak
             except Exception:
                 pass
             self._cd_httpd = None

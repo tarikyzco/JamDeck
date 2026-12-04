@@ -1540,7 +1540,7 @@ const DEFAULT_CONFIG = {
     rateLimit:{ enabled:true, windowSec:10, max:8 }},
   guide: {},
   countdown: { armed:false, startAt:"", durationHours:48, style:"neon",
-    logoLeft:null, logoCenter:null, logoRight:null },
+    logoLeft:null, logoCenter:null, logoRight:null, lan:false },
   update: { auto:true }
 };
 
@@ -1687,6 +1687,10 @@ function makeBridge(){
       return wait(150).then(()=>({ok:true, path:"C:\\Sonuclar.xlsx"}));
     },
     resetVotes(){ this.__votesCleared=true; this.__resetCalls=(this.__resetCalls||0)+1; return wait(120).then(()=>({ok:true})); },
+    getVotingStats(){
+      if(!this.__voting||!this.__voting.running) return Promise.resolve({ok:false,error:"not_running"});
+      return Promise.resolve({ok:true, active:128, rps:21.4, errors60:0, pollMs:2845, targetRps:45, load:0.48, votesAccepted:312});
+    },
     getAccessCodes(){
       if(!this.__voting||!this.__voting.running) return Promise.resolve({ok:false,error:"not_running"});
       const groups=(CONFIG&&CONFIG.voting&&CONFIG.voting.groups)||{};
@@ -2713,6 +2717,11 @@ function renderCountdownSetup(){
       <div class="card">
         <div class="card-head">${icon("globe")}<span class="card-title" data-t="cd_obs_title">${t("cd_obs_title")}</span></div>
         <p class="muted" style="font-size:11.5px;margin:0 0 10px" data-t="cd_obs_hint">${t("cd_obs_hint")}</p>
+        <label class="row" style="gap:9px;align-items:center;margin:0 0 4px;cursor:pointer">
+          <input type="checkbox" class="sw" id="cdLan" ${cd.lan?"checked":""}>
+          <b style="font-size:12.5px" data-t="cd_obs_lan">${t("cd_obs_lan")}</b>
+        </label>
+        <p class="muted" style="font-size:11px;margin:0 0 10px" data-t="cd_obs_lan_hint">${t("cd_obs_lan_hint")}</p>
         ${cdObsInfo?`
           <div class="link-row"><span class="who">URL</span><span class="url" data-cdcopy="${escAttr(cdObsInfo.url)}">${cdObsInfo.url}</span></div>
           <div class="link-row"><span class="who">OBS</span><span class="url" data-cdcopy="${escAttr(cdObsInfo.transparentUrl)}">${cdObsInfo.transparentUrl}</span></div>
@@ -2750,6 +2759,11 @@ function renderCountdownSetup(){
   $("#cdDur").onchange=e=>{ CONFIG.countdown.durationHours=Math.min(168,Math.max(1,parseFloat(e.target.value)||48)); save(); renderCountdownSetup(); };
   $("#cdArm").onchange=e=>{ CONFIG.countdown.armed=e.target.checked; if(e.target.checked) cdAutoFired=false; save(); };
   $("#cdOpenStage").onclick=()=>navigate("countdownstage");
+  // yerel <-> LAN değişince sunucu açıksa yeni adresle yeniden başlat
+  $("#cdLan").onchange=async e=>{ CONFIG.countdown.lan=e.target.checked; await save();
+    if(cdObsInfo){ try{ const r=await Bridge.startCountdownServer();
+      if(r&&r.ok) cdObsInfo={url:r.url, transparentUrl:r.transparentUrl||r.url+"?transparent=1"}; }catch(err){}
+      renderCountdownSetup(); } };
   $$("#cdSetupHost [data-cdstyle]").forEach(b=>b.onclick=()=>{ CONFIG.countdown.style=b.dataset.cdstyle; save(); renderCountdownSetup(); });
   $$("#cdSetupHost [data-cdpick]").forEach(b=>b.onclick=async()=>{
     const r=await Bridge.pickImage("cd_"+b.dataset.cdpick);
@@ -2813,6 +2827,7 @@ function makePyBridge(){
     exportResults:     ()        => api.exportResults(),
     resetVotes:        ()        => api.resetVotes(),
     getAccessCodes:    ()        => api.getAccessCodes(),
+    getVotingStats:    ()        => api.getVotingStats(),
     regenerateCodes:   (g)       => api.regenerateCodes(g),
 
     startDownload:  (url, key) => api.startDownload(url, key),
@@ -3576,6 +3591,7 @@ function screenVoting(){
             <span class="spacer"></span>
             <button class="btn btn-ghost btn-sm" id="voteRefresh" title="${t("refresh")}">${icon("refresh")}</button>
           </div>
+          <div id="voteLoad" class="vote-load" style="display:none;gap:7px;flex-wrap:wrap;align-items:center;margin:0 0 10px"></div>
           <div id="voteCurrent" class="vote-current"></div>
           <div id="voteResults"></div>
         </div>
@@ -3812,6 +3828,21 @@ async function fetchVoteResults(){
   const r=await Bridge.getResults();
   renderVoteCurrent(r&&r.current_game);
   renderVoteResults(r);
+  renderVoteLoad(Bridge.getVotingStats?await Bridge.getVotingStats().catch(()=>null):null);
+}
+/* CANLI YÜK GÖSTERGESİ: aktif kişi · istek/sn · son 60 sn hata. Renk, istek/sn'nin
+   güvenli hedefe (≈45/sn, Tailscale Funnel ölçümü) oranından: <%100 yeşil,
+   <%155 (~70/sn) sarı, üstü kırmızı. Funnel'ın kendi 502'leri buradan görünmez. */
+function renderVoteLoad(st){
+  const host=$("#voteLoad"); if(!host) return;
+  if(!st||!st.ok){ host.style.display="none"; host.innerHTML=""; return; }
+  const lvl=st.load<1?"ok":(st.load<1.55?"warn":"err");
+  const lvlKey={ok:"vote_load_ok",warn:"vote_load_warn",err:"vote_load_err"}[lvl];
+  host.style.display="flex";
+  host.innerHTML=`<span class="chip chip-${lvl}"><span class="dot"></span>${t(lvlKey)}</span>
+    <span class="chip">${t("vote_load_active")} <b>${st.active}</b></span>
+    <span class="chip">${t("vote_load_rps")} <b>${st.rps}</b></span>
+    <span class="chip${st.errors60?" chip-err":""}">${t("vote_load_errors")} <b>${st.errors60}</b></span>`;
 }
 function stopVotePolling(){ if(votePollTimer){ clearInterval(votePollTimer); votePollTimer=null; } }
 function startVotePolling(){ stopVotePolling(); fetchVoteResults();
@@ -3953,7 +3984,7 @@ async function startInternetTunnel(){
 }
 // ===== OYLAMA = ONLINE (tek yol; eski İnternet/LAN seçimi kaldırıldı) =====
 // Oylama her zaman internet üzerinden (Tailscale Funnel) servis edilir; sabit
-// bağlantı, ~500 kişiye kadar stabil. LAN modu + kapasite testi tamamen kaldırıldı.
+// bağlantı. Sunucu 1000 eşzamanlı kişiyle yük testli; canlı yük göstergesi (renderVoteLoad).
 function applyVotingStatus(st){
   const running=!!(st&&st.running);
   _votingRunning=running;

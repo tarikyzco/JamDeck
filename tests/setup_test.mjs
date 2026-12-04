@@ -72,7 +72,8 @@ const glowVar = await page.evaluate(()=>getComputedStyle(document.documentElemen
 step('glow slider updates --glow-a', glowVar === '60%', glowVar);
 
 // 9. language switch TR/EN
-await page.click('#suLang button[data-lang="en"]').catch(()=>{});
+// dil seçici artık 7 dilli açılır liste (eskiden TR/EN butonları)
+await page.selectOption('#suLang', 'en').catch(()=>{});
 await page.waitForTimeout(250);
 const saveLabel = await page.$eval('#suSave [data-t="save"]', el=>el.textContent).catch(()=>'');
 step('language switch to EN works', saveLabel==='Save', `saveLabel="${saveLabel}"`);

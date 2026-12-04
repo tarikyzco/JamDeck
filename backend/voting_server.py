@@ -227,6 +227,10 @@ class VotingServer:
         self._lock = threading.Lock()
         self._save_lock = threading.Lock()   # disk yazımlarını sıralar (ana kilidin DIŞINDA)
         self._page_cache = {}                # (tür, token, poll_ms) -> (ham, gzip) HTML
+        # canlı yük göstergesi: saniye -> [istek, hata] (son 60 sn tutulur)
+        self._traffic = {}
+        self._traffic_lock = threading.Lock()
+        self._votes_total = 0                # bu oturumda kabul edilen oy POST'u
         # access control (Faz 2): per-group one-time codes + authorized voters
         self.access = {"codes": {}, "authorized": {}}  # codes: grp->[{code,voter,ts}]; authorized: grp->[voterId]
         self._rate = {}  # ip -> [timestamps] for per-IP rate limiting
@@ -322,6 +326,41 @@ class VotingServer:
                 self._thread.join()
             self.httpd = None
         return {"ok": True}
+
+    # ----------------------------------------------------------- canlı yük
+    TARGET_RPS = 45.0   # dinamik poll'un hedeflediği toplam istek/sn (funnel güvenli bölge)
+
+    def _record(self, status):
+        sec = int(time.time())
+        bad = status == 429 or status >= 500
+        with self._traffic_lock:
+            b = self._traffic.get(sec)
+            if b is None:
+                b = self._traffic[sec] = [0, 0]
+                for old in [k for k in self._traffic if k < sec - 60]:
+                    del self._traffic[old]
+            b[0] += 1
+            if bad:
+                b[1] += 1
+
+    def get_stats(self, window=10):
+        """Organizatör ekranı için anlık yük: aktif kişi, istek/sn (son `window` sn
+        ortalaması), son 60 sn hata (429/5xx), önerilen poll aralığı ve yük oranı
+        (istek/sn ÷ hedef). Sunucu-dışı (funnel 502) hataları buradan görünmez."""
+        now = int(time.time())
+        with self._traffic_lock:
+            reqs = sum(v[0] for k, v in self._traffic.items() if now - window <= k < now)
+            errs = sum(v[1] for k, v in self._traffic.items() if k >= now - 60)
+        rps = reqs / float(window)
+        return {
+            "active": len(self._seen),
+            "rps": round(rps, 1),
+            "errors60": errs,
+            "pollMs": self._poll_ms(),
+            "targetRps": self.TARGET_RPS,
+            "load": round(rps / self.TARGET_RPS, 2),
+            "votesAccepted": self._votes_total,
+        }
 
     def _bump(self):
         """/api/current durum sürümünü artır → açık pollar bir sonraki seferde 200 (taze) alır."""
@@ -590,7 +629,7 @@ class VotingServer:
         # ~70 req/s → %99.6 (nadir 502); ~90 req/s → çöküş (%54). Hedefi güvenli
         # bölgenin içine (45 req/s) koyuyoruz → ~%100, bol marj.
         n = len(self._seen)              # aktif voter (flush thread 30 sn'de bir budar)
-        target_rps = 45.0
+        target_rps = self.TARGET_RPS
         ms = int(n / target_rps * 1000)
         # alt 2.5 sn (az kişide responsive), üst 25 sn (çok kişide yük düşük; ~1250 kişiye
         # kadar req/s 45 altında kalır, sonra hafif tırmanır ama 70'e (güvenli) ~1750'de ulaşır)
@@ -968,6 +1007,10 @@ class VotingServer:
             def log_message(self, format, *args):
                 pass
 
+            def send_response(self, code, message=None):
+                server._record(code)   # canlı yük göstergesi
+                super().send_response(code, message)
+
             def _send_json(self, data, status=200, etag=None, poll_ms=None):
                 body = json.dumps(data, ensure_ascii=False).encode("utf-8")
                 self.send_response(status)
@@ -1303,6 +1346,7 @@ class VotingServer:
                                 "ts": time.time()
                             })
                         server._dirty = True   # diske yazma flusher thread'e bırakılır
+                        server._votes_total += 1
                     self._send_json({"ok": True})
                     return
 

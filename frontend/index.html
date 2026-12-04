@@ -4138,7 +4138,7 @@ function wireVoting(){
                 onConfirm:()=>Bridge.openUrl(url) });
         return;
       }
-      const map={tailscale_not_installed:"vote_inet_no_ts",tailscale_not_logged_in:"vote_inet_login",tailscale_install_declined:"vote_inet_declined"};
+      const map={tailscale_not_installed:"vote_inet_no_ts",tailscale_not_logged_in:"vote_inet_login",tailscale_install_declined:"vote_inet_declined",funnel_port_busy:"vote_inet_busy"};
       const msg=(code&&map[code])?t(map[code]):t("vote_internet_fail");
       setInetStatus(msg); toast(msg+((e&&e.detail&&!map[code])?(" — "+String(e.detail).slice(0,160)):""),"error"); });
   }

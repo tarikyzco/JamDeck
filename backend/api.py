@@ -1404,14 +1404,16 @@ class JamDeckAPI:
     def _stop_tunnel(self):
         had = self._tunnel
         self._tunnel = None
+        port = None
         if isinstance(self._voting_info, dict):
             self._voting_info.pop("publicUrl", None)
+            port = self._voting_info.get("port")
         # funnel kapatmayı UI'ı BLOKLAMADAN, ve yalnız gerçekten açıldıysa yap
         # (tailscale komutları yavaş/takılabilir → 'Durdur' butonu beklemesin)
         if had:
             def _off():
                 try:
-                    self._tun().funnel_stop()
+                    self._tun().funnel_stop(port)   # yalnız kendi yönlendirmemiz
                 except Exception:
                     pass
             threading.Thread(target=_off, daemon=True).start()

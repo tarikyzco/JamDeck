@@ -357,6 +357,10 @@ def funnel_start(local_port, timeout=75):
         raise RuntimeError("tailscale_no_hostname")
     dns = st["url"][len("https://"):]
     _tunlog("funnel_start port=%d dns=%s" % (port, dns))
+    busy = funnel_port_conflict(port)
+    if busy:
+        _tunlog("443 baska servise yonlendirilmis: %s -> ezilmedi" % busy)
+        raise RuntimeError("funnel_port_busy: %s" % busy)
 
     # (1) Sertifikayı açıkça sağla. Funnel HTTPS sertifikası olmadan ÇALIŞAMAZ; bu yüzden
     # cert başarısızsa (HTTPS/Funnel kapalı, hesap desteklemiyor vb.) HEMEN dur ve
@@ -407,11 +411,58 @@ def funnel_start(local_port, timeout=75):
                            "funnel_timeout: " + (last.strip()[:200] or "aktif funnel görünmedi"))
 
 
+def _serve_status():
+    """`tailscale serve status --json` → dict (okunamazsa None)."""
+    try:
+        r = _run_ts(["serve", "status", "--json"], timeout=10)
+        raw = (r.stdout or "").strip()
+        return json.loads(raw) if raw.startswith("{") else {}
+    except Exception:
+        return None
+
+
+def _https443_proxies(status):
+    """443 (varsayılan funnel portu) üzerindeki proxy hedefleri listesi."""
+    out = []
+    for host, cfg in ((status or {}).get("Web") or {}).items():
+        if host.endswith(":443"):
+            for h in ((cfg or {}).get("Handlers") or {}).values():
+                if (h or {}).get("Proxy"):
+                    out.append(str(h["Proxy"]))
+    return out
+
+
+def _proxies_to_port(proxy, port):
+    return bool(re.search(r":%d(/|$)" % int(port), proxy))
+
+
+def funnel_port_conflict(local_port):
+    """443 başka bir yerel servise yönlendirilmişse o hedefi döndür (yoksa None).
+    Aynı makinede Tailscale ile başka projeler de yayınlanıyor olabilir; JamDeck
+    onların 443 yönlendirmesini sessizce EZMEMELİ."""
+    st = _serve_status()
+    for proxy in _https443_proxies(st):
+        if not _proxies_to_port(proxy, local_port):
+            return proxy
+    return None
+
+
 def funnel_stop(local_port=None):
-    for args in (["funnel", "--bg", "off"], ["funnel", "reset"]):
-        try:
-            _run_ts(args, timeout=8)
-            return {"ok": True}
-        except Exception:
-            continue
+    """YALNIZ JamDeck'in 443 yönlendirmesini kaldırır.
+
+    Eski sürüm `funnel --bg off` (geçersiz biçim: hiçbir şeyi kapatmıyordu) ve
+    hata olursa `funnel reset` çalıştırıyordu — reset makinedeki BÜTÜN serve/funnel
+    yapılandırmasını (başka projelerin yönlendirmeleri dahil) silerdi. Artık:
+    443 bizim porta gidiyorsa `funnel --https=443 off`; başka bir servise
+    gidiyorsa ya da durum okunamıyorsa hiçbir şeye dokunulmaz."""
+    st = _serve_status()
+    proxies = _https443_proxies(st)
+    if not proxies:
+        return {"ok": True, "skipped": "nothing_to_stop"}
+    if local_port is not None and not any(_proxies_to_port(p, local_port) for p in proxies):
+        return {"ok": True, "skipped": "not_ours"}
+    try:
+        _run_ts(["funnel", "--https=443", "off"], timeout=10)
+    except Exception:
+        pass
     return {"ok": True}

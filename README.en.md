@@ -56,15 +56,15 @@ updates use the internet. Customizable for any jam.
 
 | Presentation stage | Setup & themes |
 |---|---|
-| ![Presentation](docs/sunum.png) | ![Themes](docs/kurulum-temalar.png) |
+| ![Presentation](docs/sunum-en.png) | ![Themes](docs/kurulum-temalar-en.png) |
 
 | Voting admin | Voting on a phone | Live code board |
 |---|---|---|
-| ![Voting](docs/oylama.png) | ![Phone](docs/telefon-oylama.png) | ![Code board](docs/kod-panosu.png) |
+| ![Voting](docs/oylama-en.png) | ![Phone](docs/telefon-oylama-en.png) | ![Code board](docs/kod-panosu.png) |
 
 | Countdown (Pixel style) | Countdown setup | Results |
 |---|---|---|
-| ![Countdown](docs/sayac-pixel.png) | ![Countdown setup](docs/sayac-kurulum.png) | ![Results](docs/sonuclar.png) |
+| ![Countdown](docs/sayac-pixel-en.png) | ![Countdown setup](docs/sayac-kurulum-en.png) | ![Results](docs/sonuclar-en.png) |
 
 ## 📖 User Guide
 

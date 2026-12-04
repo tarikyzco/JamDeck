@@ -12,13 +12,53 @@ def resource_path(relative: str) -> Path:
     return base / relative
 
 
+def tolerate_unknown_infobox():
+    """itch.io oyun sayfalarındaki bilgi kutusuna zaman zaman YENİ satırlar ekler
+    (2026'da "Jams" eklendi). itch-dl tanımadığı satırda NotImplementedError ile
+    TÜM indirmeyi durdurur. Bu satırlar yalnız ek bilgidir (indirilecek dosyayı
+    etkilemez) → tanınmayanı atla, indirme sürsün."""
+    try:
+        from itch_dl import infobox
+    except Exception:
+        return
+    orig = infobox.parse_tr
+    if getattr(orig, "_jamdeck_tolerant", False):
+        return
+
+    def parse_tr(name, content):
+        try:
+            return orig(name, content)
+        except NotImplementedError:
+            print(f"[JamDeck] itch.io bilgi satırı atlandı: {name!r}", flush=True)
+            return None
+
+    parse_tr._jamdeck_tolerant = True
+    infobox.parse_tr = parse_tr
+
+
+def run_itch_dl():
+    """Gömülü itch-dl'ı çalıştır. Pencere modlu exe'de yakalanmayan hata, ekrana
+    'Unhandled exception in script' penceresi açar → hatayı stdout'a (JamDeck
+    konsoluna) yaz ve çıkış kodu 1 dön; pencere çıkmaz."""
+    tolerate_unknown_infobox()
+    try:
+        from itch_dl.cli import run as _itch_run
+        return _itch_run()
+    except SystemExit:
+        raise
+    except BaseException:
+        import traceback
+        traceback.print_exc(file=sys.stdout)
+        sys.stdout.flush()
+        return 1
+
+
 def main():
     # GÖMÜLÜ itch-dl: frozen exe kendini bu argümanla yeniden çağırır → harici
     # "itch-dl" CLI'ına (pip kurulumu) gerek kalmaz, her sistemde çalışır.
     if len(sys.argv) > 1 and sys.argv[1] == "__itch-dl__":
-        from itch_dl.cli import run as _itch_run
         sys.argv = ["itch-dl"] + sys.argv[2:]
-        sys.exit(_itch_run())
+        sys.exit(run_itch_dl())
 
     if len(sys.argv) > 1 and sys.argv[1] == "--overlay":
         from backend.overlay import run_overlay

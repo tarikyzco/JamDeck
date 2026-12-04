@@ -719,7 +719,9 @@ class JamDeckAPI:
             if getattr(sys, "frozen", False):
                 cmd = [sys.executable, "__itch-dl__", url, "--api-key", apiKey]
             else:
-                cmd = [sys.executable, "-m", "itch_dl", url, "--api-key", apiKey]
+                # dev'de de main.py üzerinden: aynı koruma (bilinmeyen satır atlama) geçerli olsun
+                main_py = str(APP_DIR.parent / "main.py")
+                cmd = [sys.executable, main_py, "__itch-dl__", url, "--api-key", apiKey]
 
             self._emit("log", {"channel": "download", "level": "info", "line": f"Connecting to {url}…"})
 

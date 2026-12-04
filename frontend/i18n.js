@@ -398,7 +398,8 @@ window.JAMDECK_I18N =
       "no_codes": "Kod yok — yöneticiden isteyin.",
       "used_count": "kullanıldı",
       "copied": "Kod kopyalandı: ",
-      "code_label": "Kod: "
+      "code_label": "Kod: ",
+      "rated_of": "{n}/{t} puanlandı"
     },
     "countdown": {
       "pre": "BAŞLAMASINA",
@@ -817,7 +818,8 @@ window.JAMDECK_I18N =
       "no_codes": "No codes — ask the admin.",
       "used_count": "used",
       "copied": "Code copied: ",
-      "code_label": "Code: "
+      "code_label": "Code: ",
+      "rated_of": "{n}/{t} rated"
     },
     "countdown": {
       "pre": "STARTS IN",
@@ -1232,7 +1234,8 @@ window.JAMDECK_I18N =
       "no_codes": "Aucun code — demandez-en à l'administrateur.",
       "used_count": "utilisé",
       "copied": "Code copié : ",
-      "code_label": "Code : "
+      "code_label": "Code : ",
+      "rated_of": "{n}/{t} notées"
     },
     "countdown": {
       "pre": "COMMENCE DANS",
@@ -1647,7 +1650,8 @@ window.JAMDECK_I18N =
       "no_codes": "Keine Codes – vom Administrator anfordern.",
       "used_count": "verwendet",
       "copied": "Code kopiert: ",
-      "code_label": "Code: "
+      "code_label": "Code: ",
+      "rated_of": "{n}/{t} bewertet"
     },
     "countdown": {
       "pre": "STARTET IN",
@@ -2062,7 +2066,8 @@ window.JAMDECK_I18N =
       "no_codes": "No hay códigos — pídelos al administrador.",
       "used_count": "usados",
       "copied": "Código copiado: ",
-      "code_label": "Código: "
+      "code_label": "Código: ",
+      "rated_of": "{n}/{t} puntuadas"
     },
     "countdown": {
       "pre": "COMIENZA EN",
@@ -2477,7 +2482,8 @@ window.JAMDECK_I18N =
       "no_codes": "Sem códigos — peça ao administrador.",
       "used_count": "usado",
       "copied": "Código copiado: ",
-      "code_label": "Código: "
+      "code_label": "Código: ",
+      "rated_of": "{n}/{t} avaliadas"
     },
     "countdown": {
       "pre": "COMEÇA EM",
@@ -2892,7 +2898,8 @@ window.JAMDECK_I18N =
       "no_codes": "コードがありません — 管理者に依頼してください。",
       "used_count": "使用済み",
       "copied": "コードをコピーしました: ",
-      "code_label": "コード: "
+      "code_label": "コード: ",
+      "rated_of": "{n}/{t} 採点済み"
     },
     "countdown": {
       "pre": "開始まで",

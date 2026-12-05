@@ -3551,11 +3551,16 @@ async function domToPng(el, scale){
   scale = scale || 2;
   const w = el.clientWidth, h = el.scrollHeight;
   let css = ""; document.querySelectorAll("style").forEach(s => css += s.textContent + "\n");
+  // jam teması (renkler/köşe/parıltı) kök öğeye SATIR İÇİ değişken olarak yazılır; <style>
+  // etiketlerinde yok → eklenmezse PNG varsayılan temayla (mavi) çıkıyordu (uçtan uca test).
+  // foreignObject içinde :root yok → değişkenler dış sarmalayıcı div'e verilir.
+  const rootVars = document.documentElement.style.cssText;
   const xml = new XMLSerializer().serializeToString(el);
   const bg = cssVar("--bg") || "#050a14";
   const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '">'
     + '<foreignObject x="0" y="0" width="100%" height="100%">'
-    + '<div xmlns="http://www.w3.org/1999/xhtml" style="width:' + w + 'px;height:' + h + 'px;background:' + bg + '">'
+    + '<div xmlns="http://www.w3.org/1999/xhtml" style="' + rootVars.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "'")
+    + ';width:' + w + 'px;height:' + h + 'px;background:' + bg + '">'
     + '<style><![CDATA[' + css + ']]></style>' + xml + '</div>'
     + '</foreignObject></svg>';
   return svgToPng(svg, w * scale, h * scale);
@@ -4360,7 +4365,8 @@ function wireResults(){
   const png=$("#resSavePng"); if(png) png.onclick=saveResultPng;
   const xls=$("#resSaveXlsx"); if(xls) xls.onclick=saveResultXlsx;
   const full=$("#resFull"); if(full) full.onclick=()=>navigate("resultstage");
-  const ex=$("#resStageExit"); if(ex) ex.onclick=()=>navigate("results");
+  // tam ekran sonuçtan dönüş yeni bir "giriş" değil → kapıyı tekrar sorma (ESC ile aynı)
+  const ex=$("#resStageExit"); if(ex) ex.onclick=()=>{ cerForceAll=true; navigate("results"); };
 }
 async function mountResults(){
   // elde sonuç yoksa ve sunucu çalışıyorsa taze sonuçları dene
@@ -4750,7 +4756,7 @@ async function init(){
     if(currentScreen==="launcher") navigate("download");
     else if(currentScreen==="qr") navigate("voting");
     else if(currentScreen==="countdownstage") navigate("countdown");
-    else if(currentScreen==="resultstage") navigate("results");
+    else if(currentScreen==="resultstage"){ cerForceAll=true; navigate("results"); }
     else if(currentScreen==="ceremony") exitCeremony();
   });
   // Tören sahnesi klavye kontrolü: ESC çıkış (ayrı), ←/Backspace/PageUp geri, DİĞER HER TUŞ ileri

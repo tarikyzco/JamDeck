@@ -2050,6 +2050,9 @@ function makeBridge(){
   let thumbCtls=[];
 
   window.mountSetup=function(){
+    // dil Kurulum dışındayken değiştiyse (kenar çubuğu) efekt/tema etiketleri eski dilde
+    // kalıyordu → her açılışta dile göre tazele
+    if(window.refreshSetupText) window.refreshSetupText();
     startThumbs();
   };
 

@@ -777,7 +777,7 @@ body.kiosk-mode .sidebar{display:none}
 .qr-stage-url{font:12.5px var(--font-mono); color:var(--text-muted); word-break:break-all; text-align:center}
 
 /* ─────────────────────────── TOAST & MODAL ─────────────────────────── */
-.toast-stack{position:fixed; right:18px; bottom:18px; z-index:60; display:flex; flex-direction:column; gap:8px}
+.toast-stack{position:fixed; right:18px; top:18px; z-index:60; display:flex; flex-direction:column; gap:8px}
 .toast{
   display:flex; align-items:center; gap:10px; padding:11px 15px; min-width:230px; max-width:380px;
   background:color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter:blur(12px);
@@ -788,8 +788,8 @@ body.kiosk-mode .sidebar{display:none}
 }
 .toast.ok{border-left-color:var(--success)} .toast.err{border-left-color:var(--error)} .toast.warn{border-left-color:var(--warning)}
 .toast.out{animation:toastOut .22s ease forwards}
-@keyframes toastIn{from{opacity:0; transform:translateY(8px)} to{opacity:1; transform:none}}
-@keyframes toastOut{to{opacity:0; transform:translateY(8px)}}
+@keyframes toastIn{from{opacity:0; transform:translateY(-8px)} to{opacity:1; transform:none}}
+@keyframes toastOut{to{opacity:0; transform:translateY(-8px)}}
 .modal-backdrop{
   position:fixed; inset:0; z-index:50; display:grid; place-items:center;
   background:color-mix(in srgb, var(--bg) 65%, transparent); backdrop-filter:blur(4px);
@@ -1448,13 +1448,21 @@ const Effects = {
 };
 
 const EFFECT_KEYS = ["none","snow","rain","starfield","plexus","orbs","matrix","aurora","confetti","fireflies","gradient","lowpoly","bubbles","waves"];
-const EFFECT_LABELS = {
-  none:{tr:"Yok",en:"None"}, snow:{tr:"Kar",en:"Snow"}, rain:{tr:"Yağmur",en:"Rain"},
-  starfield:{tr:"Yıldız Alanı",en:"Starfield"}, plexus:{tr:"Parçacık Ağı",en:"Plexus"},
-  orbs:{tr:"Küreler",en:"Orbs"}, matrix:{tr:"Matrix",en:"Matrix"}, aurora:{tr:"Aurora",en:"Aurora"},
-  confetti:{tr:"Konfeti",en:"Confetti"}, fireflies:{tr:"Ateş Böcekleri",en:"Fireflies"},
-  gradient:{tr:"Gradyan",en:"Gradient"}, lowpoly:{tr:"Geometrik",en:"Low-Poly"},
-  bubbles:{tr:"Baloncuklar",en:"Bubbles"}, waves:{tr:"Dalgalar",en:"Waves"}
+const EFFECT_LABELS = {  /* 7 dil — eskiden yalnız tr/en vardı, diğer diller İngilizceye düşüyordu */
+  none:{tr:"Yok",en:"None",fr:"Aucun",de:"Keiner",es:"Ninguno",pt:"Nenhum",ja:"なし"},
+  snow:{tr:"Kar",en:"Snow",fr:"Neige",de:"Schnee",es:"Nieve",pt:"Neve",ja:"雪"},
+  rain:{tr:"Yağmur",en:"Rain",fr:"Pluie",de:"Regen",es:"Lluvia",pt:"Chuva",ja:"雨"},
+  starfield:{tr:"Yıldız Alanı",en:"Starfield",fr:"Champ d'étoiles",de:"Sternenfeld",es:"Campo de estrellas",pt:"Campo estelar",ja:"星空"},
+  plexus:{tr:"Parçacık Ağı",en:"Plexus",fr:"Plexus",de:"Plexus",es:"Plexo",pt:"Plexo",ja:"プレクサス"},
+  orbs:{tr:"Küreler",en:"Orbs",fr:"Orbes",de:"Kugeln",es:"Orbes",pt:"Orbes",ja:"オーブ"},
+  matrix:{tr:"Matrix",en:"Matrix",fr:"Matrix",de:"Matrix",es:"Matrix",pt:"Matrix",ja:"マトリックス"},
+  aurora:{tr:"Aurora",en:"Aurora",fr:"Aurore",de:"Polarlicht",es:"Aurora",pt:"Aurora",ja:"オーロラ"},
+  confetti:{tr:"Konfeti",en:"Confetti",fr:"Confettis",de:"Konfetti",es:"Confeti",pt:"Confete",ja:"紙吹雪"},
+  fireflies:{tr:"Ateş Böcekleri",en:"Fireflies",fr:"Lucioles",de:"Glühwürmchen",es:"Luciérnagas",pt:"Vaga-lumes",ja:"ホタル"},
+  gradient:{tr:"Gradyan",en:"Gradient",fr:"Dégradé",de:"Verlauf",es:"Degradado",pt:"Gradiente",ja:"グラデーション"},
+  lowpoly:{tr:"Geometrik",en:"Low-Poly",fr:"Low-poly",de:"Low-Poly",es:"Low-poly",pt:"Low-poly",ja:"ローポリ"},
+  bubbles:{tr:"Baloncuklar",en:"Bubbles",fr:"Bulles",de:"Blasen",es:"Burbujas",pt:"Bolhas",ja:"泡"},
+  waves:{tr:"Dalgalar",en:"Waves",fr:"Vagues",de:"Wellen",es:"Olas",pt:"Ondas",ja:"波"}
 };
 
 /* ---------- CONTROLLER ----------
@@ -1842,9 +1850,11 @@ function makeBridge(){
     }).join("");
   }
 
+  const MODE_LABELS={tr:["koyu","açık"],en:["dark","light"],fr:["sombre","clair"],de:["dunkel","hell"],
+    es:["oscuro","claro"],pt:["escuro","claro"],ja:["ダーク","ライト"]};
   function modeLabel(mode){
-    if(LANG==="tr") return mode==="light"?"açık":"koyu";
-    return mode==="light"?"light":"dark";
+    const m=MODE_LABELS[LANG]||MODE_LABELS.en;
+    return mode==="light"?m[1]:m[0];
   }
 
   function themeCard(key){
@@ -1981,7 +1991,7 @@ function makeBridge(){
             <div class="card-head">${icon("clock")}<span class="card-title" data-t="sec_behavior">${t("sec_behavior")}</span></div>
             <div class="setup-row">
               <div class="lbl"><b data-t="default_minutes">${t("default_minutes")}</b><span data-t="default_minutes_sub">${t("default_minutes_sub")}</span></div>
-              <div class="ctrl"><input class="input narrow mono" id="suMin" type="number" min="1" max="60" value="${cfg.launcher.defaultMinutes}"><span class="muted" style="font-size:12px" data-t="min_unit">${t("min_unit")}</span></div>
+              <div class="ctrl"><input class="input narrow mono" id="suMin" type="number" min="0.5" max="60" step="0.5" value="${cfg.launcher.defaultMinutes}"><span class="muted" style="font-size:12px" data-t="min_unit">${t("min_unit")}</span></div>
             </div>
             <div class="setup-row">
               <div class="lbl"><b data-t="on_timeup">${t("on_timeup")}</b><span data-t="on_timeup_sub">${t("on_timeup_sub")}</span></div>
@@ -2065,8 +2075,22 @@ function makeBridge(){
       mode: modeForBg(CONFIG.theme.colors.bg)});
   }
 
+  /* OTO-KAYIT: Kurulum'daki her değişiklik (tema, renk, marka, logo, sunum ayarları…)
+     ekranda ANINDA uygulandığı halde eskiden yalnız "Kaydet"e basınca diske yazılıyordu →
+     düzenleyici kaydettiğini sanıp uygulamayı kapatınca logo/tema kayboluyordu (uçtan uca
+     testte bulundu). Artık her değişiklikten kısa süre sonra kendiliğinden kaydedilir;
+     "Kaydet" butonu onay bildirimiyle anında kaydetmeye devam eder. */
+  let _suSaveT=null;
+  function autoSave(){ if(_suSaveT) clearTimeout(_suSaveT);
+    _suSaveT=setTimeout(()=>{ _suSaveT=null; if(CONFIG) Bridge.saveConfig(CONFIG); },450); }
+  window.__setupAutoSave=autoSave;
+
   window.wireSetup=function(){
     const root=$("#screen-setup"); if(!root) return;
+    if(!root.__autoSaveWired){ root.__autoSaveWired=true;
+      ["input","change"].forEach(ev=>root.addEventListener(ev,autoSave));
+      root.addEventListener("click",e=>{ if(e.target.closest("[data-preset],[data-fx]")) autoSave(); });
+    }
 
     // marka
     $("#suName",root).oninput=e=>{ CONFIG.jam.name=e.target.value;
@@ -2088,10 +2112,10 @@ function makeBridge(){
     $("#dzLogo",root).onclick=()=>Bridge.pickImage("logo").then(r=>{ if(!r||!r.dataUrl) return;
       CONFIG.jam.logo=r.dataUrl;
       $("#dzLogo").innerHTML=dzInner(r.dataUrl,"dz_logo_t","dz_logo_s");
-      if(window.__refreshBrand) window.__refreshBrand(); });
+      if(window.__refreshBrand) window.__refreshBrand(); autoSave(); });
     $("#dzBg",root).onclick=()=>Bridge.pickImage("background").then(r=>{ if(!r||!r.dataUrl) return;
       CONFIG.jam.background=r.dataUrl;
-      $("#dzBg").innerHTML=dzInner(r.dataUrl,"dz_bg_t","dz_bg_s"); });
+      $("#dzBg").innerHTML=dzInner(r.dataUrl,"dz_bg_t","dz_bg_s"); autoSave(); });
 
     // tema presetleri
     $$("[data-preset]",root).forEach(b=>b.onclick=()=>{
@@ -2271,7 +2295,7 @@ function makeBridge(){
     $$(".fx-card").forEach(card=>{ const k=card.dataset.fx; const lbl=card.querySelector(".fx-label");
       if(lbl&&EFFECT_LABELS[k]) lbl.textContent=EFFECT_LABELS[k][LANG]||EFFECT_LABELS[k].en; });
     $$("[data-mode-label]").forEach(sp=>{ const k=sp.dataset.modeLabel;
-      if(THEME_PRESETS[k]) sp.textContent=(LANG==="tr")?(THEME_PRESETS[k].mode==="light"?"açık":"koyu"):THEME_PRESETS[k].mode; });
+      if(THEME_PRESETS[k]) sp.textContent=modeLabel(THEME_PRESETS[k].mode); });
     // JS ile üretilen <option>'lar data-t taşımaz → dil değişince elle tazele (seçim korunur)
     const nf=$("#suNameFont"); if(nf) nf.innerHTML=fontOptions(CONFIG.jam.nameFont);
     const tf=$("#suTagFont");  if(tf) tf.innerHTML=fontOptions(CONFIG.jam.taglineFont);
@@ -2844,6 +2868,7 @@ function makePyBridge(){
     }),
 
     scanGames:   ()                        => api.scanGames(),
+    getCover:    (gid)                     => api.getCover(gid),
     setGameInfo: (gid, name, team)         => api.setGameInfo(gid, name, team),
     launchGame:  (gid, exeIdx, mins)       => api.launchGame(gid, exeIdx, mins),
     stopGame:    ()                        => api.stopGame(),
@@ -2868,6 +2893,10 @@ function escAttr(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/
 /* Oyun adı / takım / itch-dl log satırı gibi DIŞ kaynaklı metinler innerHTML'e
    girmeden önce MUTLAKA bundan geçer: itch sayfasındaki başlık katılımcının
    elindedir; kaçışsız basılırsa uygulama içinde JS çalıştırabilir (pywebview API'sine erişir). */
+/* Takım adları büyük harfle gösterilir (CSS uppercase). Türkçe arayüzde tarayıcı Türkçe
+   kuralını uygular: "misterkstro" → "MİSTERKSTRO". Adda Türkçe harf yoksa nötr dil ver
+   (→ "MISTERKSTRO"); Türkçe adlar ("Ayşe'nin Ekibi") Türkçe kuralla kalır. */
+function nameLang(s){ return /[çğıöşüÇĞİÖŞÜ]/.test(String(s||"")) ? "tr" : "en"; }
 function escHtml(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;"); }
 
 /* ---------- TOASTS ---------- */
@@ -3089,6 +3118,14 @@ function setDlStatus(state){
 
 function wireDownload(){
   const eye=$("#dlKeyEye"), key=$("#dlKey");
+  // jam linki + API anahtarı yazılınca kaydedilir (eskiden yalnız İndir'e basınca →
+  // indirmeden önce uygulama kapanırsa yapıştırılan anahtar kayboluyordu)
+  let _itchT=null;
+  const saveItch=()=>{ if(_itchT) clearTimeout(_itchT); _itchT=setTimeout(()=>{
+    CONFIG.itch={ jamUrl:$("#dlUrl").value.trim(), apiKey:$("#dlKey").value.trim() };
+    Bridge.saveConfig(CONFIG); },500); };
+  $("#dlUrl").addEventListener("input",saveItch);
+  key.addEventListener("input",saveItch);
   eye.onclick=()=>{ const show=key.type==="password"; key.type=show?"text":"password"; eye.innerHTML=icon(show?"eyeoff":"eye"); };
   $("#dlOpenDir").onclick=()=>Bridge.openGamesFolder();
 
@@ -3127,6 +3164,7 @@ function wireDownload(){
   });
   Bridge.on("download:done",d=>{
     $("#dlBar").classList.remove("indeterminate");
+    if(d&&d.cancelled){ setDlStatus("idle"); setDlRunningUI(false); setStage(null); toast(t("dl_cancelled"),"info"); return; }
     if(d&&d.ok===false){ setDlStatus("error"); setDlRunningUI(false); setStage(null); return; }
     // indirme bitti → açma/düzenleme otomatik zincirlenir (backend başlatır)
     setStage("extract");
@@ -3198,7 +3236,7 @@ function renderHero(){
       <div class="art-img" style="background-image:url('${cover}')"></div>
     </div>
     <div class="hero-info">
-      <span class="team">${escHtml(g.team)}</span>
+      <span class="team" lang="${nameLang(g.team)}">${escHtml(g.team)}</span>
       <h2>${escHtml(g.game)}</h2>
       <div class="hero-chips">
         ${g.is_broken ? `<span class="chip chip-err">${icon("alert")} ${t("broken_label")}</span>` : ""}
@@ -3214,12 +3252,12 @@ function renderHero(){
         <button class="btn btn-ghost btn-sm" id="heroEdit" title="${t("edit_name")}">✏️ <span data-t="edit_name">${t("edit_name")}</span></button>
         <div class="duration-box">
           <label for="llMinutes" data-t="time_limit">${t("time_limit")}</label>
-          <input class="input" id="llMinutes" type="number" min="1" max="60" value="${window.__llMinutes||CONFIG.launcher.defaultMinutes}">
+          <input class="input" id="llMinutes" type="number" min="0.5" max="60" step="0.5" value="${window.__llMinutes||CONFIG.launcher.defaultMinutes}">
           <span class="muted" style="font-size:12px" data-t="min_unit">${t("min_unit")}</span>
         </div>
       </div>
     </div>`;
-  const mins=$("#llMinutes"); if(mins) mins.oninput=e=>{ window.__llMinutes=parseInt(e.target.value)||CONFIG.launcher.defaultMinutes; };
+  const mins=$("#llMinutes"); if(mins) mins.oninput=e=>{ window.__llMinutes=parseFloat(e.target.value)||CONFIG.launcher.defaultMinutes; };
   const play=$("#heroPlay"); if(play) play.onclick=()=>startGame(g);
   const sw=$("#heroSwitch"); if(sw) sw.onclick=()=>{ g.currentExe=(g.currentExe+1)%g.exes.length; renderHero(); };
   const ed=$("#heroEdit"); if(ed) ed.onclick=()=>editGameInfo(g);
@@ -3259,20 +3297,20 @@ function renderGameRows(filter=""){
     const thumb=g.cover?`style="background-image:url('${g.cover}')"`:"";
     return `<button class="game-row ${g.id===selectedGameId?"selected":""}" data-game="${escAttr(g.id)}">
       <span class="thumb" ${thumb}>${g.cover?"":init}</span>
-      <span class="meta"><span class="team ${g.is_broken?"broken":""}">${g.is_broken?"⚠ ":""}${escHtml(g.team)}</span><span class="name">${escHtml(g.game)}</span></span>
+      <span class="meta"><span class="team ${g.is_broken?"broken":""}" lang="${nameLang(g.team)}">${g.is_broken?"⚠ ":""}${escHtml(g.team)}</span><span class="name">${escHtml(g.game)}</span></span>
     </button>`;
   }).join("");
   $$(".game-row",rows).forEach(b=>b.onclick=()=>{ selectedGameId=b.dataset.game; renderGameRows(filter); renderHero(); });
 }
 
 function startGame(g){
-  const mins=parseInt($("#llMinutes")?.value)||CONFIG.launcher.defaultMinutes;
+  const mins=Math.max(0.5,parseFloat($("#llMinutes")?.value)||CONFIG.launcher.defaultMinutes);
   Bridge.launchGame(g.id,g.currentExe,mins);
 }
 
 function wireLauncher(){
   $("#llRefresh").onclick=()=>{
-    Bridge.scanGames().then(g=>{ GAMES=g; if(!GAMES.find(x=>x.id===selectedGameId))selectedGameId=GAMES[0]?.id; renderGameRows($("#llSearch").value); renderHero(); }); };
+    Bridge.scanGames().then(g=>{ GAMES=g; if(!GAMES.find(x=>x.id===selectedGameId))selectedGameId=GAMES[0]?.id; renderGameRows($("#llSearch").value); renderHero(); loadCovers(); }); };
   $("#llSearch").oninput=e=>renderGameRows(e.target.value);
   $("#kioskExit").onclick=()=>navigate("download");
 }
@@ -4252,7 +4290,7 @@ function renderResults(hostSel){
     return `<div class="pod ${cls}">
       <span class="medal">${MEDALS[i]||""}</span>
       <div class="p-cover" ${cover}></div>
-      <span class="p-team">${escHtml(meta.team||"")}</span>
+      <span class="p-team" lang="${nameLang(meta.team)}">${escHtml(meta.team||"")}</span>
       <span class="p-name">${escHtml(g.name||g.id)}</span>
       <span class="score-badge">${g.weighted!=null?g.weighted:0}<small>/${scale}</small></span>
       ${gbarsHTML(g,scale,gkeys,glabel)}
@@ -4265,7 +4303,7 @@ function renderResults(hostSel){
         const i=j+3, meta=gameMeta(g.id);
         return `<div class="rank-row" data-rank="${i+1}">
           <span class="rk">${i+1}</span>
-          <div class="r-meta"><div class="r-name">${escHtml(g.name||g.id)}</div><div class="r-team">${escHtml(meta.team||"")}</div></div>
+          <div class="r-meta"><div class="r-name">${escHtml(g.name||g.id)}</div><div class="r-team" lang="${nameLang(meta.team)}">${escHtml(meta.team||"")}</div></div>
           ${gbarsHTML(g,scale,gkeys,glabel)}
           <span class="score-badge">${g.weighted!=null?g.weighted:0}</span>
         </div>`;
@@ -4281,6 +4319,15 @@ async function saveResultPng(){
   try{
     // ekrandaki görünümü direkt yakala; sorun olursa poster'a düş
     let dataUrl;
+    // kapaklar ekranda dosya adresiyle (file://) gösterilir; SVG→PNG dönüşümü dış dosya
+    // yükleyemez → dışa aktarmadan önce sonuçtaki oyunların kapaklarını gömülü veriye çevir
+    if(Bridge.getCover){
+      for(const rg of (LAST_RESULTS.games||[])){
+        const g=GAMES.find(x=>x.id===rg.id);
+        if(g&&g.hasCover&&!String(g.cover||"").startsWith("data:")){ try{ const d=await Bridge.getCover(g.id); if(d) g.cover=d; }catch(e){} }
+      }
+      renderResults();
+    }
     try{ dataUrl=await domToPng($("#resStage"),2); }
     catch(e){ console.warn("domToPng başarısız, poster yedeği:",e); dataUrl=await svgToPng(buildResultsPoster(LAST_RESULTS),1080,1920); }
     const fname=((CONFIG.jam.name||"JamDeck").replace(/[^\w\-]+/g,"_"))+"_Sonuclar.png";
@@ -4324,6 +4371,7 @@ async function mountResults(){
     }catch(e){}
   }
   await ensureGamesLoaded();
+  await ensureCovers(((LAST_RESULTS&&LAST_RESULTS.games)||[]).slice(0,10).map(g=>g.id));  // podyum/tören kapaklı açılsın
   const games=((LAST_RESULTS&&LAST_RESULTS.games)||[]);
   if(!games.length){ setResultsHeadVisible(true); renderResults(); return; }   // sonuç yok → mevcut boş durum
   if(cerForceAll){ cerForceAll=false; revealAllResults(); return; }             // törenden geldi → direkt tüm sonuç
@@ -4493,7 +4541,7 @@ function cerRender(animate){
   stage.innerHTML=`<div class="cer-reveal ${cls}">
       <div class="cer-badge">${badge}</div>
       ${cerCover(meta)}
-      <span class="cer-team">${escHtml(meta.team||"")}</span>
+      <span class="cer-team" lang="${nameLang(meta.team)}">${escHtml(meta.team||"")}</span>
       <span class="cer-name">${escHtml(g.name||g.id||"")}</span>
       <span class="cer-score">${g.weighted!=null?g.weighted:0}<small>/${scale}</small></span>
     </div>${miniHTML}`;
@@ -4564,6 +4612,30 @@ async function ensureGamesLoaded(){
   gamesLoaded=true;
   if(GAMES.length && !GAMES.find(x=>x.id===selectedGameId)) selectedGameId=GAMES[0].id;
   renderGameRows($("#llSearch")?.value||""); renderHero();
+  loadCovers();
+}
+/* belirli oyunların kapağını hemen getir (sonuç podyumu/tören için) */
+async function ensureCovers(ids){
+  if(!Bridge.getCover) return;
+  for(const id of ids){ const g=GAMES.find(x=>x.id===id);
+    if(g&&g.hasCover&&!g.cover){ try{ g.cover=await Bridge.getCover(id); }catch(e){} } }
+}
+/* KAPAKLAR SONRADAN: tarama kapaksız döner (liste anında görünür); kapaklar oyun oyun
+   istenip yerine konur. Tek seferde dev dataURL yükü yok → liste bekletmez. */
+let _coverGen=0;
+async function loadCovers(){
+  const gen=++_coverGen;
+  if(!Bridge.getCover) return;
+  for(const g of GAMES){
+    if(gen!==_coverGen) return;            // yeni tarama başladı → eskisini bırak
+    if(g.cover||!g.hasCover) continue;
+    let c=null; try{ c=await Bridge.getCover(g.id); }catch(e){}
+    if(!c||gen!==_coverGen) continue;
+    g.cover=c;
+    const th=document.querySelector(`#llRows .game-row[data-game="${CSS.escape(g.id)}"] .thumb`);
+    if(th){ th.style.backgroundImage=`url('${c}')`; th.textContent=""; }
+    if(g.id===selectedGameId && currentScreen==="launcher") renderHero();
+  }
 }
 
 /* ============================================================
@@ -4632,6 +4704,11 @@ async function init(){
 
   CONFIG = await Bridge.getConfig();
   const firstRun = !!CONFIG.__firstRun; delete CONFIG.__firstRun;
+  // ilk açılış: arayüz dili sistemin dilinden (Türkçe Windows'ta İngilizce açılıyordu)
+  if(firstRun){
+    const sys=String((navigator.languages&&navigator.languages[0])||navigator.language||"").slice(0,2).toLowerCase();
+    if(sys && typeof STRINGS!=="undefined" && STRINGS[sys]) CONFIG.jam.language=sys;
+  }
   if(!CONFIG.itch) CONFIG.itch={jamUrl:"",apiKey:""};
   if(!CONFIG.guide) CONFIG.guide={};
   if(!CONFIG.countdown) CONFIG.countdown={armed:false,startAt:"",durationHours:48,style:"neon",logoLeft:null,logoCenter:null,logoRight:null};

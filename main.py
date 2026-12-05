@@ -105,9 +105,13 @@ def main():
     # motoruna düşüp modern JS'i çalıştıramaz (siyah ekran / kilitlenme). edgechromium
     # zorlanınca WebView2 eksikse net hata verir (kurulum WebView2'yi zaten yükler).
     try:
-        webview.start(gui="edgechromium", debug="--debug" in sys.argv)
-    except Exception:
-        webview.start(debug="--debug" in sys.argv)   # son çare: varsayılan motor
+        try:
+            webview.start(gui="edgechromium", debug="--debug" in sys.argv)
+        except Exception:
+            webview.start(debug="--debug" in sys.argv)   # son çare: varsayılan motor
+    finally:
+        # pencere kapandı: oyları diske yaz, Funnel'ı kapat, oyunu/sayacı kapat
+        api.shutdown()
 
 
 if __name__ == "__main__":

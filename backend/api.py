@@ -299,6 +299,97 @@ def _extract_archive(arch, dest, sevenzip=None, winrar=None):
         return False
 
 
+def _itch_url_label(url):
+    """https://dev.itch.io/oyun-adi → 'oyun adi (dev)' — indirme kartındaki 'şu an' yazısı."""
+    try:
+        from urllib.parse import urlparse
+        u = urlparse(url)
+        dev = (u.hostname or "").split(".")[0]
+        slug = (u.path.strip("/").split("/") or [""])[-1].replace("-", " ").strip()
+        return (f"{slug} ({dev})" if slug and dev else (slug or dev or url))[:60]
+    except Exception:
+        return url[:60]
+
+
+def _allow_foreground():
+    """Başlatılacak oyunun kendi penceresini öne getirmesine izin ver (Windows,
+    yeni süreçlerin öne geçmesini bazen engeller → oyun JamDeck'in ARKASINDA açılıyordu)."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)   # ASFW_ANY
+    except Exception:
+        pass
+
+
+def _bring_to_front(hwnd):
+    """Oyun penceresini öne al: seyirci JamDeck'i değil oyunu görsün."""
+    if sys.platform != "win32" or not hwnd:
+        return
+    try:
+        import ctypes
+        u = ctypes.windll.user32
+        if u.IsIconic(hwnd):
+            u.ShowWindow(hwnd, 9)          # SW_RESTORE
+        u.BringWindowToTop(hwnd)
+        u.SetForegroundWindow(hwnd)
+    except Exception:
+        pass
+
+
+def _multi_game_subdirs(folder):
+    """itch-dl indirmesi <geliştirici>/<oyun>/metadata.json yapısındadır. Bir geliştirici
+    klasöründe metadata.json'lı ≥2 alt klasör varsa bunlar AYRI oyunlardır → adlarını
+    döndür (değilse boş liste)."""
+    try:
+        subs = [s for s in sorted(os.listdir(folder))
+                if os.path.isfile(os.path.join(folder, s, "metadata.json"))]
+    except OSError:
+        return []
+    return subs if len(subs) >= 2 else []
+
+
+def _game_dirs(games_dir):
+    """Oyun klasörleri: [(oyun_id, yol)]. Çok oyunlu geliştirici klasörü oyun oyun açılır
+    (id = 'geliştirici/oyun'); tek oyunlu klasör olduğu gibi (id = klasör adı)."""
+    out = []
+    for name in sorted(os.listdir(games_dir)):
+        p = os.path.join(games_dir, name)
+        if not os.path.isdir(p):
+            continue
+        subs = _multi_game_subdirs(p)
+        if subs:
+            out.extend((f"{name}/{s}", os.path.join(p, s)) for s in subs)
+        else:
+            out.append((name, p))
+    return out
+
+
+def _normalize_game_dir(fp):
+    """Tek bir oyun klasörünü oynanır hale getir → (düzeltme sayısı, oynanamaz mı)."""
+    fixed = 0
+    _cleanup_folder(fp)
+    fixed += _flatten_folder(fp)
+    # temizlik flatten'dan SONRA da: iç klasörden yukarı taşınan site.html kalmasın
+    _cleanup_folder(fp)
+    fixed += _engine_fixups(fp)
+    bp = os.path.join(fp, ".broken")
+    if _folder_has_exe(fp) or _folder_has_web(fp):
+        if os.path.exists(bp):
+            try:
+                os.remove(bp)
+            except Exception:
+                pass
+        return fixed, False
+    try:
+        with open(bp, "w") as f:
+            f.write("no_exe")
+    except Exception:
+        pass
+    return fixed, True
+
+
 def _similar(a, b):
     return SequenceMatcher(None, a.lower(), b.lower()).ratio()
 
@@ -623,6 +714,11 @@ class JamDeckAPI:
         if not result:
             return {"ok": False}
         path = result if isinstance(result, str) else result[0]
+        # Dışa aktarılan dosya paylaşmak içindir → itch.io API anahtarı GİRMEZ
+        # (eskiden açık metin olarak giriyordu: paylaşan kişi hesap anahtarını verirdi)
+        cfg = copy.deepcopy(cfg)
+        if isinstance(cfg.get("itch"), dict):
+            cfg["itch"]["apiKey"] = ""
         try:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(cfg, f, indent=2, ensure_ascii=False)
@@ -669,6 +765,13 @@ class JamDeckAPI:
                 with open(result[0], "r", encoding="utf-8") as f:
                     cfg = json.load(f)
                 if "jam" in cfg and "theme" in cfg:
+                    # içe aktarılan dosyada anahtar yoksa (dışa aktarım onu çıkarır)
+                    # bu bilgisayardaki mevcut anahtarı KORU
+                    cur_key = ((self._load_config().get("itch") or {}).get("apiKey") or "")
+                    itch = cfg.get("itch") if isinstance(cfg.get("itch"), dict) else {}
+                    if cur_key and not itch.get("apiKey"):
+                        itch["apiKey"] = cur_key
+                        cfg["itch"] = itch
                     self.saveConfig(cfg)
                     return cfg
             except Exception as e:
@@ -740,34 +843,47 @@ class JamDeckAPI:
                 current = 0
                 total = 0
 
-                for line in proc.stdout:
+                for raw in proc.stdout:
                     if self._cancel_dl:
+                        break
+                    # itch-dl'ın tqdm ilerleme çubuğu ile log mesajı aynı satıra yapışık
+                    # gelir ("Games: 8%|.. 1/13 [..]INFO:root:Downloading https://…") →
+                    # konsolda iki ayrı satır olarak göster
+                    for line in re.split(r"(?=INFO:root:|WARNING:root:|ERROR:root:)", raw.strip()):
+                        line = line.strip()
+                        if not line:
+                            continue
+                        m = re.search(r"\b(\d+)/(\d+)\b", line)
+                        if m and "Games:" in line:
+                            c, t = int(m.group(1)), int(m.group(2))
+                            if 0 < t < 2000:
+                                current, total = c, t
+                        spd_m = re.search(r"(\d+\.?\d*\s*[kKMGT]?B/s)", line)
+                        speed_str = spd_m.group(1) if spd_m else ""
+                        dm = re.search(r"Downloading\s+(https?://\S+)", line)
+                        if dm:
+                            self._emit("download:progress", {
+                                "current": current, "total": total or 1,
+                                "name": _itch_url_label(dm.group(1)), "speed": speed_str,
+                            })
+                        level = "warning" if line.startswith("WARNING") else ("error" if line.startswith("ERROR") else "info")
+                        self._emit("log", {"channel": "download", "level": level,
+                                           "line": re.sub(r"^(INFO|WARNING|ERROR):root:", "", line)})
+
+                if self._cancel_dl:
+                    # kullanıcı iptal etti: süreci kapat, "hata" değil "iptal" bildir
+                    try:
                         proc.terminate()
-                        self._emit("log", {"channel": "download", "level": "warning", "line": "Download cancelled"})
-                        return
-
-                    line = line.strip()
-                    if not line:
-                        continue
-
-                    m = re.search(r"(\d+)/(\d+)", line)
-                    if m:
-                        c, t = int(m.group(1)), int(m.group(2))
-                        if 0 < t < 2000:
-                            current, total = c, t
-
-                    spd_m = re.search(r"(\d+\.?\d*\s*[kKMGT]?B/s)", line)
-                    speed_str = spd_m.group(1) if spd_m else ""
-
-                    if "Downloading" in line or "downloading" in line:
-                        name = re.sub(r"[Dd]ownloading\s*", "", line).strip()[:60]
-                        self._emit("download:progress", {
-                            "current": current, "total": total or 1,
-                            "name": name, "speed": speed_str,
-                        })
-                    self._emit("log", {"channel": "download", "level": "info", "line": line})
+                    except Exception:
+                        pass
+                    self._emit("log", {"channel": "download", "level": "warning", "line": "Download cancelled"})
+                    self._emit("download:done", {"ok": False, "cancelled": True})
+                    return
 
                 proc.wait()
+                if self._cancel_dl:
+                    self._emit("download:done", {"ok": False, "cancelled": True})
+                    return
                 if proc.returncode == 0:
                     self._emit("log", {"channel": "download", "level": "success", "line": "All downloads complete ✓"})
                     self._emit("download:done", {"ok": True})
@@ -907,35 +1023,19 @@ class JamDeckAPI:
                 # 1) extract all archives inside (itch files/, nested, multi)
                 extracted += _extract_all_in(fp, sevenzip, winrar,
                                              on_extract=on_extract, on_fail=on_fail)
-                # 2) drop __MACOSX / site.html / empty files/
-                _cleanup_folder(fp)
-                # 3) pull game content out of a redundant wrapper folder
-                n = _flatten_folder(fp)
-                if n:
-                    fixed += n
-                    log("info", f"[FIX] flattened {folder}")
-                # 4) engine-specific exe rename so it launches
-                n = _engine_fixups(fp)
-                if n:
-                    fixed += n
-                    log("info", f"[FIX] engine exe renamed in {folder}")
-                # 5) broken flag — set if not playable (no exe AND no web build),
-                #    clear if it now has one
-                bp = os.path.join(fp, ".broken")
-                if _folder_has_exe(fp) or _folder_has_web(fp):
-                    if os.path.exists(bp):
-                        try:
-                            os.remove(bp)
-                        except Exception:
-                            pass
-                else:
-                    try:
-                        with open(bp, "w") as f:
-                            f.write("no_exe")
-                    except Exception:
-                        pass
-                    removed += 1
-                    log("warning", f"[BROKEN] {folder} flagged (no .exe found)")
+                # itch-dl <geliştirici>/<oyun>/ yapısı: geliştiricinin BİRDEN ÇOK oyunu
+                # varsa her oyun ayrı ele alınır (eskiden ikisi tek "oyun" sayılıyor,
+                # ikincisi sunum/oylamadan tamamen kayboluyordu — uçtan uca test)
+                subs = _multi_game_subdirs(fp)
+                targets = [(f"{folder}/{s}", os.path.join(fp, s)) for s in subs] if subs                     else [(folder, fp)]
+                for label, gp in targets:
+                    fixed_n, broken = _normalize_game_dir(gp)
+                    if fixed_n:
+                        fixed += fixed_n
+                        log("info", f"[FIX] {label}: {fixed_n} fix")
+                    if broken:
+                        removed += 1
+                        log("warning", f"[BROKEN] {label} flagged (no .exe found)")
 
             summary = {"extracted": extracted, "fixed": fixed, "removed": removed}
             log("success", f"Done ✓ {extracted} extracted, {fixed} fixed, {removed} flagged")
@@ -957,10 +1057,8 @@ class JamDeckAPI:
         games = []
         overrides = self._load_overrides()
 
-        for folder_name in sorted(os.listdir(games_dir)):
-            folder_path = os.path.join(games_dir, folder_name)
-            if not os.path.isdir(folder_path):
-                continue
+        for gid_rel, folder_path in _game_dirs(games_dir):
+            folder_name = gid_rel.split("/")[-1]
 
             candidates = []
             for root, dirs, files in os.walk(folder_path):
@@ -994,13 +1092,11 @@ class JamDeckAPI:
                 candidates.sort(key=_score, reverse=True)
             rel_exes = [os.path.relpath(c, folder_path) for c in candidates]
 
-            cover = None
+            # Kapak burada YÜKLENMEZ: eskiden her kapak tam boy dataURL olarak tarama
+            # sonucuna gömülüyordu → 13 oyunda 13.9 MB, liste ilk açılışta 22 sn boş
+            # kalıyordu (uçtan uca test). Artık yalnız yolu tutulur; arayüz kapakları
+            # getCover() ile tek tek, liste göründükten sonra ister.
             cover_path = _find_cover(folder_path)
-            if cover_path:
-                try:
-                    cover = _image_to_data_url(cover_path)
-                except Exception:
-                    pass
 
             clean = folder_name.replace("_", " ").replace("-", " ").strip()
             
@@ -1035,7 +1131,7 @@ class JamDeckAPI:
                     pass
             # ---------------------------------------------
 
-            gid = folder_name
+            gid = gid_rel   # çok oyunlu geliştiricide "geliştirici/oyun" → benzersiz
 
             # manual override (organizer-corrected name/team) wins over everything
             ov = overrides.get(gid)
@@ -1046,14 +1142,18 @@ class JamDeckAPI:
                     clean = ov["team"]
 
             self._games[gid] = {"folder": folder_path, "candidates": candidates,
-                                "name": game_name, "cover": cover,
+                                "name": game_name, "cover_path": cover_path,
                                 "web": is_web, "index_dir": web_dir}
 
             games.append({
                 "id": gid,
                 "team": clean,
                 "game": game_name,
-                "cover": cover,
+                # kapak = yerel dosya adresi: arayüz (file:// sayfa) doğrudan yükler (~13 ms);
+                # köprüden dataURL taşımak kapak başına ~4 sn sürüyordu. PNG dışa
+                # aktarımı gömülü veri gerektirdiği için getCover() dataURL verir.
+                "cover": Path(cover_path).as_uri() if cover_path else None,
+                "hasCover": bool(cover_path),
                 "exes": rel_exes,
                 "is_broken": is_broken,
                 "is_web": is_web,
@@ -1062,6 +1162,26 @@ class JamDeckAPI:
             })
 
         return games
+
+    def getCover(self, gameId):
+        """Tek oyunun kapağı (dataURL). Dosya değişmedikçe önbellekten döner."""
+        g = self._games.get(gameId) or {}
+        path = g.get("cover_path")
+        if not path:
+            return None
+        try:
+            key = (path, os.path.getmtime(path))
+        except OSError:
+            return None
+        cache = getattr(self, "_cover_cache", None)
+        if cache is None:
+            cache = self._cover_cache = {}
+        if key not in cache:
+            try:
+                cache[key] = _image_to_data_url(path)
+            except Exception:
+                return None
+        return cache[key]
 
     # ------------------------------------------------------------------ overrides
 
@@ -1123,6 +1243,7 @@ class JamDeckAPI:
             except (IndexError, TypeError, ValueError):
                 return {"ok": False, "error": "Geçersiz exe seçimi"}
             try:
+                _allow_foreground()
                 proc = subprocess.Popen(exe_path, cwd=os.path.dirname(exe_path))
             except Exception as e:
                 return {"ok": False, "error": str(e)}
@@ -1249,6 +1370,40 @@ class JamDeckAPI:
         threading.Thread(target=timer_run, daemon=True).start()
         return {"ok": True}
 
+    def shutdown(self):
+        """Pencere kapanınca çağrılır (main.py). Eskiden hiçbir şey kapatılmıyordu:
+        bekleyen oylar (≤1.5 sn) diske yazılmadan kaybolabiliyor, Funnel yönlendirmesi
+        ölü porta açık kalıyor, sunulan oyun + oyun üstü sayaç ekranda sahipsiz kalıyordu.
+        Her adım ayrı korunur; biri hata verse de diğerleri çalışır."""
+        steps = []
+        def step(name, fn):
+            try:
+                fn()
+                steps.append(name)
+            except Exception:
+                import traceback
+                self._log_exc("shutdown:" + name, traceback.format_exc())
+        def game():
+            self._timer_stop.set()
+            self._kiosk_release()
+            self._kill_overlay()
+            self._stop_web_server()
+            if self._active_process and self._active_process.poll() is None:
+                self._kill_pid(self._active_process.pid)
+        step("game", game)
+        def voting():
+            if self._voting is not None and self._voting.is_running:
+                self._voting.stop()      # bekleyen oyları diske yazar
+        step("voting", voting)
+        def tunnel():
+            if self._tunnel:
+                port = (self._voting_info or {}).get("port") if isinstance(self._voting_info, dict) else None
+                self._tunnel = None
+                self._tun().funnel_stop(port)   # SENKRON: süreç kapanmadan bitmeli
+        step("tunnel", tunnel)
+        step("countdown", self.stopCountdownServer)
+        return steps
+
     def _kiosk_engage(self):
         try:
             try:
@@ -1301,6 +1456,7 @@ class JamDeckAPI:
         url = f"http://127.0.0.1:{port}/index.html"
         tmp = tempfile.mkdtemp(prefix="jamdeck_web_")
         try:
+            _allow_foreground()
             proc = subprocess.Popen([
                 browser, f"--app={url}", "--start-fullscreen", "--new-window",
                 "--no-first-run", "--no-default-browser-check",
@@ -1847,21 +2003,22 @@ class JamDeckAPI:
             except psutil.NoSuchProcess:
                 return False
                 
-            found_window = False
+            found_window = None
             def foreach_window(hwnd, lParam):
                 nonlocal found_window
                 if IsWindowVisible(hwnd):
                     pid = ctypes.wintypes.DWORD()
                     GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
                     if pid.value in pids:
-                        found_window = True
+                        found_window = hwnd
                         return False
                 return True
-                
+
             EnumWindows(EnumWindowsProc(foreach_window), 0)
-            
+
             if found_window:
                 time.sleep(1) # Allow window to render its first frame
+                _bring_to_front(found_window)
                 return True
                 
             time.sleep(0.5)

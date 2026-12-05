@@ -342,7 +342,8 @@ window.JAMDECK_I18N =
       "vote_load_active": "Aktif",
       "vote_load_rps": "İstek/sn",
       "vote_load_errors": "Hata (60 sn)",
-      "vote_inet_busy": "Bu bilgisayarın Tailscale 443 adresi başka bir servise yönlendirilmiş; onu bozmamak için oylama yayınlanmadı. O servisi kapatıp tekrar dene."
+      "vote_inet_busy": "Bu bilgisayarın Tailscale 443 adresi başka bir servise yönlendirilmiş; onu bozmamak için oylama yayınlanmadı. O servisi kapatıp tekrar dene.",
+      "dl_cancelled": "İndirme iptal edildi — tekrar başlatınca kaldığı yerden devam eder"
     },
     "voter": {
       "voting_word": "Oylaması",
@@ -762,7 +763,8 @@ window.JAMDECK_I18N =
       "vote_load_active": "Active",
       "vote_load_rps": "Req/s",
       "vote_load_errors": "Errors (60 s)",
-      "vote_inet_busy": "This computer's Tailscale port 443 is already routed to another service; voting was not published so it isn't overwritten. Stop that service and try again."
+      "vote_inet_busy": "This computer's Tailscale port 443 is already routed to another service; voting was not published so it isn't overwritten. Stop that service and try again.",
+      "dl_cancelled": "Download cancelled — starting again resumes where it stopped"
     },
     "voter": {
       "voting_word": "Voting",
@@ -1178,7 +1180,8 @@ window.JAMDECK_I18N =
       "vote_load_active": "Actifs",
       "vote_load_rps": "Req/s",
       "vote_load_errors": "Erreurs (60 s)",
-      "vote_inet_busy": "Le port Tailscale 443 de cet ordinateur est déjà utilisé par un autre service ; le vote n'a pas été publié pour ne pas l'écraser. Arrêtez ce service et réessayez."
+      "vote_inet_busy": "Le port Tailscale 443 de cet ordinateur est déjà utilisé par un autre service ; le vote n'a pas été publié pour ne pas l'écraser. Arrêtez ce service et réessayez.",
+      "dl_cancelled": "Téléchargement annulé — le relancer reprend là où il s’est arrêté"
     },
     "voter": {
       "voting_word": "Vote",
@@ -1594,7 +1597,8 @@ window.JAMDECK_I18N =
       "vote_load_active": "Aktiv",
       "vote_load_rps": "Anfr./s",
       "vote_load_errors": "Fehler (60 s)",
-      "vote_inet_busy": "Tailscale-Port 443 dieses Computers ist bereits an einen anderen Dienst vergeben; die Abstimmung wurde nicht veröffentlicht, um ihn nicht zu überschreiben. Dienst beenden und erneut versuchen."
+      "vote_inet_busy": "Tailscale-Port 443 dieses Computers ist bereits an einen anderen Dienst vergeben; die Abstimmung wurde nicht veröffentlicht, um ihn nicht zu überschreiben. Dienst beenden und erneut versuchen.",
+      "dl_cancelled": "Download abgebrochen — ein Neustart setzt dort fort, wo er aufgehört hat"
     },
     "voter": {
       "voting_word": "Abstimmung",
@@ -2010,7 +2014,8 @@ window.JAMDECK_I18N =
       "vote_load_active": "Activos",
       "vote_load_rps": "Pet./s",
       "vote_load_errors": "Errores (60 s)",
-      "vote_inet_busy": "El puerto 443 de Tailscale de este equipo ya apunta a otro servicio; la votación no se publicó para no sobrescribirlo. Detén ese servicio e inténtalo de nuevo."
+      "vote_inet_busy": "El puerto 443 de Tailscale de este equipo ya apunta a otro servicio; la votación no se publicó para no sobrescribirlo. Detén ese servicio e inténtalo de nuevo.",
+      "dl_cancelled": "Descarga cancelada — al reiniciarla continúa donde se quedó"
     },
     "voter": {
       "voting_word": "Votación",
@@ -2426,7 +2431,8 @@ window.JAMDECK_I18N =
       "vote_load_active": "Ativos",
       "vote_load_rps": "Req/s",
       "vote_load_errors": "Erros (60 s)",
-      "vote_inet_busy": "A porta 443 do Tailscale deste computador já aponta para outro serviço; a votação não foi publicada para não o sobrescrever. Pare esse serviço e tente de novo."
+      "vote_inet_busy": "A porta 443 do Tailscale deste computador já aponta para outro serviço; a votação não foi publicada para não o sobrescrever. Pare esse serviço e tente de novo.",
+      "dl_cancelled": "Download cancelado — ao reiniciar, continua de onde parou"
     },
     "voter": {
       "voting_word": "Votação",
@@ -2842,7 +2848,8 @@ window.JAMDECK_I18N =
       "vote_load_active": "接続中",
       "vote_load_rps": "リクエスト/秒",
       "vote_load_errors": "エラー(60秒)",
-      "vote_inet_busy": "このPCのTailscaleポート443は別のサービスに割り当て済みのため、上書きしないよう投票を公開しませんでした。そのサービスを停止して再試行してください。"
+      "vote_inet_busy": "このPCのTailscaleポート443は別のサービスに割り当て済みのため、上書きしないよう投票を公開しませんでした。そのサービスを停止して再試行してください。",
+      "dl_cancelled": "ダウンロードを中止しました — 再開すると続きから再開します"
     },
     "voter": {
       "voting_word": "投票",

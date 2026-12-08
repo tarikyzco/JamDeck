@@ -715,6 +715,7 @@ body.kiosk-mode #sidebar{display:none}
 .dl-speed{font-weight:600; font-variant-numeric:tabular-nums}
 .dl-now{flex:1 1 220px; min-width:0; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 .dl-now b{color:var(--ink); font-weight:600}
+.dl-speed[hidden],.dl-now[hidden]{display:none}
 #dlBar{height:12px}
 #dlStatusBox[hidden]{display:none}
 /* hata / iptal şeridi */
@@ -2271,8 +2272,10 @@ function makeEffectController(canvas){
     ctx.setTransform(dpr,0,0,dpr,0,0);
     if(inst.init) inst.init(ctx,w,h,opts);
   }
+  // hareket azaltma: tek kare çizilir (durağan görüntü), döngü kurulmaz
+  const RM = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   function loop(ts){ if(!running) return;
-    if(w>0&&h>0) inst.frame(ctx,w,h,ts||0,opts);
+    if(w>0&&h>0){ inst.frame(ctx,w,h,ts||0,opts); if(RM&&RM.matches){ running=false; raf=null; return; } }
     else resize();
     raf = requestAnimationFrame(loop);
   }
@@ -4309,6 +4312,10 @@ function setDlStatus(state){
   const [cls,key]=map[state]||map.idle;
   chip.className=cls;
   chip.innerHTML=`<span class="dot"></span><span data-t="${key}">${t(key)}</span>`;
+  // hız / "şu an" yalnız indirme sürerken (ya da hata anındaki oyunu göstermek için) anlamlı
+  const quiet=(state==="done"||state==="idle");
+  const sp=$("#dlSpeed"); if(sp) sp.hidden=quiet;
+  const nw=$(".dl-now"); if(nw) nw.hidden=quiet;
 }
 
 /* bu indirme: [{no,name,state:"down"|"ok"|"cancel"|"err", msg}] */

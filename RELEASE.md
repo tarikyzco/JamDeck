@@ -24,7 +24,7 @@ zip'i indirir, tek tıkla kendini günceller (ayarlar/oylar/kodlar korunur).
    (PowerShell 5.1'de çok satırlı `--notes` parametresi tırnak içerince bozuluyor — `--notes-file` kullanın.)
 
 Hepsi bu. Eski sürümü çalıştıran herkes açılışta "Yeni sürüm var" bildirimi
-alır; Kurulum'dan **İndir & Kur → Kur ve Yeniden Başlat** der, uygulama kapanır,
+alır; Kurulum'dan **İndir ve kur → Kur ve yeniden başlat** der, uygulama kapanır,
 yeni sürüm kurulur ve kendiliğinden açılır.
 
 ## Nasıl çalışıyor (özet)

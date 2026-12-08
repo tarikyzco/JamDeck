@@ -528,70 +528,147 @@ body.kiosk-mode #sidebar{display:none}
    ═════════════════════════════════════════════════════════════════════ */
 
 /* ═══ EKRAN: setup ═══ */
-/* Kurulum (#screen-setup): tema/renk/marka/efekt/klasör/davranış/güncelleme */
-/* ─────────────────────────── EKRAN 6 · KURULUM ─────────────────────────── */
-.setup-stack{display:flex; flex-direction:column; gap:14px}
-.setup-pair{display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start}
-.setup-pair .col{display:flex; flex-direction:column; gap:14px; min-width:0}
-.theme-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(146px,1fr)); gap:10px}
-.theme-card{
-  border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:7px; cursor:pointer;
-  background:color-mix(in srgb, var(--bg-2) 60%, transparent);
-  display:flex; flex-direction:column; gap:7px; transition:border-color .15s, transform .15s, box-shadow .2s;
-  width:100%; text-align:left;
-}
-.theme-card:hover{transform:translateY(-2px); border-color:color-mix(in srgb, var(--accent) 45%, var(--border))}
-.theme-card.selected{border-color:var(--accent); box-shadow:var(--glow)}
-.theme-prev{height:54px; border-radius:7px; position:relative; overflow:hidden; border:1px solid color-mix(in srgb, var(--border) 70%, transparent)}
-.theme-prev .tp-surface{position:absolute; left:8px; right:8px; bottom:8px; height:22px; border-radius:5px}
-.theme-prev .tp-dots{position:absolute; top:8px; left:8px; display:flex; gap:4px}
-.theme-prev .tp-dots i{width:9px; height:9px; border-radius:50%; display:block}
-.theme-meta{display:flex; align-items:center; justify-content:space-between; padding:0 3px 2px}
-.theme-meta b{font-size:12px}
-.theme-meta span{font:600 9px var(--font-body); letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted)}
-.tweak-row{display:grid; grid-template-columns:130px 1fr 52px; align-items:center; gap:12px; padding:7px 0}
-.tweak-row>label{font:600 12px var(--font-body); color:var(--text-muted)}
-.tweak-row .val{font:600 11.5px var(--font-mono); color:var(--accent-text); text-align:right}
-.color-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:8px}
-.fx-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); gap:9px}
-.fx-card{
-  border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:6px; cursor:pointer;
-  display:flex; flex-direction:column; gap:6px; background:color-mix(in srgb, var(--bg-2) 60%, transparent);
-  transition:border-color .15s, transform .15s, box-shadow .2s; width:100%;
-}
-.fx-card:hover{transform:translateY(-2px); border-color:color-mix(in srgb, var(--accent) 45%, var(--border))}
-.fx-card.selected{border-color:var(--accent); box-shadow:var(--glow)}
-.fx-card b{font-size:11px; font-weight:700; text-align:center; padding-bottom:2px; color:var(--text-muted)}
-.fx-card.selected b{color:var(--accent-text)}
-.fx-prev{height:48px; border-radius:6px; background:var(--bg-2); border:1px solid color-mix(in srgb, var(--border) 70%, transparent); position:relative; overflow:hidden}
-.fx-prev canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
-.dropzone{
-  border:1.5px dashed color-mix(in srgb, var(--text-muted) 45%, transparent); border-radius:var(--radius-sm);
-  padding:18px 14px; display:flex; flex-direction:column; align-items:center; gap:5px; text-align:center;
-  color:var(--text-muted); cursor:pointer; transition:border-color .15s, background .15s;
-}
-.dropzone:hover{border-color:var(--accent); background:color-mix(in srgb, var(--accent) 5%, transparent); color:var(--accent-text)}
-.dropzone svg{width:19px;height:19px}
-.dropzone b{font-size:12px}
-.dropzone span{font:10.5px var(--font-mono)}
-.dropzone .dz-thumb{width:100%; height:72px; border-radius:7px; object-fit:cover}
-.setup-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid color-mix(in srgb, var(--border) 60%, transparent)}
-.setup-row:last-child{border-bottom:none}
-.setup-row .lbl{display:flex; flex-direction:column; gap:1px; min-width:0}
-.setup-row .lbl b{font-size:12.5px}
-.setup-row .lbl span{font-size:11px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.setup-row .ctrl{display:flex; align-items:center; gap:8px; flex:0 0 auto}
-.setup-row .ctrl .input,.setup-row .ctrl .select{width:auto; min-width:120px}
-.setup-row .ctrl .input.narrow{width:70px; min-width:70px; text-align:center}
-.setup-bar{display:flex; align-items:center; gap:10px; padding:14px 0 6px; flex-wrap:wrap}
+/* Kurulum (#screen-setup): kimlik · renk (ön ayar = vurgu + ikincil + açık/koyu) · sunum · sayaç efekti ·
+   dil/klasör · güncelleme · sağda yapışkan önizleme + okunurluk + kayıt. Kutu yok; bölüm = başlık + 2px cetvel. */
+#screen-setup .page-head{margin-bottom:22px}
+.su{display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:44px; align-items:start}
+.su-main{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 36px; align-items:start; min-width:0}
+.su-col{display:flex; flex-direction:column; gap:36px; min-width:0}
+.su-side{display:flex; flex-direction:column; gap:28px; min-width:0}
+#screen-setup .card-head{margin-bottom:4px}
+#screen-setup h2.card-title{font-size:var(--fs-h3)}
 
-/* renk seçici (eskiden ortak form bölümündeydi; yalnız Kurulum kullanıyor) */
-.colorpick{display:flex; align-items:center; gap:9px}
-.colorpick .cp-meta{display:flex; flex-direction:column; gap:1px}
-.colorpick .cp-name{font-size:12px; font-weight:700}
-.colorpick .cp-val{font:10.5px var(--font-mono); color:var(--text-muted)}
-@media (max-width:1240px){
-  .setup-pair{grid-template-columns:1fr}
+/* etiket bloğu + satır */
+.su-lbl{display:flex; flex-direction:column; gap:2px; min-width:0}
+.su-lbl b{font:600 var(--fs-body)/1.25 var(--font-text); color:var(--ink)}
+.su-lbl span{font-size:var(--fs-sm); line-height:1.4; color:var(--ink-2)}
+.su-row{display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:58px; padding:10px 0; border-bottom:var(--hairline)}
+.su-row:last-child{border-bottom:0}
+.su-row>.su-lbl{flex:1 1 auto}
+.su-ctl{display:flex; align-items:center; gap:8px; flex:none}
+.su-ctl .select{width:auto; min-width:150px; max-width:240px}
+.su-num{width:76px; text-align:right}
+.su-unit{min-width:2.2ch; font-size:var(--fs-sm); color:var(--ink-2)}
+.su-note{font-size:var(--fs-sm); line-height:1.45; color:var(--ink-2)}
+.su-path{font-family:var(--font-code); font-size:var(--fs-xs) !important; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%}
+.su-dir .su-lbl{min-width:0; flex:1 1 0}
+
+/* kimlik */
+.su-pair{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 16px; padding:12px 0 16px; border-bottom:var(--hairline)}
+.su-file{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:14px; align-items:center; padding:14px 0 4px}
+.su-thumb{display:grid; place-items:center; width:84px; height:56px; background:var(--surface); border:1.5px solid var(--hair); border-radius:var(--r); overflow:hidden}
+.su-thumb img{max-width:100%; max-height:100%; object-fit:contain; display:block}
+.su-thumb .pict{border-radius:var(--r-pict)}
+
+/* renk */
+.su-intro{padding:12px 0 10px}
+.su-intro-2{margin-top:6px; padding-top:16px; border-top:var(--hairline)}
+.theme-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:14px 10px}
+.theme-card{display:flex; flex-direction:column; gap:6px; min-width:0; padding:0; text-align:left; border-radius:var(--r); cursor:pointer}
+.theme-card:focus-visible{outline:3px solid var(--ink); outline-offset:3px}
+.tc-prev{position:relative; display:flex; flex-direction:column; height:66px; overflow:hidden;
+  background:var(--tc-bg); border:1.5px solid var(--hair); border-radius:var(--r);
+  transition:border-color var(--dur) var(--ease), transform var(--dur) var(--ease)}
+.theme-card:hover .tc-prev{border-color:var(--ink)}
+.theme-card:active .tc-prev{transform:translateY(1px)}
+.theme-card.selected .tc-prev{border:2.5px solid var(--ink)}
+.tc-band{display:flex; align-items:center; gap:4px; flex:0 0 15px; padding:0 6px; background:var(--tc-a)}
+.tc-band i{display:block; height:3px; width:22%; background:var(--tc-ai); border-radius:1px}
+.tc-band i+i{width:12%; opacity:.6}
+.tc-body{display:flex; flex-direction:column; gap:4px; flex:1; padding:5px 6px}
+.tc-sign{display:flex; align-items:center; gap:5px; height:22px; padding:0 5px; background:var(--tc-a)}
+.tc-sign b{font:700 18px/1 var(--font-num); color:var(--tc-ai); letter-spacing:-.02em}
+.tc-sign i{display:block; flex:1; height:3px; max-width:46%; background:var(--tc-ai); opacity:.75}
+.tc-strip{display:block; height:7px; background:var(--tc-b)}
+.tc-line{display:block; height:3px; width:55%; background:var(--tc-ink); opacity:.55}
+.tc-tick{position:absolute; right:4px; bottom:4px; display:none; place-items:center; width:20px; height:20px;
+  background:var(--ink); color:var(--bg); border-radius:var(--r-pict)}
+.tc-tick svg{width:14px; height:14px; stroke-width:2.6}
+.theme-card.selected .tc-tick,.fx-card.selected .tc-tick{display:grid}
+.tc-meta{display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:0 6px; min-width:0}
+.tc-meta b{font:600 var(--fs-sm)/1.2 var(--font-text); white-space:nowrap}
+.tc-meta span{font-size:var(--fs-xs); color:var(--ink-2); white-space:nowrap}
+.su-colors{display:grid; grid-template-columns:1fr; gap:0}
+.su-color{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:14px; align-items:center; padding:10px 0; cursor:pointer}
+.su-color+.su-color{border-top:var(--hairline)}
+.su-color input[type=color]{width:52px; height:40px; flex:0 0 52px; border-color:var(--ink)}
+.su-hex{font:700 22px/1 var(--font-num); letter-spacing:.01em}
+
+/* sayaç efekti */
+.su-note+.fx-grid,#screen-setup .card-head+.su-note{margin-top:10px}
+.fx-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:12px 10px; margin-top:12px}
+.fx-card{display:flex; flex-direction:column; gap:5px; min-width:0; padding:0; text-align:left; border-radius:var(--r); cursor:pointer}
+.fx-card:focus-visible{outline:3px solid var(--ink); outline-offset:3px}
+.fx-prev{position:relative; display:block; height:52px; overflow:hidden; background:var(--surface);
+  border:1.5px solid var(--hair); border-radius:var(--r); transition:border-color var(--dur) var(--ease)}
+.fx-prev canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+.fx-card:hover .fx-prev{border-color:var(--ink)}
+.fx-card.selected .fx-prev{border:2.5px solid var(--ink)}
+.fx-label{font:500 var(--fs-sm)/1.2 var(--font-text); color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.fx-card.selected .fx-label{font-weight:600; color:var(--ink)}
+.su-range{display:grid; grid-template-columns:auto minmax(0,1fr); gap:16px; align-items:center; margin-top:14px; padding-top:12px; border-top:var(--hairline)}
+.su-range>span{font:600 var(--fs-body)/1.2 var(--font-text)}
+
+/* güncelleme */
+.su-upd-acts{display:flex; align-items:center; gap:10px; flex-wrap:wrap; padding:14px 0 6px; border-top:var(--hairline)}
+.su-upd-res{font-size:var(--fs-sm); line-height:1.45; color:var(--ink-2); white-space:pre-line}
+.su-upd-res:empty{display:none}
+#suUpdAction:not(:empty){margin-top:10px}
+.su-wide{width:100%}
+.su-upd-bar{margin-top:8px}
+.su-upd-bar[hidden]{display:none}
+.su-upd-bar .fill{display:block}
+
+/* önizleme: küçültülmüş sunum ekranı */
+.su-pv{border:var(--rule); border-radius:var(--r); overflow:hidden; background:var(--bg); margin-top:8px; pointer-events:none; user-select:none}
+.su-pv-band{display:flex; align-items:center; gap:8px; height:40px; padding:0 0 0 10px; min-width:0}
+.su-pv-logo{height:26px; max-width:52px; object-fit:contain; flex:none}
+.su-pv-brand{display:flex; flex-direction:column; min-width:0; flex:1 1 auto}
+.su-pv-name{font:600 13px/1.1 var(--name-font); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.su-pv-tag{font:400 10px/1.2 var(--tag-font); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.su-pv-tag:empty{display:none}
+.su-pv-tabs{display:flex; align-self:flex-end; flex:none}
+.su-pv-tabs span{font:600 10px/1 var(--font-text); padding:8px 7px; white-space:nowrap}
+.su-pv-tabs span:not(.on):first-child{display:none}
+.su-pv-tabs .on{background:var(--bg); color:var(--ink); border-radius:2px 2px 0 0}
+.su-pv-body{display:flex; flex-direction:column; gap:8px; padding:10px}
+.su-pv-sign{display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:2px}
+.su-pv-sign .num{font-size:46px; line-height:.8}
+.su-pv-txt{display:flex; flex-direction:column; min-width:0}
+.su-pv-txt small{font-size:10px; line-height:1.2}
+.su-pv-txt b{font:600 15px/1.15 var(--font-text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.su-pv-strip{display:flex; align-items:center; gap:8px; padding:5px 8px; font:600 11px/1.2 var(--font-text); border-radius:2px}
+.su-pv-strip .pict{width:20px; height:20px} .su-pv-strip .pict svg{width:14px; height:14px}
+.su-pv-acts{display:flex}
+.su-pv-btn{display:inline-flex; align-items:center; gap:6px; height:26px; padding:0 10px; background:var(--ink); color:var(--bg); border-radius:2px; font:600 11px/1 var(--font-text)}
+.su-pv-btn svg{width:12px; height:12px}
+
+/* okunurluk */
+.su-read{display:flex; flex-direction:column; margin:4px 0 10px}
+.su-read-row{display:grid; grid-template-columns:44px minmax(0,1fr) auto; grid-template-rows:auto auto; column-gap:12px; align-items:center; padding:10px 0; border-bottom:var(--hairline)}
+.su-read-aa{grid-row:span 2; display:grid; place-items:center; height:40px; border-radius:var(--r); font:700 17px/1 var(--font-text)}
+.su-read-l{display:flex; flex-direction:column; min-width:0}
+.su-read-l b{font:600 var(--fs-sm)/1.25 var(--font-text)}
+.su-read-l span{font-size:var(--fs-xs); color:var(--ink-2)}
+.su-read-r{font-size:28px; text-align:right}
+.su-read-row .chip{grid-column:2 / 4; justify-self:start; margin-top:6px; min-height:22px; padding:1px 7px; font-size:var(--fs-xs)}
+
+/* kayıt */
+.su-save{display:flex; flex-direction:column; gap:12px; border-top:var(--rule); padding-top:14px}
+.su-save-main{display:flex; align-items:center; gap:14px}
+.su-save-main .su-note{flex:1; min-width:0}
+.su-save-more{display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+.su-save-more .spacer{flex:1}
+
+/* önizleme + kayıt sütunu yalnız ekrana sığdığında yapışkan (720p'de alt düğmeler kesilmesin) */
+@media (min-height:860px){ .su-side{position:sticky; top:0} }
+@media (max-width:1360px){
+  .su{grid-template-columns:minmax(0,1fr) 300px; gap:32px}
+  .su-main{column-gap:28px}
+}
+@media (max-width:1180px){
+  .su{grid-template-columns:1fr}
+  .su-side{position:static}
 }
 /* ═══ /EKRAN: setup ═══ */
 
@@ -1161,58 +1238,75 @@ input[type="datetime-local"]{color-scheme:dark}
 /* ═══ /EKRAN: countdown ═══ */
 
 /* ═══ EKRAN: guide ═══ */
-/* Kılavuz (#screen-guide) + kılavuz düzenleme */
-/* ─────────────────────────── EKRAN 5 · KILAVUZ ─────────────────────────── */
-.guide-grid{display:grid; grid-template-columns:1fr 300px; gap:14px; align-items:start}
-.guide-hero h2{font-size:25px; font-weight:800; letter-spacing:-.015em; line-height:1.25; margin-bottom:6px}
-.guide-hero h2 em{font-style:normal; color:var(--accent-text)}
-.guide-hero>p{color:var(--text-muted); font-size:13px; margin-bottom:16px}
-.build-tiles{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-.build-tile{
-  display:flex; flex-direction:column; gap:6px; padding:16px;
-  border-radius:calc(var(--radius) - 4px); border:1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
-  background:color-mix(in srgb, var(--accent) 6%, transparent);
-}
-.build-tile .ic{font-size:24px}
-.build-tile b{font-size:15px; font-family:var(--font-display)}
-.build-tile span{font-size:12px; color:var(--text-muted)}
-.guide-tips{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:14px}
-.tip{display:flex; flex-direction:column; gap:6px; padding:13px 14px}
-.tip .ic{font-size:18px}
-.tip b{font-size:12.5px}
-.tip span{font-size:11.5px; color:var(--text-muted); line-height:1.45}
-.poster-col{display:flex; flex-direction:column; gap:10px; align-items:stretch}
-.poster{
-  aspect-ratio:9/16; border-radius:calc(var(--radius) - 4px); border:1px solid var(--border);
-  background:
-    radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
-    linear-gradient(var(--bg-2), var(--bg));
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:22px; text-align:center;
-}
-.poster .p-logo{
-  width:54px; height:54px; border-radius:12px; border:1.5px dashed color-mix(in srgb, var(--text-muted) 45%, transparent);
-  display:grid; place-items:center; font:800 8px var(--font-display); color:var(--text-muted); line-height:1.2; letter-spacing:.08em;
-  overflow:hidden;
-}
-.poster .p-logo img{width:100%;height:100%;object-fit:contain}
-.poster .p-logo-img{max-height:84px;max-width:78%;object-fit:contain}
-.poster h3{font-size:20px; font-weight:800; line-height:1.2; letter-spacing:-.01em}
-.poster h3 em{font-style:normal; color:var(--accent-text)}
-.poster .p-rule{width:44px; height:3px; border-radius:2px; background:linear-gradient(90deg, var(--accent), var(--accent-2))}
-.poster ul{list-style:none; display:flex; flex-direction:column; gap:7px; font-size:11px; color:var(--text-muted)}
-.poster .p-foot{font:9.5px var(--font-mono); color:var(--text-muted); letter-spacing:.1em; margin-top:4px}
-.poster-note{font:10.5px var(--font-mono); color:var(--text-muted); text-align:center}
+/* Kılavuz (#screen-guide) + kılavuz düzenleme. Okuma ekranı: solda tek sütun metin (≤ 68ch),
+   sağda 1080×1920 afişin ölçekli önizlemesi. Emoji yok; ipuçları piktogramlı cetvel listesi. */
+.gd{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:56px; align-items:start}
+.gd-read{display:flex; flex-direction:column; gap:30px; min-width:0; max-width:860px}
+.gd-lead{display:flex; flex-direction:column; gap:16px; padding-top:22px; border-top:var(--rule)}
+.gd-lead h2{font:600 clamp(30px, 1.4vw + 16px, 44px)/1.1 var(--font-text); letter-spacing:-.02em; max-width:24ch; text-wrap:balance}
+:lang(ja) .gd-lead h2{max-width:20em; line-height:1.3; letter-spacing:0}
+.gd-lead h2 em{font-style:normal; background:var(--accent); color:var(--accent-ink); padding:0 .14em;
+  -webkit-box-decoration-break:clone; box-decoration-break:clone}
+.gd-lead p{font-size:var(--fs-lg); line-height:1.55; color:var(--ink-2); max-width:62ch; text-wrap:pretty}
 
+.build-tiles{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:var(--rule); border-bottom:var(--rule)}
+.build-tile{display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto; column-gap:14px; row-gap:2px; align-items:center; padding:16px 18px 16px 0; min-width:0}
+.build-tile+.build-tile{border-left:var(--rule); padding-left:18px}
+.build-tile .pict{grid-row:span 2}
+.build-tile b{font:600 var(--fs-h3)/1.2 var(--font-text)}
+.build-tile .s{font-size:var(--fs-body); line-height:1.4; color:var(--ink-2)}
+
+.guide-tips{list-style:none; display:flex; flex-direction:column}
+.tip{display:grid; grid-template-columns:auto minmax(0,1fr); gap:18px; align-items:center; padding:16px 0; border-bottom:var(--hairline)}
+.tip b{display:block; font:600 19px/1.25 var(--font-text)}
+.tip .s{display:block; margin-top:3px; font-size:var(--fs-body); line-height:1.5; color:var(--ink-2); max-width:65ch}
+
+/* afiş sütunu */
+.gd-side{position:sticky; top:0; display:flex; flex-direction:column; gap:12px; width:clamp(220px, calc((100vh - var(--band-h) - 290px) * 9 / 16), 380px)}
+.gd-side .card-head{margin-bottom:0}
+.gd-note{font-size:var(--fs-xs); line-height:1.3; color:var(--ink-2); text-align:right; min-width:0}
+.gd-frame{position:relative; width:100%; aspect-ratio:9 / 16; overflow:hidden; border:var(--rule); border-radius:var(--r); background:var(--bg)}
+.gd-side>.btn{width:100%}
+
+/* afiş: gerçek boyutta (1080×1920) kurulur, JS ölçekler */
+.poster{position:absolute; left:0; top:0; width:1080px; height:1920px; transform-origin:0 0;
+  display:flex; flex-direction:column; background:var(--bg); color:var(--ink); pointer-events:none}
+.pst-top{display:flex; align-items:center; gap:40px; padding:72px 80px; background:var(--accent); color:var(--accent-ink)}
+.pst-top-t{display:flex; flex-direction:column; gap:18px; min-width:0; flex:1}
+.pst-top small{font:600 42px/1.1 var(--font-text)}
+.pst-name{font:600 104px/1 var(--name-font); letter-spacing:-.02em; overflow-wrap:anywhere;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.pst-logo{width:260px; max-height:236px; object-fit:contain; flex:none}
+.pst-head{display:flex; flex-direction:column; gap:30px; padding:118px 80px 0; font-weight:600}
+.pst-head span{font:500 46px/1.1 var(--font-text); color:var(--ink-2)}
+.pst-head .num{font-size:216px; line-height:.9; letter-spacing:-.02em; color:var(--ink); overflow-wrap:anywhere}
+.pst-list{list-style:none; margin:auto 80px 0; border-bottom:4px solid var(--ink)}
+.pst-list li{display:grid; grid-template-columns:108px minmax(0,1fr); gap:40px; align-items:center; height:170px; border-top:4px solid var(--ink)}
+.pst-list .pict{width:108px; height:108px; border-radius:3px} .pst-list .pict svg{width:64px; height:64px}
+.pst-list b{font:600 54px/1.1 var(--font-text)}
+.pst-foot{display:flex; flex-direction:column; gap:14px; margin-top:70px; padding:54px 80px 0; height:236px; border-top:8px solid var(--ink)}
+.pst-foot b{font:600 46px/1.1 var(--name-font); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.pst-foot span{font:500 34px/1.2 var(--font-text); color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 
 /* ─────────────────────────── KILAVUZ DÜZENLEME ─────────────────────────── */
-.gedit{width:100%; margin-top:8px}
-textarea.gedit{resize:vertical; min-height:38px; font:inherit; line-height:1.5}
-.guide-hero .gedit:first-child{margin-top:0}
-.tip .gedit{margin-top:6px}
-#guideEditBtn.active{color:var(--accent-text); border-color:var(--accent)}
+#guideEditBtn[aria-pressed="true"]{background:var(--ink); color:var(--bg)}
+.gedit{width:100%}
+textarea.gedit{resize:vertical; min-height:44px; line-height:1.5}
+.gd-edit .gd-lead{gap:12px}
+.gd-edit textarea[data-gkey="guide_main"]{font:600 22px/1.3 var(--font-text)}
+.gd-edit .gd-lead textarea[data-gkey="guide_main_sub"]{font-size:var(--fs-lg)}
+.gd-fields{display:flex; flex-direction:column; gap:8px; min-width:0}
+.gd-fields input.gedit{font-weight:600}
+.gd-hint{font-size:var(--fs-sm); line-height:1.5; color:var(--ink-2); max-width:65ch}
+.gd-edit .gd-side{width:360px}
+.gd-pfields{display:flex; flex-direction:column; gap:10px; padding-top:12px}
+.gd-pfields>input[data-gkey="poster_em"]{font:700 22px/1.1 var(--font-num)}
+.gd-prow{display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; align-items:center}
+.gd-acts{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-top:14px; border-top:var(--rule)}
+.gd-acts .spacer{flex:1}
 
-@media (max-width:1240px){
-  .guide-grid{grid-template-columns:1fr 260px}
+@media (max-width:1360px){
+  .gd{gap:40px}
 }
 /* ═══ /EKRAN: guide ═══ */
 </style>
@@ -2152,202 +2246,227 @@ function makeBridge(){
     }).join("");
   }
 
-  const MODE_LABELS={tr:["koyu","açık"],en:["dark","light"],fr:["sombre","clair"],de:["dunkel","hell"],
-    es:["oscuro","claro"],pt:["escuro","claro"],ja:["ダーク","ライト"]};
-  function modeLabel(mode){
-    const m=MODE_LABELS[LANG]||MODE_LABELS.en;
-    return mode==="light"?m[1]:m[0];
-  }
+  /* Tabela: bir ön ayar = vurgu + ikincil vurgu + açık/koyu. Etiket i18n'den. */
+  function modeLabel(mode){ return t(mode==="light"?"su_mode_light":"su_mode_dark"); }
+  function suDeEmoji(s){ return String(s||"").replace(/[\p{Extended_Pictographic}✓✔️‍]/gu,"").replace(/\s{2,}/g," ").trim(); }
 
+  /* ön ayar kartı: küçük bir Tabela — vurgu bandı, sahne tabelası (07), ikincil şerit; zemin ön ayarın modundan */
   function themeCard(key){
-    const p = THEME_PRESETS[key], c = p.colors;
-    return `<button class="theme-card ${CONFIG.theme.preset===key?"selected":""}" data-preset="${key}">
-      <span class="theme-prev" style="background:${c.bg}">
-        <span class="tp-dots"><i style="background:${c.accent}"></i><i style="background:${c.accent2}"></i></span>
-        <span class="tp-surface" style="background:${c.surface};border:1px solid ${c.border}"></span>
+    const p=THEME_PRESETS[key], c=p.colors, sel=CONFIG.theme.preset===key;
+    const a=normHex(c.accent)||"#ff5a1f", b=normHex(c.accent2)||"#1f7a8c";
+    const n=TABELA_NEUTRALS[p.mode]||TABELA_NEUTRALS.dark;
+    return `<button type="button" class="theme-card${sel?" selected":""}" data-preset="${key}" aria-pressed="${sel}">
+      <span class="tc-prev" aria-hidden="true" style="--tc-a:${a};--tc-ai:${inkOn(a)};--tc-b:${b};--tc-bg:${n.bg};--tc-ink:${n.ink}">
+        <span class="tc-band"><i></i><i></i></span>
+        <span class="tc-body"><span class="tc-sign"><b>07</b><i></i></span><span class="tc-strip"></span><span class="tc-line"></span></span>
+        <span class="tc-tick">${icon("check")}</span>
       </span>
-      <span class="theme-meta"><b>${p.label}</b><span data-mode-label="${key}">${modeLabel(p.mode)}</span></span>
+      <span class="tc-meta"><b>${p.label}</b><span data-mode-label="${key}">${modeLabel(p.mode)}</span></span>
     </button>`;
   }
 
   function fxCard(key){
     const lbl = EFFECT_LABELS[key] ? EFFECT_LABELS[key][LANG]||EFFECT_LABELS[key].en : key;
-    return `<button class="fx-card ${CONFIG.effect.name===key?"selected":""}" data-fx="${key}">
-      <span class="fx-prev"><canvas class="fx-thumb" data-fxname="${key}"></canvas></span>
+    const sel = CONFIG.effect.name===key;
+    return `<button type="button" class="fx-card ${sel?"selected":""}" data-fx="${key}" aria-pressed="${sel}">
+      <span class="fx-prev"><canvas class="fx-thumb" data-fxname="${key}"></canvas><span class="tc-tick">${icon("check")}</span></span>
       <b class="fx-label">${lbl}</b>
     </button>`;
   }
 
-  function colorRow(field,labelKey,val){
-    return `<div class="colorpick">
+  function colorRow(field,labelKey,subKey,val){
+    return `<label class="su-color">
       <input type="color" value="${val}" data-col="${field}">
-      <div class="cp-meta">
-        <span class="cp-name" data-t="${labelKey}">${t(labelKey)}</span>
-        <span class="cp-val" data-col-hex="${field}">${val}</span>
+      <span class="su-lbl"><b data-t="${labelKey}">${t(labelKey)}</b><span data-t="${subKey}">${t(subKey)}</span></span>
+      <span class="su-hex tab-num" data-col-hex="${field}">${String(val).toUpperCase()}</span>
+    </label>`;
+  }
+
+  function logoThumb(){
+    const l=CONFIG.jam.logo;
+    return l?`<img src="${l}" alt="">`:`<span class="pict lg">${icon("image")}</span>`;
+  }
+
+  function row(lblKey,subKey,ctl,extra){
+    return `<div class="su-row${extra?" "+extra:""}"><div class="su-lbl"><b data-t="${lblKey}">${t(lblKey)}</b>${subKey?`<span data-t="${subKey}">${t(subKey)}</span>`:""}</div><div class="su-ctl">${ctl}</div></div>`;
+  }
+
+  function timeupOptions(v){
+    return ["kill","warn","return"].map(k=>`<option value="${k}" ${v===k?"selected":""}>${t("timeup_"+k)}</option>`).join("");
+  }
+
+  /* küçültülmüş sunum ekranı: gerçek tokenlarla (bant = vurgu, tabela = vurgu, şerit = ikincil) */
+  function previewHTML(){
+    const j=CONFIG.jam;
+    return `<div class="su-pv" aria-hidden="true">
+      <div class="su-pv-band band">
+        ${j.logo?`<img class="su-pv-logo" src="${j.logo}" alt="">`:""}
+        <span class="su-pv-brand"><b class="su-pv-name" data-t-text="jamname">${escHtml(j.name||"")}</b><small class="su-pv-tag" data-t-text="jamtag">${escHtml(j.tagline||"")}</small></span>
+        <span class="su-pv-tabs"><span data-t="nav_setup">${t("nav_setup")}</span><span class="on" data-t="nav_launch">${t("nav_launch")}</span><span data-t="nav_voting">${t("nav_voting")}</span></span>
+      </div>
+      <div class="su-pv-body">
+        <div class="su-pv-sign on-accent"><span class="num tab-num">07</span><span class="su-pv-txt"><small data-t="su_pv_now">${t("su_pv_now")}</small><b data-t="su_pv_game">${t("su_pv_game")}</b><small data-t="su_pv_team">${t("su_pv_team")}</small></span></div>
+        <div class="su-pv-strip on-accent2"><span class="pict">${icon("globe")}</span><span data-t="tb_vote_open">${t("tb_vote_open")}</span></div>
+        <div class="su-pv-acts"><span class="su-pv-btn">${icon("play")}<span data-t="play">${t("play")}</span></span></div>
       </div>
     </div>`;
   }
 
-  function dzInner(dataUrl, titleKey, subKey){
-    return (dataUrl?`<img class="dz-thumb" src="${dataUrl}">`:icon("upload"))+
-      `<b data-t="${titleKey}">${t(titleKey)}</b><span data-t="${subKey}">${t(subKey)}</span>`;
+  /* okunurluk: bant yazısının gerçek kontrastı (applyTheme'in seçtiği mürekkep) */
+  function readHTML(){
+    const cs=getComputedStyle(document.documentElement);
+    const g=n=>normHex(cs.getPropertyValue(n))||"#000000";
+    const rowR=(lbl,bg,ink)=>{
+      const r=contrastRatio(bg,ink), ok=r>=4.5;
+      const rs=r.toLocaleString(LANG,{minimumFractionDigits:1,maximumFractionDigits:1});
+      return `<div class="su-read-row">
+        <span class="su-read-aa" style="background:${bg};color:${ink}">Aa</span>
+        <span class="su-read-l"><b>${t(lbl)}</b><span>${t(ink===INK_LIGHT?"su_ink_white":"su_ink_black")}</span></span>
+        <span class="su-read-r num tab-num">${rs}:1</span>
+        <span class="chip ${ok?"chip-ok":"chip-warn"}">${icon(ok?"check":"alert")}${t(ok?"su_read_ok":"su_read_low")}</span>
+      </div>`;
+    };
+    return rowR("su_read_band",g("--accent"),g("--accent-ink"))+rowR("su_read_band2",g("--accent-2"),g("--accent-2-ink"));
   }
 
   window.renderSetup = function(){
     const cfg=CONFIG, c=cfg.theme.colors;
+    const mode=document.documentElement.getAttribute("data-mode")==="light"?"light":"dark";
     return `<section class="screen" id="screen-setup" data-screen-label="Setup">
       <div class="page-head">
         <div>
           <h1 data-t="setup_title">${t("setup_title")}</h1>
           <p data-t="setup_sub">${t("setup_sub")}</p>
         </div>
-        <div class="head-actions">
-          <select class="select select-lang" id="suLang" aria-label="${t("language")}">${langOptions()}</select>
-        </div>
       </div>
 
-      <div class="setup-stack">
-        <div class="card">
-          <div class="card-head">${icon("palette")}<span class="card-title" data-t="sec_theme">${t("sec_theme")}</span>
-            <span class="spacer"></span><span class="chip" data-t="theme_live_hint">${t("theme_live_hint")}</span></div>
-          <div class="theme-grid" id="themeGrid">${PRESET_ORDER.map(themeCard).join("")}</div>
-        </div>
-
-        <div class="setup-pair">
-          <div class="col">
-          <div class="card">
-            <div class="card-head">${icon("sliders")}<span class="card-title" data-t="sec_custom">${t("sec_custom")}</span></div>
-            <div class="color-grid" id="colorGrid">
-              ${colorRow("accent","col_accent",c.accent)}
-              ${colorRow("accent2","col_accent2",c.accent2)}
-              ${colorRow("bg","col_bg",c.bg)}
-              ${colorRow("surface","col_surface",c.surface)}
-              ${colorRow("text","col_text",c.text)}
-            </div>
-            <div class="tweak-row">
-              <label data-t="radius">${t("radius")}</label>
-              <input type="range" id="suRadius" min="0" max="28" value="${cfg.theme.radius}">
-              <span class="val" id="suRadiusVal">${cfg.theme.radius}px</span>
-            </div>
-            <div class="tweak-row">
-              <label data-t="glow">${t("glow")}</label>
-              <input type="range" id="suGlow" min="0" max="2" step="0.1" value="${cfg.theme.glow}">
-              <span class="val" id="suGlowVal">${Math.round(cfg.theme.glow*30)}%</span>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">${icon("sparkles")}<span class="card-title" data-t="sec_effect">${t("sec_effect")}</span>
-              <span class="spacer"></span>
-              <span class="muted" style="font-size:11.5px" data-t="effect_intensity">${t("effect_intensity")}</span>
-              <input type="range" id="suFxInt" min="20" max="400" value="${cfg.effect.intensity}" style="width:120px">
-              <input type="checkbox" class="sw" id="suFxOn" ${cfg.effect.enabled?"checked":""} title="${t("effect_enabled")}">
-            </div>
-            <div class="fx-grid" id="fxGrid">${EFFECT_KEYS.map(fxCard).join("")}</div>
-          </div>
-
-          <div class="card">
-            <div class="card-head">${icon("folder")}<span class="card-title" data-t="sec_folders">${t("sec_folders")}</span></div>
-            <div class="setup-row">
-              <div class="lbl"><b data-t="games_dir">${t("games_dir")}</b><span class="mono" id="suDir">${cfg.paths.gamesDir}</span></div>
-              <div class="ctrl">
-                <button class="btn btn-secondary btn-sm" id="suChangeDir" data-t="change">${t("change")}</button>
-                <button class="btn btn-ghost btn-sm" id="suOpenDir" data-t="open_short">${t("open_short")}</button>
-              </div>
-            </div>
-          </div>
-          </div>
-
-          <div class="col">
-          <div class="card">
-            <div class="card-head">${icon("id")}<span class="card-title" data-t="sec_identity">${t("sec_identity")}</span></div>
-            <div class="form-stack">
-              <div class="field"><label data-t="jam_name">${t("jam_name")}</label>
-                <input class="input" id="suName" value="${(cfg.jam.name||"").replace(/"/g,"&quot;")}"></div>
-              <div class="field"><label data-t="jam_tagline">${t("jam_tagline")}</label>
-                <input class="input" id="suTag" value="${(cfg.jam.tagline||"").replace(/"/g,"&quot;")}"></div>
-              <div class="tweak-row">
-                <label data-t="name_size">${t("name_size")}</label>
-                <input type="range" id="suNameSize" min="10" max="35" value="${cfg.jam.nameSize||14}">
-                <span class="val" id="suNameSizeVal">${cfg.jam.nameSize||14}px</span>
-              </div>
-              <div class="tweak-row">
-                <label data-t="tag_size">${t("tag_size")}</label>
-                <input type="range" id="suTagSize" min="8" max="24" value="${cfg.jam.taglineSize||11}">
-                <span class="val" id="suTagSizeVal">${cfg.jam.taglineSize||11}px</span>
-              </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-                <div class="field"><label data-t="name_font">${t("name_font")}</label>
+      <div class="su">
+        <div class="su-main">
+          <div class="su-col">
+            <section class="card">
+              <div class="card-head"><h2 class="card-title" data-t="sec_identity">${t("sec_identity")}</h2></div>
+              <div class="su-pair">
+                <div class="field"><label for="suName" data-t="jam_name">${t("jam_name")}</label>
+                  <input class="input" id="suName" value="${(cfg.jam.name||"").replace(/"/g,"&quot;")}"></div>
+                <div class="field"><label for="suTag" data-t="jam_tagline">${t("jam_tagline")}</label>
+                  <input class="input" id="suTag" value="${(cfg.jam.tagline||"").replace(/"/g,"&quot;")}"></div>
+                <div class="field"><label for="suNameFont" data-t="name_font">${t("name_font")}</label>
                   <select class="select" id="suNameFont" style="font-family:var(--name-font)">${fontOptions(cfg.jam.nameFont)}</select></div>
-                <div class="field"><label data-t="tag_font">${t("tag_font")}</label>
+                <div class="field"><label for="suTagFont" data-t="tag_font">${t("tag_font")}</label>
                   <select class="select" id="suTagFont" style="font-family:var(--tag-font)">${fontOptions(cfg.jam.taglineFont)}</select></div>
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-                <div class="dropzone" id="dzLogo">${dzInner(cfg.jam.logo,"dz_logo_t","dz_logo_s")}</div>
-                <div class="dropzone" id="dzBg">${dzInner(cfg.jam.background,"dz_bg_t","dz_bg_s")}</div>
+              <div class="su-file">
+                <span class="su-thumb" id="suLogoThumb">${logoThumb()}</span>
+                <span class="su-lbl"><b data-t="dz_logo_t">${t("dz_logo_t")}</b><span data-t="dz_logo_s">${t("dz_logo_s")}</span></span>
+                <button type="button" class="btn btn-sm" id="dzLogo">${icon("upload")}<span data-t="change">${t("change")}</span></button>
               </div>
-            </div>
-          </div>
+            </section>
 
-          <div class="card">
-            <div class="card-head">${icon("clock")}<span class="card-title" data-t="sec_behavior">${t("sec_behavior")}</span></div>
-            <div class="setup-row">
-              <div class="lbl"><b data-t="default_minutes">${t("default_minutes")}</b><span data-t="default_minutes_sub">${t("default_minutes_sub")}</span></div>
-              <div class="ctrl"><input class="input narrow mono" id="suMin" type="number" min="0.5" max="60" step="0.5" value="${cfg.launcher.defaultMinutes}"><span class="muted" style="font-size:12px" data-t="min_unit">${t("min_unit")}</span></div>
-            </div>
-            <div class="setup-row">
-              <div class="lbl"><b data-t="on_timeup">${t("on_timeup")}</b><span data-t="on_timeup_sub">${t("on_timeup_sub")}</span></div>
-              <div class="ctrl">
-                <select class="select" id="suTimeup">
-                  <option value="kill" ${cfg.launcher.onTimeUp==="kill"?"selected":""}>${t("timeup_kill")}</option>
-                  <option value="warn" ${cfg.launcher.onTimeUp==="warn"?"selected":""}>${t("timeup_warn")}</option>
-                  <option value="return" ${cfg.launcher.onTimeUp==="return"?"selected":""}>${t("timeup_return")}</option>
-                </select>
-              </div>
-            </div>
-            <div class="setup-row">
-              <div class="lbl"><b data-t="kill_delay">${t("kill_delay")}</b><span data-t="kill_delay_sub">${t("kill_delay_sub")}</span></div>
-              <div class="ctrl"><input class="input narrow mono" id="suKill" type="number" min="0" max="30" value="${cfg.launcher.killDelay}"><span class="muted" style="font-size:12px">sn</span></div>
-            </div>
-            <div class="setup-row">
-              <div class="lbl"><b data-t="show_timer">${t("show_timer")}</b><span data-t="show_timer_sub">${t("show_timer_sub")}</span></div>
-              <div class="ctrl"><input type="checkbox" class="sw" id="suTimer" ${cfg.launcher.timerOverlay?"checked":""}></div>
-            </div>
-            <div class="setup-row">
-              <div class="lbl"><b data-t="kiosk_lock">${t("kiosk_lock")}</b><span data-t="kiosk_lock_sub">${t("kiosk_lock_sub")}</span></div>
-              <div class="ctrl"><input type="checkbox" class="sw" id="suKiosk" ${cfg.launcher.kioskLock?"checked":""}></div>
-            </div>
-          </div>
+            <section class="card">
+              <div class="card-head"><h2 class="card-title" data-t="sec_behavior">${t("sec_behavior")}</h2></div>
+              ${row("default_minutes","default_minutes_sub",`<input class="input su-num" id="suMin" type="number" min="0.5" max="60" step="0.5" value="${cfg.launcher.defaultMinutes}" aria-label="${escAttr(t("default_minutes"))}"><span class="su-unit" data-t="min_unit">${t("min_unit")}</span>`)}
+              ${row("on_timeup","on_timeup_sub",`<select class="select" id="suTimeup" aria-label="${escAttr(t("on_timeup"))}">${timeupOptions(cfg.launcher.onTimeUp)}</select>`)}
+              ${row("kill_delay","kill_delay_sub",`<input class="input su-num" id="suKill" type="number" min="0" max="30" value="${cfg.launcher.killDelay}" aria-label="${escAttr(t("kill_delay"))}"><span class="su-unit" data-t="su_sec_unit">${t("su_sec_unit")}</span>`)}
+              ${row("show_timer","show_timer_sub",`<input type="checkbox" class="sw" id="suTimer" ${cfg.launcher.timerOverlay?"checked":""} aria-label="${escAttr(t("show_timer"))}">`)}
+              ${row("kiosk_lock","kiosk_lock_sub",`<input type="checkbox" class="sw" id="suKiosk" ${cfg.launcher.kioskLock?"checked":""} aria-label="${escAttr(t("kiosk_lock"))}">`)}
+            </section>
 
-          <div class="card">
-            <div class="card-head">${icon("refresh")}<span class="card-title" data-t="sec_update">${t("sec_update")}</span>
-              <span class="spacer"></span><span class="chip" id="suUpdVer">${t("upd_current")}: v—</span></div>
-            <div class="form-stack">
-              <div class="setup-row">
-                <div class="lbl"><b data-t="upd_auto">${t("upd_auto")}</b></div>
-                <div class="ctrl"><input type="checkbox" class="sw" id="suUpdAuto" ${(cfg.update&&cfg.update.auto)?"checked":""}></div>
+            <section class="card">
+              <div class="card-head"><h2 class="card-title" data-t="su_sec_lang_dir">${t("su_sec_lang_dir")}</h2></div>
+              ${row("language",null,`<select class="select select-lang" id="suLang" aria-label="${escAttr(t("language"))}">${langOptions()}</select>`)}
+              <div class="su-row su-dir">
+                <div class="su-lbl"><b data-t="games_dir">${t("games_dir")}</b><span class="su-path" id="suDir">${escHtml(cfg.paths.gamesDir||"")}</span></div>
+                <div class="su-ctl">
+                  <button type="button" class="btn btn-sm" id="suChangeDir" data-t="change">${t("change")}</button>
+                  <button type="button" class="btn btn-sm" id="suOpenDir" data-t="open_short">${t("open_short")}</button>
+                </div>
               </div>
-              <div class="row">
-                <button class="btn btn-secondary" id="suUpdCheck" style="flex:1"><span class="btn-spinner"></span><span class="btn-txt" data-t="upd_check">${t("upd_check")}</span></button>
-                <button class="btn btn-ghost btn-sm" id="suUpdZip" data-t="upd_zip_btn">${t("upd_zip_btn")}</button>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2 class="card-title" data-t="sec_update">${t("sec_update")}</h2>
+                <span class="spacer"></span><span class="chip" id="suUpdVer">${t("upd_current")}: v—</span></div>
+              ${row("upd_auto",null,`<input type="checkbox" class="sw" id="suUpdAuto" ${(cfg.update&&cfg.update.auto)?"checked":""} aria-label="${escAttr(t("upd_auto"))}">`)}
+              <div class="su-upd-acts">
+                <button type="button" class="btn" id="suUpdCheck"><span class="btn-spinner"></span><span class="btn-txt" data-t="upd_check">${t("upd_check")}</span></button>
+                <button type="button" class="btn btn-ghost btn-sm" id="suUpdZip" data-t="upd_zip_btn">${t("upd_zip_btn")}</button>
               </div>
-              <div id="suUpdResult" class="muted" style="font-size:12px;white-space:pre-line"></div>
+              <div id="suUpdResult" class="su-upd-res" role="status"></div>
               <div id="suUpdAction"></div>
-            </div>
+            </section>
           </div>
+
+          <div class="su-col">
+            <section class="card">
+              <div class="card-head"><h2 class="card-title" data-t="su_sec_color">${t("su_sec_color")}</h2>
+                <span class="spacer"></span>
+                <div class="seg seg-sm" role="group" aria-label="${escAttr(t("su_mode"))}" id="suMode">
+                  <button type="button" data-su-mode="light" aria-pressed="${mode==="light"}" data-t="su_mode_light">${t("su_mode_light")}</button><button type="button" data-su-mode="dark" aria-pressed="${mode==="dark"}" data-t="su_mode_dark">${t("su_mode_dark")}</button>
+                </div></div>
+              <div class="su-lbl su-intro"><b data-t="su_presets">${t("su_presets")}</b><span data-t="su_presets_sub">${t("su_presets_sub")}</span></div>
+              <div class="theme-grid" id="themeGrid">${PRESET_ORDER.map(themeCard).join("")}</div>
+              <div class="su-lbl su-intro su-intro-2"><b data-t="su_custom">${t("su_custom")}</b></div>
+              <div class="su-colors" id="colorGrid">
+                ${colorRow("accent","su_col_accent","su_col_accent_sub",c.accent)}
+                ${colorRow("accent2","su_col_accent2","su_col_accent2_sub",c.accent2)}
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-head"><h2 class="card-title" data-t="su_sec_fx">${t("su_sec_fx")}</h2>
+                <span class="spacer"></span>
+                <input type="checkbox" class="sw" id="suFxOn" ${cfg.effect.enabled?"checked":""} aria-label="${escAttr(t("effect_enabled"))}" data-tooltip="${escAttr(t("effect_enabled"))}"></div>
+              <p class="su-note" data-t="su_fx_sub">${t("su_fx_sub")}</p>
+              <div class="fx-grid" id="fxGrid">${EFFECT_KEYS.map(fxCard).join("")}</div>
+              <label class="su-range"><span data-t="effect_intensity">${t("effect_intensity")}</span>
+                <input type="range" id="suFxInt" min="20" max="400" value="${cfg.effect.intensity}"></label>
+            </section>
           </div>
         </div>
 
-        <div class="setup-bar">
-          <button class="btn btn-primary" id="suSave">${icon("save")}<span class="btn-txt" data-t="save">${t("save")}</span></button>
-          <button class="btn btn-ghost" id="suReset">${icon("rotate")}<span data-t="reset_defaults">${t("reset_defaults")}</span></button>
-          <div style="flex:1"></div>
-          <button class="btn btn-ghost btn-sm" id="suExport">${icon("export")}<span data-t="export_config">${t("export_config")}</span></button>
-          <button class="btn btn-ghost btn-sm" id="suImport">${icon("import")}<span data-t="import_config">${t("import_config")}</span></button>
-        </div>
+        <aside class="su-side" aria-label="${escAttr(t("su_preview"))}">
+          <section class="card">
+            <div class="card-head"><h2 class="card-title" data-t="su_preview">${t("su_preview")}</h2><span class="spacer"></span><span class="su-note" data-t="su_preview_sub">${t("su_preview_sub")}</span></div>
+            <div id="suPreview">${previewHTML()}</div>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2 class="card-title" data-t="su_read_title">${t("su_read_title")}</h2></div>
+            <div class="su-read" id="suRead">${readHTML()}</div>
+            <p class="su-note" data-t="su_read_note">${t("su_read_note")}</p>
+          </section>
+          <div class="su-save">
+            <div class="su-save-main">
+              <span class="su-note" data-t="su_autosave">${t("su_autosave")}</span>
+              <button type="button" class="btn btn-primary btn-lg" id="suSave">${icon("save")}<span class="btn-txt" data-t="save">${t("save")}</span></button>
+            </div>
+            <div class="su-save-more">
+              <button type="button" class="btn btn-sm" id="suExport">${icon("export")}<span data-t="export_config">${t("export_config")}</span></button>
+              <button type="button" class="btn btn-sm" id="suImport">${icon("import")}<span data-t="import_config">${t("import_config")}</span></button>
+              <span class="spacer"></span>
+              <button type="button" class="btn btn-sm btn-danger" id="suReset">${icon("rotate")}<span data-t="reset_defaults">${t("reset_defaults")}</span></button>
+            </div>
+          </div>
+        </aside>
       </div>
     </section>`;
   };
+
+  /* seçim/renk/okunurluk durumunu temayla eşitle (bant mod düğmesi, ön ayar, özel renk — hangisi değiştirirse) */
+  function syncSetup(){
+    const root=$("#screen-setup"); if(!root) return;
+    const mode=document.documentElement.getAttribute("data-mode")==="light"?"light":"dark";
+    $$("[data-su-mode]",root).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.suMode===mode)));
+    $$("[data-preset]",root).forEach(b=>{ const on=CONFIG.theme.preset===b.dataset.preset;
+      b.classList.toggle("selected",on); b.setAttribute("aria-pressed",String(on)); });
+    const rd=$("#suRead",root); if(rd) rd.innerHTML=readHTML();
+    refreshColorInputs();   // içe aktarma / sıfırlama / ön ayar sonrası renk kutuları da güncel kalsın
+  }
+  let _suSyncQ=false;
+  function queueSync(){ if(_suSyncQ) return; _suSyncQ=true; requestAnimationFrame(()=>{ _suSyncQ=false; syncSetup(); }); }
+  if(!window.__suThemeObs){
+    window.__suThemeObs=new MutationObserver(queueSync);
+    window.__suThemeObs.observe(document.documentElement,{attributes:true,attributeFilter:["data-mode","style"]});
+  }
 
   let thumbCtls=[];
 
@@ -2402,12 +2521,6 @@ function makeBridge(){
       $$("[data-t-text='jamname']").forEach(n=>n.textContent=e.target.value); };
     $("#suTag",root).oninput=e=>{ CONFIG.jam.tagline=e.target.value;
       $$("[data-t-text='jamtag']").forEach(n=>n.textContent=e.target.value); };
-    $("#suNameSize",root).oninput=e=>{ CONFIG.jam.nameSize=+e.target.value;
-      document.documentElement.style.setProperty("--name-size", e.target.value+"px");
-      $("#suNameSizeVal").textContent=e.target.value+"px"; };
-    $("#suTagSize",root).oninput=e=>{ CONFIG.jam.taglineSize=+e.target.value;
-      document.documentElement.style.setProperty("--tag-size", e.target.value+"px");
-      $("#suTagSizeVal").textContent=e.target.value+"px"; };
     $("#suNameFont",root).onchange=e=>{ CONFIG.jam.nameFont=e.target.value;
       document.documentElement.style.setProperty("--name-font", e.target.value||"var(--font-display)");
       e.target.style.fontFamily="var(--name-font)"; };
@@ -2416,17 +2529,18 @@ function makeBridge(){
       e.target.style.fontFamily="var(--tag-font)"; };
     $("#dzLogo",root).onclick=()=>Bridge.pickImage("logo").then(r=>{ if(!r||!r.dataUrl) return;
       CONFIG.jam.logo=r.dataUrl;
-      $("#dzLogo").innerHTML=dzInner(r.dataUrl,"dz_logo_t","dz_logo_s");
+      const th=$("#suLogoThumb"); if(th) th.innerHTML=logoThumb();
+      const pv=$("#suPreview"); if(pv) pv.innerHTML=previewHTML();
       if(window.__refreshBrand) window.__refreshBrand(); autoSave(); });
-    $("#dzBg",root).onclick=()=>Bridge.pickImage("background").then(r=>{ if(!r||!r.dataUrl) return;
-      CONFIG.jam.background=r.dataUrl;
-      $("#dzBg").innerHTML=dzInner(r.dataUrl,"dz_bg_t","dz_bg_s"); autoSave(); });
 
     // tema presetleri
     $$("[data-preset]",root).forEach(b=>b.onclick=()=>{
       const key=b.dataset.preset; CONFIG.theme=themeFromPreset(key,CONFIG.theme);
-      $$("[data-preset]",root).forEach(x=>x.classList.toggle("selected",x===b));
-      liveTheme(); refreshColorInputs();
+      liveTheme(); refreshColorInputs(); syncSetup();
+    });
+    // görünüm (açık/koyu): bant düğmesiyle aynı ayar — CONFIG.theme.uiMode ön ayarın modunu ezer
+    $$("[data-su-mode]",root).forEach(b=>b.onclick=()=>{
+      CONFIG.theme.uiMode=b.dataset.suMode; applyConfig(CONFIG); syncSetup(); autoSave();
     });
 
     // özel renkler
@@ -2436,23 +2550,19 @@ function makeBridge(){
       if(f==="surface"){ CONFIG.theme.colors.surface2=e.target.value; CONFIG.theme.colors.border=e.target.value; }
       if(f==="bg") CONFIG.theme.colors.bg2=e.target.value;
       if(f==="accent") delete CONFIG.theme.colors.accentInk;
-      const hex=$(`[data-col-hex="${f}"]`); if(hex)hex.textContent=e.target.value;
-      $$("[data-preset]",root).forEach(x=>x.classList.remove("selected"));
-      liveTheme();
+      const hex=$(`[data-col-hex="${f}"]`); if(hex)hex.textContent=String(e.target.value).toUpperCase();
+      liveTheme(); syncSetup();
     });
-
-    // radius / glow
-    $("#suRadius",root).oninput=e=>{ CONFIG.theme.radius=+e.target.value;
-      $("#suRadiusVal").textContent=e.target.value+"px"; liveTheme(); };
-    $("#suGlow",root).oninput=e=>{ CONFIG.theme.glow=+e.target.value;
-      $("#suGlowVal").textContent=Math.round(e.target.value*30)+"%"; liveTheme(); };
+    // Tabela: köşe yuvarlaklığı, parıltı, zemin/yüzey/metin renkleri, ad/slogan boyutu ve
+    // arka plan görseli artık hiçbir yüzeye yansımıyor → kontrolleri kaldırıldı; config
+    // anahtarları (theme.radius/glow, colors.bg…, jam.nameSize/taglineSize/background) dosyada kalır.
 
     // efekt — değişiklik DİSKE de yazılır (dil gibi oto-kaydet) ki tarayıcı/OBS
     // sayaç sayfası (config'i diskten okur) seçilen efekti anında göstersin.
     $("#suFxOn",root).onchange=e=>{ CONFIG.effect.enabled=e.target.checked;
       if(effectCtl)effectCtl.setEnabled(e.target.checked); Bridge.saveConfig(CONFIG); };
     $$("[data-fx]",root).forEach(b=>b.onclick=()=>{ const k=b.dataset.fx; CONFIG.effect.name=k;
-      $$("[data-fx]",root).forEach(x=>x.classList.toggle("selected",x===b));
+      $$("[data-fx]",root).forEach(x=>{ x.classList.toggle("selected",x===b); x.setAttribute("aria-pressed",String(x===b)); });
       if(effectCtl)effectCtl.setEffect(k,CONFIG.effect.intensity,1); Bridge.saveConfig(CONFIG); });
     $("#suFxInt",root).oninput=e=>{ CONFIG.effect.intensity=+e.target.value;
       if(effectCtl)effectCtl.setIntensity(+e.target.value); };
@@ -2469,7 +2579,8 @@ function makeBridge(){
     $("#suTimer",root).onchange=e=>CONFIG.launcher.timerOverlay=e.target.checked;
 
     // yollar
-    $("#suChangeDir",root).onclick=()=>Bridge.selectGamesFolder().then(r=>{ if(r&&r.path){ CONFIG.paths.gamesDir=r.path; $("#suDir").textContent=r.path; Bridge.saveConfig(CONFIG); } });
+    $("#suChangeDir",root).onclick=()=>Bridge.selectGamesFolder().then(r=>{ if(r&&r.path){ CONFIG.paths.gamesDir=r.path; const d=$("#suDir"); d.textContent=r.path; d.title=r.path; Bridge.saveConfig(CONFIG); } });
+    $("#suDir",root).title=CONFIG.paths.gamesDir||"";
     $("#suOpenDir",root).onclick=()=>Bridge.openGamesFolder();
 
     // kaydet çubuğu
@@ -2502,21 +2613,20 @@ function makeBridge(){
                no_zip:"upd_err_no_zip"};
     return t(map[code]||"upd_err_network");
   }
-  function setUpdResult(msg){ const el=$("#suUpdResult"); if(el) el.textContent=msg||""; }
+  function setUpdResult(msg){ const el=$("#suUpdResult"); if(el) el.textContent=suDeEmoji(msg||""); }
   function showUpdFound(r){
     updFound=r;
     const notes=(r.notes||"").trim();
     setUpdResult(`${t("upd_found")} ${r.latest}`+(notes?`\n${t("upd_notes")}: ${notes.slice(0,220)}`:""));
     const host=$("#suUpdAction"); if(!host) return;
     host.innerHTML=`
-      <button class="btn btn-primary" id="suUpdInstall" style="width:100%"><span class="btn-spinner"></span><span class="btn-txt">${t("upd_install")}</span></button>
-      <div id="suUpdBarWrap" style="display:none;height:8px;border:1px solid var(--border);border-radius:99px;overflow:hidden;margin-top:8px">
-        <i id="suUpdBar" style="display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent),var(--accent-2))"></i></div>`;
+      <button type="button" class="btn btn-primary su-wide" id="suUpdInstall"><span class="btn-spinner"></span><span class="btn-txt">${t("upd_install")}</span></button>
+      <div id="suUpdBarWrap" class="progress su-upd-bar" hidden><i id="suUpdBar" class="fill"></i></div>`;
     $("#suUpdInstall").onclick=()=>{
       if(!updFound||!updFound.assetUrl){ setUpdResult(updErrMsg("no_release")); return; }
       ensureUpdListeners();
       const b=$("#suUpdInstall"); setBtnLoading(b,true,t("upd_downloading"));
-      const w=$("#suUpdBarWrap"); if(w) w.style.display="";
+      const w=$("#suUpdBarWrap"); if(w) w.hidden=false;
       Bridge.downloadUpdate(updFound.assetUrl);
     };
   }
@@ -2526,7 +2636,7 @@ function makeBridge(){
       host.innerHTML=""; setUpdResult(t("upd_ready")+"\n"+t("upd_dev_hint")); return;
     }
     setUpdResult(t("upd_ready"));
-    host.innerHTML=`<button class="btn btn-primary" id="suUpdApply" style="width:100%">${t("upd_apply")}</button>`;
+    host.innerHTML=`<button type="button" class="btn btn-primary su-wide" id="suUpdApply">${t("upd_apply")}</button>`;
     $("#suUpdApply").onclick=()=>modal({title:t("upd_restart_title"), body:t("upd_restart_body"), danger:true,
       onConfirm:async()=>{
         const r=await Bridge.applyUpdate();
@@ -2587,12 +2697,10 @@ function makeBridge(){
 
   function refreshColorInputs(){
     const c=CONFIG.theme.colors;
-    [["accent",c.accent],["accent2",c.accent2],["bg",c.bg],["surface",c.surface],["text",c.text]].forEach(([f,v])=>{
+    [["accent",c.accent],["accent2",c.accent2]].forEach(([f,v])=>{
       const inp=$(`[data-col="${f}"]`); if(inp)inp.value=v;
-      const hex=$(`[data-col-hex="${f}"]`); if(hex)hex.textContent=v;
+      const hex=$(`[data-col-hex="${f}"]`); if(hex)hex.textContent=String(v).toUpperCase();
     });
-    const rad=$("#suRadius"); if(rad){rad.value=CONFIG.theme.radius; $("#suRadiusVal").textContent=CONFIG.theme.radius+"px";}
-    const glow=$("#suGlow"); if(glow){glow.value=CONFIG.theme.glow; $("#suGlowVal").textContent=Math.round(CONFIG.theme.glow*30)+"%";}
   }
 
   window.refreshSetupText=function(){
@@ -2604,10 +2712,10 @@ function makeBridge(){
     // JS ile üretilen <option>'lar data-t taşımaz → dil değişince elle tazele (seçim korunur)
     const nf=$("#suNameFont"); if(nf) nf.innerHTML=fontOptions(CONFIG.jam.nameFont);
     const tf=$("#suTagFont");  if(tf) tf.innerHTML=fontOptions(CONFIG.jam.taglineFont);
-    const tu=$("#suTimeup"); if(tu){ const v=CONFIG.launcher.onTimeUp;
-      tu.innerHTML=`<option value="kill" ${v==="kill"?"selected":""}>${t("timeup_kill")}</option>`+
-                   `<option value="warn" ${v==="warn"?"selected":""}>${t("timeup_warn")}</option>`+
-                   `<option value="return" ${v==="return"?"selected":""}>${t("timeup_return")}</option>`; }
+    const tu=$("#suTimeup"); if(tu) tu.innerHTML=timeupOptions(CONFIG.launcher.onTimeUp);
+    // aria-label'lar ve okunurluk satırları JS ile kurulur → dile göre tazele
+    const md=$("#suMode"); if(md) md.setAttribute("aria-label",t("su_mode"));
+    syncSetup();
     // güncelleme sürüm çipi (etiket + dinamik sürüm) JS ile kurulur → dil değişince tazele
     const uv=$("#suUpdVer"); if(uv&&window.APP_INFO&&window.APP_INFO.version) uv.textContent=`${t("upd_current")}: v${window.APP_INFO.version}`;
   };
@@ -3849,106 +3957,128 @@ function screenGuide(){
         <p data-t="guide_sub">${t("guide_sub")}</p>
       </div>
       <div class="head-actions">
-        <button class="btn btn-ghost" id="guideEditBtn">${icon("settings")}<span data-t="guide_edit">${t("guide_edit")}</span></button>
+        <button type="button" class="btn" id="guideEditBtn" aria-pressed="false">${gdIcon("pencil")}<span data-t="guide_edit">${t("guide_edit")}</span></button>
       </div>
     </div>
     <div id="guideContent"></div>
   </section>`;
 }
 
+/* Kılavuz piktogramları (siyah kare içinde çizgi ikon — Tabela). Ortak ICONS'ta olmayanlar burada. */
+const GD_PATHS={
+  monitor:'<rect x="3" y="4" width="18" height="12"/><path d="M8 20h8M12 16v4"/>',
+  archive:'<rect x="3" y="4" width="18" height="5"/><path d="M5 9v11h14V9M10 13h4"/>',
+  pencil:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>'
+};
+function gdIcon(n){
+  return GD_PATHS[n]
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">${GD_PATHS[n]}</svg>`
+    : icon(n);
+}
+/* i18n varsayılanlarında ve eski kullanıcı metinlerinde kalan emojiler (🪟🌐🖼️📦) piktogramla değişti */
+function gdDeEmoji(s){ return String(s==null?"":s).replace(/[\p{Extended_Pictographic}️‍]/gu,"").replace(/\s{2,}/g," ").trim(); }
+const GD_TIPS=[["tip1","image"],["tip2","archive"],["tip3","lock"]];
+const GD_ITEMS=[["poster_li1","monitor"],["poster_li2","globe"],["poster_li3","image"],["poster_li4","archive"]];
+
 /* Kılavuz metin override'ları: CONFIG.guide[key] varsa onu kullan, yoksa t(key).
    (isim gt OLAMAZ — renderQrStage'te yerel gt var) */
 function gv(key){ const v=CONFIG.guide&&CONFIG.guide[key]; return (v&&String(v).trim())?String(v):null; }
 function gh(key){ const v=gv(key); return v?esc(v):t(key); }   // HTML bağlamı: override esc'li, varsayılan güvenilir (guide_main <em> içerir)
-function gplain(key){ // edit alanı prefill'i: override ham; varsayılandaki HTML etiketleri soyulur
+function gDefPlain(key){ const tmp=document.createElement("div"); tmp.innerHTML=t(key); return tmp.textContent; }
+function gplain(key){ // edit alanı prefill'i: override ham; varsayılandaki HTML etiketleri ve emojiler soyulur
   const v=gv(key); if(v) return v;
-  const tmp=document.createElement("div"); tmp.innerHTML=t(key); return tmp.textContent;
+  return gdDeEmoji(gDefPlain(key));
 }
 
 let guideEditMode=false;
 
+/* 1080×1920 afiş — ekrandaki önizleme (ölçekli HTML). PNG aynı düzeni guidePosterLayout ile çizer. */
+function guidePosterHTML(){
+  const j=CONFIG.jam||{};
+  return `<div class="poster" aria-hidden="true">
+    <div class="pst-top">
+      <div class="pst-top-t"><small>${t("guide_title")}</small><b class="pst-name">${escHtml(j.name||"Game Jam")}</b></div>
+      ${j.logo?`<img class="pst-logo" src="${j.logo}" alt="">`:""}
+    </div>
+    <h3 class="pst-head"><span>${gh("poster_h_a")}</span> <b class="num">${gh("poster_em")}</b></h3>
+    <ol class="pst-list">${GD_ITEMS.map(([k,ic])=>`<li><span class="pict">${gdIcon(ic)}</span><b>${gdDeEmoji(gh(k))}</b></li>`).join("")}</ol>
+    <div class="pst-foot"><b>${escHtml(j.name||"Game Jam")}</b>${j.tagline?`<span>${escHtml(j.tagline)}</span>`:""}</div>
+  </div>`;
+}
+let _gdRO=null;
+function fitGuidePoster(){
+  const fr=$("#gdFrame"), p=fr&&fr.querySelector(".poster"); if(!p) return;
+  p.style.transform=`scale(${fr.clientWidth/1080})`;
+}
+
 function renderGuide(){
   const host=$("#guideContent"); if(!host) return;
-  const eb=$("#guideEditBtn"); if(eb){ eb.classList.toggle("active",guideEditMode); eb.onclick=()=>{ guideEditMode=!guideEditMode; renderGuide(); }; }
+  const eb=$("#guideEditBtn");
+  if(eb){ eb.classList.toggle("active",guideEditMode); eb.setAttribute("aria-pressed",String(guideEditMode));
+    eb.onclick=()=>{ guideEditMode=!guideEditMode; renderGuide(); }; }
   if(guideEditMode){ renderGuideEdit(host); return; }
-  const jamName=CONFIG.jam.name||"Game Jam";
-  const logo=CONFIG.jam.logo;
-  const logoPart = logo
-    ? `<img class="p-logo-img" src="${logo}" alt="">`
-    : `<div class="p-logo">JAM<br>LOGO</div>`;
-  host.innerHTML=`<div class="guide-grid">
-    <div class="card guide-hero featured">
-      <h2 id="guideMain">${gh("guide_main")}</h2>
-      <p>${gh("guide_main_sub")}</p>
+  host.innerHTML=`<div class="gd">
+    <div class="gd-read">
+      <section class="gd-lead guide-hero">
+        <h2 id="guideMain">${gh("guide_main")}</h2>
+        <p>${gh("guide_main_sub")}</p>
+      </section>
       <div class="build-tiles">
-        <div class="build-tile"><span class="ic">🪟</span><b>${t("tile_win_t")}</b><span>${t("tile_win_s")}</span></div>
-        <div class="build-tile"><span class="ic">🌐</span><b>${t("tile_web_t")}</b><span>${t("tile_web_s")}</span></div>
+        <div class="build-tile"><span class="pict lg">${gdIcon("monitor")}</span><b>${t("tile_win_t")}</b><span class="s">${t("tile_win_s")}</span></div>
+        <div class="build-tile"><span class="pict lg">${gdIcon("globe")}</span><b>${t("tile_web_t")}</b><span class="s">${t("tile_web_s")}</span></div>
       </div>
-      <div class="guide-tips">
-        <div class="tip card"><span class="ic">🖼️</span><b>${gh("tip1_t")}</b><span>${gh("tip1_s")}</span></div>
-        <div class="tip card"><span class="ic">📦</span><b>${gh("tip2_t")}</b><span>${gh("tip2_s")}</span></div>
-        <div class="tip card"><span class="ic">🧩</span><b>${gh("tip3_t")}</b><span>${gh("tip3_s")}</span></div>
-      </div>
+      <ul class="guide-tips">
+        ${GD_TIPS.map(([k,ic])=>`<li class="tip"><span class="pict lg">${gdIcon(ic)}</span><div><b>${gh(k+"_t")}</b><span class="s">${gh(k+"_s")}</span></div></li>`).join("")}
+      </ul>
     </div>
-    <div class="poster-col">
-      <div class="card poster">
-        ${logoPart}
-        <h3>${gh("poster_h_a")}<br><em>${gh("poster_em")}</em></h3>
-        <div class="p-rule"></div>
-        <ul>
-          <li>${gh("poster_li1")}</li>
-          <li>${gh("poster_li2")}</li>
-          <li>${gh("poster_li3")}</li>
-          <li>${gh("poster_li4")}</li>
-        </ul>
-        <span class="p-foot">${jamName.toUpperCase()}</span>
-      </div>
-      <span class="poster-note">${t("poster_note")}</span>
-      <button class="btn btn-secondary" id="guideExport" style="width:100%"><span class="btn-spinner"></span><span class="btn-txt">${t("guide_export")}</span></button>
-    </div>
+    <aside class="gd-side poster-col" aria-label="${escAttr(t("gd_poster"))}">
+      <div class="card-head"><h2 class="card-title" data-t="gd_poster">${t("gd_poster")}</h2><span class="spacer"></span><span class="gd-note">${t("poster_note")}</span></div>
+      <div class="gd-frame" id="gdFrame">${guidePosterHTML()}</div>
+      <button type="button" class="btn btn-primary btn-lg" id="guideExport">${icon("download")}<span class="btn-spinner"></span><span class="btn-txt">${gdDeEmoji(t("guide_export"))}</span></button>
+    </aside>
   </div>`;
   const b=$("#guideExport"); if(b) b.onclick=exportGuide;
+  fitGuidePoster();
+  if(window.ResizeObserver){ if(_gdRO) _gdRO.disconnect(); _gdRO=new ResizeObserver(fitGuidePoster); _gdRO.observe($("#gdFrame")); }
 }
 
 /* Edit modu: aynı yerleşim, metinler giriş alanı olur; boş bırakılan alan varsayılana döner */
 function renderGuideEdit(host){
-  const ta=(key,rows)=>`<textarea class="input gedit" data-gkey="${key}" rows="${rows||2}">${esc(gplain(key))}</textarea>`;
-  const inp=key=>`<input class="input gedit" data-gkey="${key}" value="${escAttr(gplain(key))}">`;
-  host.innerHTML=`<div class="guide-grid">
-    <div class="card guide-hero featured">
-      ${ta("guide_main",2)}
-      ${ta("guide_main_sub",2)}
-      <div class="guide-tips">
-        <div class="tip card"><span class="ic">🖼️</span>${inp("tip1_t")}${ta("tip1_s",2)}</div>
-        <div class="tip card"><span class="ic">📦</span>${inp("tip2_t")}${ta("tip2_s",2)}</div>
-        <div class="tip card"><span class="ic">🧩</span>${inp("tip3_t")}${ta("tip3_s",2)}</div>
-      </div>
-      <p class="muted" style="font-size:11.5px;margin:10px 0 0" data-t="guide_edit_hint">${t("guide_edit_hint")}</p>
+  const lbl=key=>escAttr(gdDeEmoji(gDefPlain(key)));
+  const ta=(key,rows)=>`<textarea class="input gedit" data-gkey="${key}" rows="${rows||2}" aria-label="${lbl(key)}">${esc(gplain(key))}</textarea>`;
+  const inp=key=>`<input class="input gedit" data-gkey="${key}" value="${escAttr(gplain(key))}" aria-label="${lbl(key)}">`;
+  host.innerHTML=`<div class="gd gd-edit">
+    <div class="gd-read">
+      <section class="gd-lead guide-hero">
+        ${ta("guide_main",3)}
+        ${ta("guide_main_sub",2)}
+      </section>
+      <ul class="guide-tips">
+        ${GD_TIPS.map(([k,ic])=>`<li class="tip"><span class="pict lg">${gdIcon(ic)}</span><div class="gd-fields">${inp(k+"_t")}${ta(k+"_s",2)}</div></li>`).join("")}
+      </ul>
+      <p class="gd-hint" data-t="guide_edit_hint">${t("guide_edit_hint")}</p>
     </div>
-    <div class="poster-col">
-      <div class="card poster">
+    <aside class="gd-side poster-col" aria-label="${escAttr(t("gd_poster"))}">
+      <div class="card-head"><h2 class="card-title" data-t="gd_poster">${t("gd_poster")}</h2></div>
+      <div class="gd-pfields">
         ${inp("poster_h_a")}
         ${inp("poster_em")}
-        <div class="p-rule"></div>
-        ${inp("poster_li1")}
-        ${inp("poster_li2")}
-        ${inp("poster_li3")}
-        ${inp("poster_li4")}
+        ${GD_ITEMS.map(([k,ic])=>`<div class="gd-prow"><span class="pict">${gdIcon(ic)}</span>${inp(k)}</div>`).join("")}
       </div>
-      <div class="row" style="margin-top:10px">
-        <button class="btn btn-primary" id="guideSave" style="flex:1"><span class="btn-txt" data-t="guide_edit_save">${t("guide_edit_save")}</span></button>
-        <button class="btn btn-ghost" id="guideCancel" data-t="guide_edit_cancel">${t("guide_edit_cancel")}</button>
+      <div class="gd-acts">
+        <button type="button" class="btn btn-primary" id="guideSave"><span class="btn-txt" data-t="guide_edit_save">${t("guide_edit_save")}</span></button>
+        <button type="button" class="btn" id="guideCancel" data-t="guide_edit_cancel">${t("guide_edit_cancel")}</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" id="guideReset" data-t="guide_edit_reset">${t("guide_edit_reset")}</button>
       </div>
-      <button class="btn btn-ghost" id="guideReset" style="width:100%;margin-top:8px" data-t="guide_edit_reset">${t("guide_edit_reset")}</button>
-    </div>
+    </aside>
   </div>`;
   $("#guideSave").onclick=async()=>{
     CONFIG.guide=CONFIG.guide||{};
     $$("#guideContent [data-gkey]").forEach(n=>{
-      const key=n.dataset.gkey, val=n.value.trim();
-      // boş ya da varsayılana eşit → override silinir (iki dilli varsayılan korunur)
-      const tmp=document.createElement("div"); tmp.innerHTML=t(key);
-      if(!val || val===tmp.textContent) delete CONFIG.guide[key];
+      const key=n.dataset.gkey, val=n.value.trim(), def=gDefPlain(key);
+      // boş ya da varsayılana eşit (emojili/emojisiz) → override silinir (çok dilli varsayılan korunur)
+      if(!val || val===def || val===gdDeEmoji(def)) delete CONFIG.guide[key];
       else CONFIG.guide[key]=val;
     });
     await Bridge.saveConfig(CONFIG);
@@ -3973,48 +4103,113 @@ function wrapText(text,maxChars){
   if(cur)lines.push(cur);
   return lines.length?lines:[""];
 }
-function buildGuidePoster(){
-  const W=1080,H=1920;
-  const c=key=>cssVar(COLOR_VAR_MAP[key]);
-  const bg=c("bg"),bg2=c("bg2"),surf=c("surface"),border=c("border"),
-        accent=c("accent"),accent2=c("accent2"),text=c("text"),muted=c("textMuted");
-  const jamName=(CONFIG&&CONFIG.jam&&CONFIG.jam.name)||"Game Jam";
-  const logo=CONFIG&&CONFIG.jam&&CONFIG.jam.logo;
-  const nameFont=(CONFIG.jam.nameFont||"'Segoe UI',system-ui,sans-serif").replace(/"/g,"'");
+/* Afiş PNG'si (1080×1920) — Tabela: vurgu bandı, dev sıkışık "EXE veya WEB", piktogramlı cetvel listesi.
+   guidePosterLayout() şekilleri (SVG) ve yazıları (liste) ayrı döndürür: PNG'de yazılar canvas'a
+   belgenin yüklü yazı tipleriyle (Barlow) çizilir — SVG-as-image belgenin @font-face'ini göremez.
+   buildGuidePoster() tek parça SVG verir (yazı tipi yedekli; test ve geri dönüş yolu). */
+const GD_F_TEXT='"Barlow","Segoe UI","Yu Gothic UI","Meiryo",sans-serif';
+const GD_F_NUM='"Barlow Condensed","Bahnschrift","Segoe UI","Yu Gothic UI","Meiryo",sans-serif';
+let _gdCtx=null;
+function gdMeasure(str,size,weight,fam){
+  const c=_gdCtx||(_gdCtx=document.createElement("canvas").getContext("2d"));
+  c.font=`${weight} ${size}px ${fam}`; return c.measureText(str).width;
+}
+function gdWrap(str,size,weight,fam,maxW){
+  const s=String(str).trim(), spaced=/\s/.test(s);
+  const parts=spaced?s.split(/\s+/):Array.from(s), sep=spaced?" ":"";
+  const lines=[]; let cur="";
+  for(const w of parts){ const cand=cur?cur+sep+w:w;
+    if(cur && gdMeasure(cand,size,weight,fam)>maxW){ lines.push(cur); cur=w; } else cur=cand; }
+  if(cur) lines.push(cur);
+  return lines.length?lines:[""];
+}
+/* en büyük boyutu bul: en çok maxLines satır ve her satır maxW'ye sığsın */
+function gdFit(str,from,to,weight,fam,maxW,maxLines){
+  for(let s=from;s>=to;s-=4){ const L=gdWrap(str,s,weight,fam,maxW);
+    if(L.length<=maxLines && L.every(l=>gdMeasure(l,s,weight,fam)<=maxW)) return {size:s,lines:L}; }
+  return {size:to,lines:gdWrap(str,to,weight,fam,maxW).slice(0,maxLines)};
+}
+function gdIconSvg(n,x,y,size,color){
+  return gdIcon(n).replace("<svg ",`<svg x="${x}" y="${y}" width="${size}" height="${size}" color="${color}" `).replace(/stroke-width="1\.5"/,'stroke-width="2"');
+}
+function guidePosterLayout(){
+  const W=1080,H=1920,P=80;
+  const C={bg:cssVar("--bg"),ink:cssVar("--ink"),ink2:cssVar("--ink-2"),acc:cssVar("--accent"),accInk:cssVar("--accent-ink"),
+           pict:cssVar("--pict"),pictInk:cssVar("--pict-ink")};
+  const j=(CONFIG&&CONFIG.jam)||{}, name=j.name||"Game Jam", logo=j.logo;
+  const nameFam=j.nameFont||GD_F_TEXT;
+  const S=[], T=[];
+  const txt=(str,x,y,size,weight,fam,fill)=>T.push({str:String(str),x,y,size,weight,fam,fill});
+  S.push(`<rect width="${W}" height="${H}" fill="${C.bg}"/>`);
 
-  let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="'Segoe UI',system-ui,sans-serif">`;
-  s+=`<defs>
-    <linearGradient id="bgg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg2}"/><stop offset="1" stop-color="${bg}"/></linearGradient>
-    <linearGradient id="acc" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${accent}"/><stop offset="1" stop-color="${accent2}"/></linearGradient>
-  </defs>`;
-  s+=`<rect width="${W}" height="${H}" fill="url(#bgg)"/><rect width="${W}" height="14" fill="url(#acc)"/>`;
-  // BÜYÜK logo — kırpılmadan, en-boy oranı korunarak (diğer ekranlarla aynı dil)
-  let y;
-  if(logo){
-    s+=`<image href="${logo}" x="140" y="80" width="800" height="320" preserveAspectRatio="xMidYMid meet"/>`;
-    y=520;
-  } else {
-    y=230;
+  // üst vurgu bandı: "Teslim kılavuzu" + jam adı (+ logo sağda)
+  const logoW=logo?260:0, nameW=W-2*P-(logo?logoW+40:0);
+  const nm=gdFit(name,108,60,600,nameFam,nameW,2);
+  const tagY=136, lh=Math.round(nm.size*1.0), base0=tagY+40+Math.round(nm.size*0.8);
+  const lastBase=base0+lh*(nm.lines.length-1);
+  const bandH=Math.max(lastBase+72, logo?380:0);
+  S.push(`<rect width="${W}" height="${bandH}" fill="${C.acc}"/>`);
+  if(logo) S.push(`<image href="${logo}" x="${W-P-logoW}" y="72" width="${logoW}" height="${bandH-144}" preserveAspectRatio="xMaxYMid meet"/>`);
+  txt(t("guide_title"),P,tagY,42,600,GD_F_TEXT,C.accInk);
+  nm.lines.forEach((l,i)=>txt(l,P,base0+i*lh,nm.size,600,nameFam,C.accInk));
+
+  // alt bilgi (sabit) ve liste yüksekliği → başlığa kalan alan
+  const footY=H-236, itemH=170, listH=itemH*GD_ITEMS.length;
+  const headY=bandH+118;
+  const ha=gdDeEmoji(gv("poster_h_a")||gDefPlain("poster_h_a"));
+  const em=gdDeEmoji(gv("poster_em")||gDefPlain("poster_em"));
+  const emTop=headY+46, emRoom=footY-70-listH-emTop-60;
+  let fit=null;
+  for(let s=248;s>=96;s-=8){
+    const L=gdWrap(em,s,700,GD_F_NUM,W-2*P);
+    if(L.every(l=>gdMeasure(l,s,700,GD_F_NUM)<=W-2*P) && L.length*s*0.9<=emRoom){ fit={size:s,lines:L}; break; }
   }
-  s+=`<text x="540" y="${y}" text-anchor="middle" font-size="58" font-weight="800" font-family="${nameFont}" fill="${text}">${esc(jamName)}</text>`;
-  s+=`<text x="540" y="${y+62}" text-anchor="middle" font-size="30" font-weight="700" letter-spacing="8" fill="${accent}">${esc(t("guide_poster_tag"))}</text>`;
-  // ana mesaj — büyük ve okunaklı
-  const yH=y+200;
-  s+=`<text x="540" y="${yH}" text-anchor="middle" font-size="52" font-weight="800" fill="${text}">${esc(gv("poster_h_a")||t("poster_h_a"))}</text>`;
-  s+=`<text x="540" y="${yH+108}" text-anchor="middle" font-size="86" font-weight="800" fill="${accent}">${esc(gv("poster_em")||t("poster_em"))}</text>`;
-  s+=`<rect x="485" y="${yH+150}" width="110" height="8" rx="4" fill="url(#acc)"/>`;
-  // maddeler — kullanıcı override'ları varsa onlar basılır
-  const items=["poster_li1","poster_li2","poster_li3","poster_li4"].map(k=>gv(k)||t(k));
-  const top=yH+230, cardH=logo?172:200, gap=logo?30:40;
-  items.forEach((line,i)=>{
-    const yy=top+i*(cardH+gap);
-    s+=`<rect x="90" y="${yy}" width="${W-180}" height="${cardH}" rx="30" fill="${surf}" stroke="${border}" stroke-width="2"/>`;
-    s+=`<rect x="90" y="${yy}" width="14" height="${cardH}" rx="7" fill="${accent}"/>`;
-    s+=`<text x="165" y="${yy+cardH/2}" dominant-baseline="central" font-size="46" font-weight="700" fill="${text}">${esc(line)}</text>`;
+  if(!fit) fit={size:96,lines:gdWrap(em,96,700,GD_F_NUM,W-2*P).slice(0,3)};
+  txt(ha,P,headY,46,500,GD_F_TEXT,C.ink2);
+  const emLh=Math.round(fit.size*0.9);
+  fit.lines.forEach((l,i)=>txt(l,P,emTop+Math.round(fit.size*0.8)+i*emLh,fit.size,700,GD_F_NUM,C.ink));
+  const emEnd=emTop+Math.round(fit.size*0.8)+emLh*(fit.lines.length-1);
+
+  // piktogramlı cetvel listesi
+  const listTop=Math.min(emEnd+72, footY-70-listH);
+  GD_ITEMS.forEach(([k,ic],i)=>{
+    const y0=listTop+i*itemH, sq=108, sy=y0+(itemH-sq)/2+2;
+    S.push(`<rect x="${P}" y="${y0}" width="${W-2*P}" height="4" fill="${C.ink}"/>`);
+    S.push(`<rect x="${P}" y="${sy}" width="${sq}" height="${sq}" rx="3" fill="${C.pict}"/>`);
+    S.push(gdIconSvg(ic,P+22,sy+22,64,C.pictInk));
+    const line=gdDeEmoji(gv(k)||gDefPlain(k)), tx=P+sq+40, tw=W-P-tx;
+    const f=gdFit(line,56,40,600,GD_F_TEXT,tw,2), flh=Math.round(f.size*1.1);
+    const mid=y0+itemH/2+2, first=mid+Math.round(f.size*0.35)-Math.round(flh*(f.lines.length-1)/2);
+    f.lines.forEach((l,li)=>txt(l,tx,first+li*flh,f.size,600,GD_F_TEXT,C.ink));
   });
-  s+=`<text x="${W/2}" y="${H-58}" text-anchor="middle" font-size="28" fill="${muted}">${esc(jamName)} · ${esc(t("guide_poster_tag"))}</text>`;
-  s+=`</svg>`;
-  return s;
+  S.push(`<rect x="${P}" y="${listTop+listH}" width="${W-2*P}" height="4" fill="${C.ink}"/>`);
+
+  // alt bilgi: kalın cetvel + jam adı + slogan
+  S.push(`<rect x="0" y="${footY}" width="${W}" height="8" fill="${C.ink}"/>`);
+  txt(gdWrap(name,46,600,nameFam,W-2*P)[0],P,footY+96,46,600,nameFam,C.ink);
+  if(j.tagline) txt(gdWrap(j.tagline,34,500,GD_F_TEXT,W-2*P)[0],P,footY+152,34,500,GD_F_TEXT,C.ink2);
+  return {W,H,shapes:S.join(""),texts:T};
+}
+function gdSvgText(x){
+  return `<text x="${x.x}" y="${x.y}" font-size="${x.size}" font-weight="${x.weight}" font-family="${x.fam.replace(/"/g,"'")}" fill="${x.fill}">${esc(x.str)}</text>`;
+}
+function buildGuidePoster(){
+  const L=guidePosterLayout();
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${L.W}" height="${L.H}" viewBox="0 0 ${L.W} ${L.H}">${L.shapes}${L.texts.map(gdSvgText).join("")}</svg>`;
+}
+/* PNG: şekiller SVG'den, yazılar canvas'a belgenin yazı tipleriyle */
+async function guidePosterPng(){
+  const fam=(CONFIG.jam&&CONFIG.jam.nameFont)||GD_F_TEXT;
+  try{ await Promise.all([`600 40px ${GD_F_TEXT}`,`500 40px ${GD_F_TEXT}`,`700 200px ${GD_F_NUM}`,`600 60px ${fam}`].map(f=>document.fonts.load(f))); }catch(e){}
+  const L=guidePosterLayout();
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${L.W}" height="${L.H}" viewBox="0 0 ${L.W} ${L.H}">${L.shapes}</svg>`;
+  const img=await new Promise((res,rej)=>{ const im=new Image(); im.onload=()=>res(im); im.onerror=()=>rej(new Error("svg render failed"));
+    im.src="data:image/svg+xml;base64,"+btoa(unescape(encodeURIComponent(svg))); });
+  const cv=document.createElement("canvas"); cv.width=L.W; cv.height=L.H;
+  const ctx=cv.getContext("2d"); ctx.drawImage(img,0,0,L.W,L.H);
+  ctx.textBaseline="alphabetic"; ctx.textAlign="left";
+  L.texts.forEach(x=>{ ctx.font=`${x.weight} ${x.size}px ${x.fam}`; ctx.fillStyle=x.fill; ctx.fillText(x.str,x.x,x.y); });
+  return cv.toDataURL("image/png");
 }
 function svgToPng(svgString,w,h){
   return new Promise((resolve,reject)=>{
@@ -4053,7 +4248,9 @@ async function domToPng(el, scale){
 async function exportGuide(){
   const btn=$("#guideExport"); setBtnLoading(btn,true,t("guide_exporting"));
   try{
-    const dataUrl=await svgToPng(buildGuidePoster(),1080,1920);
+    let dataUrl;
+    try{ dataUrl=await guidePosterPng(); }
+    catch(e){ dataUrl=await svgToPng(buildGuidePoster(),1080,1920); }   // yedek: tek parça SVG
     const fname=((CONFIG.jam.name||"JamDeck").replace(/[^\w\-]+/g,"_"))+"_Kilavuz.png";
     const res=await Bridge.savePng(dataUrl,fname);
     if(res&&res.ok) toast(t("guide_exported"),"success");

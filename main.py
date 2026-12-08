@@ -66,7 +66,8 @@ def main():
         accent = sys.argv[3] if len(sys.argv) > 3 else "#00f2ff"
         # ana sürecin pid'i: JamDeck kapanır/çökerse sayaç ekranda sahipsiz kalmasın
         parent_pid = sys.argv[4] if len(sys.argv) > 4 else None
-        run_overlay(mins, accent, parent_pid)
+        done_text = sys.argv[5] if len(sys.argv) > 5 else None
+        run_overlay(mins, accent, parent_pid, done_text)
         return
 
     # High-DPI awareness (Windows)

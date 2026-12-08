@@ -379,8 +379,7 @@ function syncMetaTheme(){
   var bg=getComputedStyle(document.documentElement).getPropertyValue('--ground').trim();
   if(bg)m.content=bg;
 }
-/* glifleri (✓ ✗ →) metinden ayıkla: ikonlar çizili SVG */
-function clean(s){return String(s||'').replace(/[←-⇿✓✔✗✘]/g,'').replace(/\s+/g,' ').trim();}
+function txt(s){return String(s==null?'':s);}
 /* Açık/koyu mod: oy veren kendi seçer (cihazda hatırlanır); ilk sınıf <head>'de uygulanır */
 (function(){
   var btn=document.getElementById('modeBtn'),ic=document.getElementById('modeIc');
@@ -468,7 +467,7 @@ function catsKey(list){return list.map(c=>c.id).join(',');}
 function allSelected(){return cats.length>0&&cats.every(c=>selected[c.id]!=null);}
 function showToast(msg,kind){
   const t=document.getElementById('toast');
-  t.textContent=clean(msg);t.className='toast'+(kind?(' '+kind):'');
+  t.textContent=txt(msg);t.className='toast'+(kind?(' '+kind):'');
   void t.offsetWidth;t.classList.add('show');
   if(toastTimer)clearTimeout(toastTimer);
   toastTimer=setTimeout(function(){t.classList.remove('show');},3400);
@@ -481,7 +480,7 @@ function fillBtn(b,small,main,icon){
 }
 function updateSubmit(){
   const b=document.getElementById('submitBtn');
-  if(submitted){b.disabled=true;b.classList.add('voted');fillBtn(b,'',clean(S.submitted),'check');}
+  if(submitted){b.disabled=true;b.classList.add('voted');fillBtn(b,'',txt(S.submitted),'check');}
   else{b.classList.remove('voted');b.disabled=!allSelected();
     const g=displayed(), again=!!(g&&votedScores[g.id]);
     fillBtn(b,allSelected()?S.all_rated:ratedText(),again?S.update:S.submit,'check');}
@@ -630,7 +629,7 @@ function updateNav(){
       const opt=document.createElement('option');
       opt.value=String(i);
       const liveTag=(g.id===currentId)?(' · '+(S.live_tag||'LIVE')):'';
-      const mark=(votedScores[g.id]?' ✓':'')+liveTag;
+      const mark=(votedScores[g.id]?(' · '+(S.submitted||'')):'')+liveTag;
       opt.textContent=pad2(i+1)+' · '+g.name+mark;
       if(i===idx) opt.selected=true;
       sel.appendChild(opt);
@@ -638,7 +637,7 @@ function updateNav(){
   }
   const showNext=(idx>=0&&idx<games.length-1);
   if(nx){nx.hidden=!showNext;
-    if(showNext){nx.innerHTML='<span></span><svg class="ic"><use href="#i-right"/></svg>';nx.firstChild.textContent=clean(S.next_game);}}
+    if(showNext){nx.innerHTML='<span></span><svg class="ic"><use href="#i-right"/></svg>';nx.firstChild.textContent=txt(S.next_game);}}
 }
 function setDisabledMsg(title,sub,icon){
   document.getElementById('disabledTitle').textContent=title;
@@ -719,7 +718,7 @@ let outbox={};
 try{ outbox=JSON.parse(localStorage.getItem(OUTBOX_KEY)||'{}')||{}; }catch(e){ outbox={}; }
 function saveOutbox(){ try{ localStorage.setItem(OUTBOX_KEY,JSON.stringify(outbox)); }catch(e){} }
 function pendingCount(){ return Object.keys(outbox).length; }
-function setStatus(msg,cls){ const st=document.getElementById('status'); if(st){ st.textContent=clean(msg); st.className='status'+(cls?(' '+cls):''); } }
+function setStatus(msg,cls){ const st=document.getElementById('status'); if(st){ st.textContent=txt(msg); st.className='status'+(cls?(' '+cls):''); } }
 function reflectDelivery(){
   if(pendingCount()>0){ setStatus(S.vote_sending||'gönderiliyor…',''); }
   else { setStatus(S.vote_saved,'ok'); setTimeout(function(){ if(pendingCount()===0) setStatus('',''); },3000); }

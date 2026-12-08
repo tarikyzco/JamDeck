@@ -82,7 +82,7 @@ def _pick_font(root):
     return "Segoe UI"
 
 
-def run_overlay(minutes_str, accent_color="#ff5a1f", parent_pid=None):
+def run_overlay(minutes_str, accent_color="#ff5a1f", parent_pid=None, done_text=None):
     parent_alive = _parent_watcher(parent_pid)
     try:
         minutes = float(minutes_str)
@@ -177,7 +177,7 @@ def run_overlay(minutes_str, accent_color="#ff5a1f", parent_pid=None):
             root.geometry(f"{gw}x{gh}+{gx}+{gy}")
 
             paint(DONE_BG, DONE_FG)
-            label.config(text="Süre bitti", font=(family, 80, "bold"))
+            label.config(text=(done_text or "Süre bitti"), font=(family, 80, "bold"))
 
             # Esc çalışsın diye odak al; api.py kapatamazsa kendiliğinden kapan
             root.focus_force()

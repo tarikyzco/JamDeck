@@ -825,7 +825,9 @@ class JamDeckAPI:
                         itch["apiKey"] = cur_key
                         cfg["itch"] = itch
                     self.saveConfig(cfg)
-                    return cfg
+                    # eksik anahtarlı (eski/elle düzenlenmiş) dosya arayüzü çökertmesin:
+                    # varsayılanlarla birleştirilmiş hali döndür
+                    return self._load_config()
             except Exception as e:
                 return {"error": str(e)}
         return self._load_config()
@@ -1372,7 +1374,13 @@ class JamDeckAPI:
                     args = [sys.executable]
                     if sys.executable.lower().endswith(("python.exe", "pythonw.exe")):
                         args.append(sys.argv[0])
+                    try:
+                        done_text = i18n_section("app", (cfg.get("jam", {}) or {}).get("language", "tr")).get("times_up") or ""
+                    except Exception:
+                        done_text = ""
                     args.extend(["--overlay", str(total_secs / 60.0), accent, str(os.getpid())])
+                    if done_text:
+                        args.append(done_text)
                     overlay = subprocess.Popen(args, creationflags=flags)
                     self._active_overlay = overlay
                 except Exception:

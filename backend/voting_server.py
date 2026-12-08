@@ -219,7 +219,9 @@ def norm_name(s):
     noktalama ve fazla boşluk farkı yok sayılır. "  AHMET  Yılmaz" == "ahmet yilmaz"."""
     s = str(s or "").replace("İ", "i").replace("I", "ı").lower().translate(_TR_FOLD)
     s = unicodedata.normalize("NFKD", s)
-    s = "".join(c for c in s if not unicodedata.combining(c))
+    # görünmez biçim karakterleri (yumuşak tire, sıfır genişlikli boşluk, BOM) atılır:
+    # Word/Excel'den yapıştırılan listede isim "aynı görünüp" eşleşmiyordu
+    s = "".join(c for c in s if not unicodedata.combining(c) and unicodedata.category(c) != "Cf")
     return " ".join(re.sub(r"[^\w\s]", " ", s).split())
 
 
@@ -1051,7 +1053,7 @@ class VotingServer:
         results start fresh. The launched-game list and current game are kept (a
         mid-session reset shouldn't blank out voters' active game). Credential
         seats (pin authorizations + code claims) are left intact (use 'Regenerate'
-        for those), but open-access auto-admit seats ARE freed so a fresh event
+        for those), but open-access auto-admit seats AND name-list claims ARE freed so a fresh event
         starts with an empty audience (open seats are participation, not a key)."""
         with self._save_lock:
             with self._lock:
@@ -1059,7 +1061,13 @@ class VotingServer:
                 self._vote_index = {}
                 self._dirty = False
                 for gname, gcfg in self.config.get("groups", {}).items():
-                    if gcfg.get("access", "open") == "open":
+                    acc = gcfg.get("access", "open")
+                    if acc == "open":
+                        self.access["authorized"].pop(gname, None)
+                    elif acc == "names":
+                        # isim bağları da katılımdır (anahtar değil): prova telefonunun
+                        # aldığı isim gerçek etkinlikte "isim kullanılıyor" demesin
+                        self.access.setdefault("names", {}).pop(gname, None)
                         self.access["authorized"].pop(gname, None)
                 self._state_ver += 1
                 self._save_access()
@@ -1193,6 +1201,10 @@ class VotingServer:
         access = gcfg.get("access", "open")
         if access == "open" and int(gcfg.get("limit", 0) or 0) <= 0:
             return True
+        if access == "names":
+            # isim kapısı: yalnız GERÇEKTEN isim almış cihaz yetkili (eski PIN/kod
+            # yetkisi grubu isim listesine çevirince kapıyı atlatmasın)
+            return any(voter in lst for lst in self.access.get("names", {}).get(group, {}).values())
         return voter in self.access["authorized"].get(group, [])
 
     def _admit_open(self, group, voter):
@@ -1348,7 +1360,7 @@ class VotingServer:
             return {"ok": False, "error": "missing_voter"}
         with self._lock:
             authd = self.access["authorized"].setdefault(group, [])
-            if voter in authd:
+            if access != "names" and voter in authd:
                 return {"ok": True}  # idempotent
             if access == "pin":
                 want = str(gcfg.get("pin", "") or "")
@@ -1362,6 +1374,8 @@ class VotingServer:
                 self._save_access()
                 return {"ok": True}
             if access == "names":
+                if any(voter in lst for lst in self.access["names"].get(group, {}).values()):
+                    return {"ok": True}  # bu cihaz zaten bir isim almış
                 key = norm_name(name)
                 if not key:
                     return {"ok": False, "error": "bad_name"}

@@ -1811,6 +1811,7 @@ class JamDeckAPI:
                 srv = VotingServer()
                 srv.config = vcfg
                 srv._load_votes()
+                srv._load_access()      # isim→cihaz eşleşmeleri (Excel'de ad görünsün)
                 if not srv.votes:
                     return {"ok": False, "error": "no_votes"}
             except Exception as e:

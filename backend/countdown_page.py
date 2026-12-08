@@ -27,94 +27,149 @@ PAGE = r"""<!doctype html>
 <title>JamDeck — Countdown</title>
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
 <style>
+/*__FONTS__*/
+/* sahne kuralları frontend/index.html "EKRAN: countdown" bloğuyla AYNI; burada yalnız sayfa kabuğu farklı */
 :root{
-  --bg:#050a14; --bg-2:#080e1c; --surface:#0f1629; --surface-2:#141d33; --border:#1e293b;
-  --accent:#00f2ff; --accent-2:#0062ff; --text:#ffffff; --text-muted:#94a3b8; --error:#ff1744;
+  --accent:#ff5a1f; --accent-ink:#111312; --accent-text:#ff5a1f; --accent-2:#1f7a8c;
+  --bg:#0d0e0d; --bg-2:#0d0e0d; --surface:#181a19; --text:#f2f4f1;   /* efekt motoru bunları okur */
+  --font-text:"Barlow","Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --font-num:"Barlow Condensed","Barlow","Segoe UI","Yu Gothic UI",sans-serif;
+  --font-code:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --r:3px; --r-pict:2px;
 }
-*{margin:0;padding:0;box-sizing:border-box}
+*,*::before,*::after{box-sizing:border-box}
+*{margin:0;padding:0}
 html,body{height:100%}
-body{background:var(--bg); color:var(--text); overflow:hidden;
-  font-family:"Segoe UI",system-ui,sans-serif}
+body{background:#0d0e0d; color:#f2f4f1; overflow:hidden; font-family:var(--font-text);
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility}
 body.transparent{background:transparent}
-/* özel arka plan fotoğrafı (varsa en altta; OBS şeffaf modda gizlenir) */
-.cd-stage-bg{position:fixed; inset:0; z-index:0; background-size:cover; background-position:center;
-  background-repeat:no-repeat; pointer-events:none; display:none}
-.cd-stage-bg::after{content:""; position:absolute; inset:0; background:rgba(0,0,0,var(--bg-dim,.22))}
-body.transparent .cd-stage-bg{display:none !important}
-/* launcher'daki gibi arka plan efekti canvas'ı */
+/* arka plan fotoğrafı + efekt tuvali sahnenin ALTINDA, sabit (yeniden çizimde efekt sıfırlanmasın) */
+#cdBg{position:fixed; inset:0; z-index:0; display:none; pointer-events:none}
 #fx{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none}
-.cd-stage{position:relative; z-index:1; height:100vh; display:flex; flex-direction:column;
-  align-items:center; justify-content:space-between; padding:4vh 4vw; overflow:hidden}
-.cd-logos{width:100%; display:grid; grid-template-columns:1fr auto 1fr; align-items:start; gap:24px}
-.cd-logos .cd-side{max-height:12vh; max-width:20vw; object-fit:contain}
-.cd-logos .cd-side.r{justify-self:end}
-.cd-logos .cd-center{max-height:30vh; max-width:46vw; object-fit:contain; justify-self:center}
-.cd-center-ph{justify-self:center; align-self:center; border:2px dashed var(--border);
-  border-radius:18px; padding:4vh 6vw; color:var(--text-muted);
-  font-weight:800; letter-spacing:.2em; text-align:center}
-body.transparent .cd-center-ph{display:none}
-.cd-bottom{display:flex; flex-direction:column; align-items:center; gap:1.4vh; padding-bottom:2.5vh}
+body.transparent #cdBg{display:none !important}
+#frame{position:relative; z-index:1; width:100vw; height:100vh}
+#frame .cd-stage{background:transparent}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important; animation-iteration-count:1 !important}
+}
+/* sahne her zaman koyu nötrlerle çizilir: karanlık salon + projektör; 9 eski stil koyu zemin için çizildi */
+.cd-dk{--bg:#0d0e0d; --surface:#181a19; --ink:#f2f4f1; --ink-2:#a8ada9; --hair:#353936; --field:#7d837f;
+  --ok:#5fd08a; --crit:#ff8478; --pict:#f2f4f1; --pict-ink:#0d0e0d;
+  --tint-2:color-mix(in srgb, #f2f4f1 12%, transparent); color-scheme:dark}
+.cd-frame{position:relative; width:100%; height:100%; container-type:size; overflow:hidden}
+.cd-stage{position:relative; width:100%; height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+  padding:4cqh 4cqw 3.6cqh; overflow:hidden; background:var(--bg); color:var(--ink); font-family:var(--font-text)}
+.cd-stage.is-transparent{background:transparent}
+.cd-stage>*{position:relative; z-index:1; min-width:0}
+.cd-stage>.cd-bg,.cd-stage>.cd-fx{position:absolute; inset:0; z-index:0; pointer-events:none}
+.cd-bg{background-size:cover; background-position:center; background-repeat:no-repeat}
+.cd-bg::after{content:""; position:absolute; inset:0; background:rgba(0,0,0,var(--bg-dim,.22))}
+.cd-fx{width:100%; height:100%; display:block}
+.is-transparent>:is(.cd-bg,.cd-fx){display:none}
+/* üst sıra: sol logo · orta logo + jam adı · sağ logo */
+.cd-top{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:3cqw}
+.cd-side{display:flex; align-items:center; height:9cqh; min-width:0}
+.cd-side.r{justify-content:flex-end}
+.cd-side img{max-height:100%; max-width:100%; object-fit:contain; display:block}
+.cd-mid{display:flex; align-items:center; justify-content:center; gap:1.6cqw; min-width:0; max-width:56cqw}
+.cd-mid img{max-height:12cqh; max-width:22cqw; object-fit:contain; display:block; flex:none}
+.cd-name{font:600 5.6cqh/1.05 var(--font-text); letter-spacing:-.015em; text-wrap:balance; overflow-wrap:anywhere; min-width:0}
+/* eski stiller: büyük orta logo; logo varken ad yazılmaz (ad yalnız logo yoksa tipografik durur) */
+.cd-stage:not(.cd-style-tabela) .cd-mid img{max-height:24cqh; max-width:46cqw}
+.cd-stage:not(.cd-style-tabela) .cd-mid img~.cd-name{display:none}
+.is-transparent .cd-name{display:none}
+/* orta: faz başlığı + sayaç (kullanıcı boyut/konum ayarı bu bloğu taşır) */
+.cd-body{display:grid; align-items:end; justify-items:center; min-height:0}
+.cd-style-tabela .cd-body{align-items:center}
+.cd-bottom{display:flex; flex-direction:column; align-items:center; gap:1.8cqh; min-width:0}
+.cd-style-tabela .cd-bottom{align-items:flex-start}
+.cd-phase{display:flex; align-items:center; gap:1.2cqw; font:600 3.6cqh/1.1 var(--font-text); color:var(--ink)}
 .cd-phase[hidden]{display:none}
-.cd-phase{font-weight:700; letter-spacing:.35em; font-size:clamp(14px,1.6vw,26px); color:var(--text-muted)}
+.cd-pict{display:grid; place-items:center; flex:none; width:5.4cqh; height:5.4cqh; border-radius:var(--r-pict);
+  background:var(--pict); color:var(--pict-ink)}
+.cd-pict svg{width:3.4cqh; height:3.4cqh; stroke-width:2}
+.is-transparent .cd-phase{background:var(--bg); padding:.8cqh 1.6cqw .8cqh .8cqh; border-radius:var(--r)}
 .cd-digit-wrap{position:relative}
-.cd-digits{position:relative; z-index:1; font-weight:800;
-  font-size:clamp(64px,13vw,250px); line-height:1; letter-spacing:.04em;
-  font-variant-numeric:tabular-nums; display:flex; color:var(--text)}
+.cd-digits{position:relative; z-index:1; display:flex; font-family:var(--font-text); font-weight:600;
+  font-size:100px; line-height:1; letter-spacing:.02em; font-variant-numeric:tabular-nums; color:var(--ink)}
+/* sabit hane genişliği: rakam değişince sayaç yatayda OYNAMAZ */
 .cd-d,.cd-sep{display:inline-block; text-align:center}
 .cd-d{width:.64em}
 .cd-sep{width:.38em}
 .cd-ghost{display:none; position:absolute; inset:0; z-index:0; opacity:.1; pointer-events:none;
-  font-size:clamp(64px,13vw,250px); font-weight:800; line-height:1; letter-spacing:.04em;
-  font-variant-numeric:tabular-nums}
-.cd-done-msg{font-weight:800; font-size:clamp(28px,4.5vw,80px); color:var(--error);
-  text-align:center; letter-spacing:.04em; text-shadow:0 0 40px rgba(255,23,68,.5);
-  animation:cdFlash 1s steps(2,start) infinite}
-@keyframes cdFlash{50%{opacity:.12}}
-.cd-stage.done .cd-digits{color:var(--error)}
-.cd-style-neon .cd-digits{color:var(--accent);
-  text-shadow:0 0 14px var(--accent), 0 0 60px var(--accent)}
-.cd-style-minimal .cd-digits{font-weight:200; letter-spacing:.02em}
-.cd-style-segment .cd-digits{font-family:Consolas,"Cascadia Mono",monospace; font-weight:700;
-  color:#ff7a18; text-shadow:0 0 16px rgba(255,122,24,.45)}
-.cd-style-segment .cd-ghost{display:flex; font-family:Consolas,"Cascadia Mono",monospace;
-  font-weight:700; color:#ff7a18}
+  font-weight:600; line-height:1; letter-spacing:.02em; font-variant-numeric:tabular-nums}
+.cd-cursor{display:none}
+.cd-bar{display:none}
+.cd-done-msg{font:600 6cqh/1.1 var(--font-text); letter-spacing:-.015em; text-align:center;
+  background:var(--crit); color:#0d0e0d; padding:1.4cqh 2.4cqw; border-radius:var(--r)}
+.cd-done-msg[hidden]{display:none}
+.cd-stage.done:not(.cd-style-tabela) .cd-digits{color:var(--crit)}
+.cd-idle{display:flex; align-items:center; gap:1.4cqw; max-width:72cqw; font:600 4cqh/1.25 var(--font-text); color:var(--ink)}
+
+/* ── TABELA (varsayılan): vurgu plakası, hücre başına saat/dakika/saniye ── */
+.cd-style-tabela .cd-digits{display:inline-grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
+  background:var(--accent); color:var(--accent-ink); border-radius:var(--r);
+  font-family:var(--font-num); font-weight:700; letter-spacing:-.02em}
+.cd-cell{display:grid; align-content:start; gap:.07em; padding:.14em .16em .1em .12em; min-width:0}
+.cd-cell+.cd-cell{border-left:max(2px,.012em) solid color-mix(in srgb, var(--accent-ink) 82%, transparent)}
+.cd-n{display:block; line-height:.8; white-space:nowrap}
+.cd-u{display:block; font-family:var(--font-text); font-weight:600; font-size:max(14px,.09em); line-height:1.15; letter-spacing:0; white-space:nowrap}
+.cd-stage.done.cd-style-tabela .cd-digits{background:var(--ink); color:var(--bg)}
+.cd-stage.done.cd-style-tabela .cd-cell+.cd-cell{border-left-color:color-mix(in srgb, var(--bg) 45%, transparent)}
+.cd-style-tabela .cd-done-msg{display:none}
+/* alt cetvel: başlangıç · ilerleme · teslim */
+.cd-foot{display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:2cqw;
+  border-top:.4cqh solid var(--ink); padding-top:2cqh; font:500 2.6cqh/1.2 var(--font-text); white-space:nowrap}
+.cd-foot b{font-weight:600}
+.cd-track{height:1.4cqh; background:color-mix(in srgb, var(--ink) 18%, transparent)}
+.cd-track i{display:block; height:100%; width:0; background:var(--ink)}
+.cd-foot-done{font:600 5.4cqh/1 var(--font-text); letter-spacing:-.02em}
+.is-transparent .cd-foot{display:none}
+
+/* ── 9 kullanıcı stili (karakterleri korunur; yalnız token adları Tabela'ya çevrildi) ──
+   :is(.cd-digits,.cd-mini) hem sahnede hem stil seçici kartında geçerli */
+.cd-style-neon :is(.cd-digits,.cd-mini){color:var(--accent-text);
+  text-shadow:0 0 14px color-mix(in srgb, var(--accent) 75%, transparent),
+              0 0 60px color-mix(in srgb, var(--accent) 40%, transparent)}
+.cd-style-minimal :is(.cd-digits,.cd-mini){font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; font-weight:200; letter-spacing:.02em}
+.cd-style-segment :is(.cd-digits,.cd-mini){font-family:var(--font-code); font-weight:700; color:#ff7a18;
+  text-shadow:0 0 16px rgba(255,122,24,.45)}
+.cd-style-segment .cd-ghost{display:flex; font-family:var(--font-code); font-weight:700; color:#ff7a18}
 /* Flip: kutu/kenarlık/orta çizgi YOK — düz beyaz, kalın rakamlar */
-.cd-style-flip .cd-digits{color:#ffffff; gap:.06em}
-/* Buz: logoya benzer — kalın rakam, buz dolgu, koyu çerçeve, hafif parıltı */
-.cd-style-ice .cd-digits{font-family:Impact,"Arial Black","Segoe UI",sans-serif; font-weight:400;
+.cd-style-flip :is(.cd-digits,.cd-mini){color:#ffffff; gap:.06em}
+/* Buz: kalın rakam, buz dolgu, koyu çerçeve, hafif parıltı */
+.cd-style-ice :is(.cd-digits,.cd-mini){font-family:Impact,"Arial Black","Segoe UI",sans-serif; font-weight:400;
   letter-spacing:0; color:#e6f7ff; filter:drop-shadow(0 0 .07em rgba(140,210,255,.55)) drop-shadow(0 .03em 0 #05080f)}
 .cd-style-ice .cd-d{width:.56em}
 .cd-style-ice .cd-sep{width:.3em}
-.cd-style-ice :is(.cd-d,.cd-sep){
+.cd-style-ice :is(.cd-d,.cd-sep,.cd-mini){
   background:linear-gradient(110deg,#bfe9ff 0%,#ffffff 30%,#8fd6ff 46%,#ffffff 52%,#bfe9ff 70%,#e9f9ff 100%);
   background-size:260% 100%; background-position:100% 0;
   -webkit-background-clip:text; background-clip:text; color:transparent;
   -webkit-text-stroke:.032em #05080f;
   animation:cdIceShine 7s ease-in-out infinite}
 @keyframes cdIceShine{0%,55%{background-position:100% 0} 100%{background-position:-160% 0}}
-/* parıltı hafif ve yavaş; Windows'ta animasyonlar kapalıyken de istenirse çalışsın */
-.cd-style-ice :is(.cd-d,.cd-sep){animation-duration:7s !important}
-.cd-stage.done.cd-style-ice :is(.cd-d,.cd-sep){background:linear-gradient(180deg,#ffd0d6,#ff4d6d); -webkit-background-clip:text; background-clip:text; animation:none}
-
-.cd-style-terminal .cd-digits{font-family:Consolas,"Cascadia Mono",monospace; font-weight:700;
-  color:#33ff66; text-shadow:0 0 12px rgba(51,255,102,.55)}
+.cd-stage.done.cd-style-ice :is(.cd-d,.cd-sep,.cd-mini){background:linear-gradient(180deg,#ffd0d6,#ff4d6d); -webkit-background-clip:text; background-clip:text; animation:none}
+.cd-style-terminal :is(.cd-digits,.cd-mini){font-family:var(--font-code); font-weight:700; color:#33ff66;
+  text-shadow:0 0 12px rgba(51,255,102,.55)}
 .cd-style-terminal.cd-stage::before{content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
   background:repeating-linear-gradient(0deg, transparent 0 2px, rgba(0,0,0,.16) 2px 4px)}
-body.transparent .cd-style-terminal.cd-stage::before{display:none}
-.cd-cursor{display:none}
 .cd-style-terminal .cd-cursor{display:inline-block; width:.45em; background:#33ff66; margin-left:.12em;
-  animation:cdFlash 1.1s steps(2,start) infinite}
+  animation:cdBlink 1.1s steps(2,start) infinite}
+@keyframes cdBlink{50%{opacity:.12}}
+/* PIXEL (8-bit): rakamlar 5×7 piksel ızgarasından çizilir */
 .cd-d.cd-px{width:.78em; height:1em; display:grid; grid-template-columns:repeat(5,1fr);
   grid-auto-rows:1fr; gap:7%; padding:.02em 0}
 .cd-px.sep{width:.5em}
 .cd-px i{border-radius:18%}
 .cd-px i.on{background:currentColor; box-shadow:0 0 .03em currentColor}
-.cd-style-pixel .cd-digits{color:var(--accent); gap:.12em}
+.cd-style-pixel :is(.cd-digits,.cd-mini){color:var(--accent-text); gap:.12em}
 .cd-style-pixel.cd-stage::before{content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
   background:repeating-linear-gradient(0deg, transparent 0 3px, rgba(0,0,0,.12) 3px 6px)}
-body.transparent .cd-style-pixel.cd-stage::before{display:none}
-.cd-style-glitch .cd-digits{color:var(--text);
-  text-shadow:.035em 0 var(--error), -.035em 0 var(--accent);
+.is-transparent.cd-stage::before{display:none}
+/* GLITCH: RGB ayrışması + aralıklı arıza sıçramaları */
+.cd-style-glitch :is(.cd-digits,.cd-mini){color:var(--ink);
+  text-shadow:.035em 0 var(--crit), -.035em 0 var(--accent);
   animation:cdGlitch 2.4s steps(1) infinite}
 @keyframes cdGlitch{
   0%,84%,100%{transform:none}
@@ -123,34 +178,26 @@ body.transparent .cd-style-pixel.cd-stage::before{display:none}
   92%{transform:translate(.008em,0)}
   94%{transform:none}
 }
-.cd-bar{display:none; width:min(72vw,920px); border:2px solid var(--border); border-radius:999px;
-  padding:4px; background:rgba(255,255,255,.04)}
-.cd-style-hpbar .cd-bar{display:block}
-.cd-bar i{display:block; height:clamp(14px,2.6vh,26px); width:100%; border-radius:999px;
+/* HP BAR (RPG): kalan süre = can barı; azaldıkça yeşil→kırmızı */
+.cd-style-hpbar .cd-bar{display:block; width:min(72cqw,920px); border:2px solid var(--hair); border-radius:999px;
+  padding:4px; background:color-mix(in srgb, var(--surface) 75%, transparent)}
+.cd-bar i{display:block; height:clamp(14px,2.6cqh,26px); width:100%; border-radius:999px;
   background:linear-gradient(90deg,#16a34a,#a3e635); transition:width .9s linear}
-.cd-bar.low i{background:linear-gradient(90deg,#dc2626,#f97316);
-  animation:cdFlash 1s steps(2,start) infinite}
-.cd-style-hpbar .cd-digits{color:var(--text)}
+.cd-bar.low i{background:linear-gradient(90deg,#dc2626,#f97316); animation:cdBlink 1s steps(2,start) infinite}
+.cd-style-hpbar :is(.cd-digits,.cd-mini){color:var(--ink)}
+
+/* sahne ölçerek boyutlanır/yerleşir: geçiş OLMAMALI (ölçüm eski boyutu okurdu). HP bar dolumu kendi geçişini korur. */
+.cd-stage :is(.cd-bottom,.cd-digit-wrap,.cd-digits,.cd-ghost,.cd-d,.cd-sep,.cd-phase,.cd-cell){transition:none !important}
 </style>
 </head>
 <body>
-<div class="cd-stage-bg" id="cdBg"></div>
+<div class="cd-bg" id="cdBg"></div>
 <canvas id="fx"></canvas>
-<div class="cd-stage" id="stage">
-  <div class="cd-logos" id="logos"></div>
-  <div class="cd-bottom">
-    <div class="cd-phase" id="phase"></div>
-    <div class="cd-digit-wrap">
-      <div class="cd-ghost" id="ghost" aria-hidden="true"></div>
-      <div class="cd-digits" id="digits"></div>
-    </div>
-    <div class="cd-bar" id="bar"><i></i></div>
-    <div class="cd-done-msg" id="doneMsg" hidden></div>
-  </div>
-</div>
+<div class="cd-frame" id="frame"></div>
 <script>
 const qs=new URLSearchParams(location.search);
-if(qs.get("transparent")) document.body.classList.add("transparent");
+const TRANSPARENT=!!qs.get("transparent");
+if(TRANSPARENT) document.body.classList.add("transparent");
 
 /* ============================================================
    ARKA PLAN EFEKTİ — launcher motorundan birebir (14 efekt)
@@ -257,7 +304,7 @@ function makeEffectController(canvas){
 let fxCtl=null;
 function applyEffect(){
   const cv=document.getElementById("fx");
-  if(document.body.classList.contains("transparent")){ cv.style.display="none"; if(fxCtl) fxCtl.setEnabled(false); return; }
+  if(TRANSPARENT){ cv.style.display="none"; if(fxCtl) fxCtl.setEnabled(false); return; }
   cv.style.display="";
   if(!fxCtl) fxCtl=makeEffectController(cv);
   const e=(CFG&&CFG.effect)||{};
@@ -265,17 +312,17 @@ function applyEffect(){
   fxCtl.setEnabled(e.enabled!==false);
 }
 
-const L={
-  tr:{pre:"BAŞLAMASINA", main:"KALAN SÜRE", done:"SÜRE DOLDU — TESLİM ZAMANI!",
-      empty:"Başlangıç zamanı ayarlanmadı — JamDeck'in Sayaç sekmesinden kurun."},
-  en:{pre:"STARTS IN", main:"TIME REMAINING", done:"TIME'S UP — SUBMIT NOW!",
-      empty:"No start time set — configure it in JamDeck's Countdown tab."}
+/* ── SAHNE MOTORU — frontend/index.html ile birebir (cdStageHTML / cdStageSync / cdStageFit …) ── */
+const CD_STYLE_IDS=["tabela","neon","minimal","segment","flip","terminal","pixel","glitch","hpbar","ice"];
+const CD_DEFAULT_STYLE="tabela";
+function cdStyleOf(cd){ return CD_STYLE_IDS.includes(cd&&cd.style)?cd.style:CD_DEFAULT_STYLE; }
+const CD_PICT={
+  clock:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
+  play:`<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5v14l11-7z"/></svg>`,
+  flag:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 21V4h13l-3 4.5 3 4.5H5"/></svg>`,
+  copy:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></svg>`
 };
-const VAR_MAP={bg:"--bg",bg2:"--bg-2",surface:"--surface",surface2:"--surface-2",
-               border:"--border",accent:"--accent",accent2:"--accent-2",
-               text:"--text",textMuted:"--text-muted",error:"--error"};
-const STYLES=["neon","minimal","segment","flip","terminal","pixel","glitch","hpbar","ice"];
-const PIX={
+const CD_PIX={
   "0":"01110"+"10001"+"10011"+"10101"+"11001"+"10001"+"01110",
   "1":"00100"+"01100"+"00100"+"00100"+"00100"+"00100"+"01110",
   "2":"01110"+"10001"+"00001"+"00010"+"00100"+"01000"+"11111",
@@ -289,46 +336,173 @@ const PIX={
   ":":"00000"+"00100"+"00100"+"00000"+"00100"+"00100"+"00000",
   "-":"00000"+"00000"+"00000"+"01110"+"00000"+"00000"+"00000"
 };
-let CFG=null, lastApplied="";
-
-// metinler tek kaynaktan: state.cdtext (frontend/i18n.json üzerinden enjekte);
-// eski sunucu / eksik alan için L (tr/en) yedeği korunur
-function strings(){ return (CFG&&CFG.cdtext&&CFG.cdtext.main)?CFG.cdtext:L[lang()]; }
-function lang(){ return (CFG&&CFG.jam&&CFG.jam.language)==="en"?"en":"tr"; }
-
-function apply(){
-  if(!CFG) return;
-  const sig=JSON.stringify([CFG.theme&&CFG.theme.colors, CFG.countdown&&[CFG.countdown.style,
-    CFG.countdown.logoLeft,CFG.countdown.logoCenter,CFG.countdown.logoRight,CFG.countdown.background,
-    CFG.countdown.bgDim,CFG.countdown.bgBright,
-    CFG.countdown.clockSize,CFG.countdown.clockX,CFG.countdown.clockY,CFG.countdown.showPhase],
-    CFG.jam&&CFG.jam.logo, CFG.effect&&[CFG.effect.name,CFG.effect.intensity,CFG.effect.enabled]]);
-  if(sig===lastApplied) return;
-  lastApplied=sig;
-  const colors=(CFG.theme&&CFG.theme.colors)||{};
-  for(const k in VAR_MAP) if(colors[k]) document.documentElement.style.setProperty(VAR_MAP[k],colors[k]);
-  applyEffect();   // launcher'daki arka plan efekti (renkler set edildikten SONRA)
-  const cd=CFG.countdown||{};
-  const bgEl=document.getElementById("cdBg");
-  if(bgEl){
-    if(cd.background){ bgEl.style.backgroundImage=`url("${cd.background}")`; bgEl.style.display="block";
-      const dim=(cd.bgDim==null||isNaN(+cd.bgDim))?22:Math.max(0,Math.min(80,+cd.bgDim));
-      const br=(cd.bgBright==null||isNaN(+cd.bgBright))?100:Math.max(50,Math.min(200,+cd.bgBright));
-      bgEl.style.setProperty("--bg-dim",dim/100); bgEl.style.filter="brightness("+(br/100)+")"; }
-    else { bgEl.style.backgroundImage=""; bgEl.style.display="none"; }
+function cdEsc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function cdDigitsHTML(str,style,T){
+  if(style==="tabela"){
+    const parts=str.split(":"), u=parts.length===4?["unit_d","unit_h","unit_m","unit_s"]:["unit_h","unit_m","unit_s"];
+    return parts.map((p,i)=>`<span class="cd-cell"><span class="cd-n">${p}</span><span class="cd-u">${cdEsc(T?T(u[i]):"")}</span></span>`).join("");
   }
-  const stage=document.getElementById("stage");
-  stage.className="cd-stage cd-style-"+(STYLES.includes(cd.style)?cd.style:"neon");
-  document.getElementById("phase").hidden=(cd.showPhase===false);   // "KALAN SÜRE" yazısı
-  requestAnimationFrame(fitDigits);   // boyut/konum değişti → yeniden sığdır + yerleştir
-  document.getElementById("digits").dataset.v="";   // stil değişiminde rakamlar yeni stille yeniden çizilsin
-  const center=cd.logoCenter||(CFG.jam&&CFG.jam.logo);
-  document.getElementById("logos").innerHTML=
-    (cd.logoLeft?`<img class="cd-side" src="${cd.logoLeft}" alt="">`:"<span></span>")+
-    (center?`<img class="cd-center" src="${center}" alt="">`:"<span></span>")+
-    (cd.logoRight?`<img class="cd-side r" src="${cd.logoRight}" alt="">`:"<span></span>");
+  if(style==="pixel")
+    return [...str].map(ch=>{
+      const bm=CD_PIX[ch]||CD_PIX["-"];
+      return `<span class="cd-d cd-px${ch===":"?" sep":""}">${[...bm].map(b=>`<i class="${b==="1"?"on":""}"></i>`).join("")}</span>`;
+    }).join("");
+  return [...str].map(ch=>ch===":"?`<span class="cd-sep">:</span>`:`<span class="cd-d">${ch}</span>`).join("")
+    +`<span class="cd-cursor">&nbsp;</span>`;
+}
+function cdParts(ms,daysSplit){
+  let s=Math.max(0,Math.ceil(ms/1000));
+  const sec=s%60, min=Math.floor(s/60)%60;
+  if(daysSplit&&s>=86400) return [Math.floor(s/86400),Math.floor(s/3600)%24,min,sec];
+  return [Math.floor(s/3600),min,sec];
+}
+function cdStr(ms,daysSplit){ return cdParts(ms,daysSplit).map(v=>String(v).padStart(2,"0")).join(":"); }
+function cdTimes(cd){
+  const s=cd&&cd.startAt?Date.parse(cd.startAt):NaN; if(isNaN(s)) return null;
+  const h=parseFloat(cd.durationHours)||48; return {start:s, end:s+h*3600e3, hours:h};
+}
+function cdWhen(ms,lang){
+  try{ return new Date(ms).toLocaleString(lang||undefined,{weekday:"long",hour:"2-digit",minute:"2-digit"}); }
+  catch(e){ return new Date(ms).toLocaleString(); }
+}
+function cdBgDim(cd){ const v=Number(cd&&cd.bgDim); return isNaN(v)||cd.bgDim==null?22:Math.max(0,Math.min(80,v)); }
+function cdBgBright(cd){ const v=Number(cd&&cd.bgBright); return isNaN(v)||cd.bgBright==null?100:Math.max(50,Math.min(200,v)); }
+function cdBgStyle(cd){ return `--bg-dim:${cdBgDim(cd)/100};filter:brightness(${cdBgBright(cd)/100})`; }
+function cdClockLayout(cd){
+  const n=(v,d,lo,hi)=>{ if(v==null||v==="") return d; v=Number(v); return isNaN(v)?d:Math.max(lo,Math.min(hi,v)); };
+  return { s:n(cd&&cd.clockSize,100,30,130), x:n(cd&&cd.clockX,0,-45,45), y:n(cd&&cd.clockY,0,-70,10) };
+}
+function cdPlaceBottom(bottom,stage,cd){
+  if(!bottom||!stage) return;
+  const L=cdClockLayout(cd), W=stage.clientWidth, H=stage.clientHeight;
+  let dx=L.x*W/100, dy=L.y*H/100;
+  bottom.style.transform="none";
+  const s=stage.getBoundingClientRect(), b=bottom.getBoundingClientRect();
+  const k=(W&&s.width)?s.width/W:1;
+  const left=(b.left-s.left)/k, top=(b.top-s.top)/k, bw=b.width/k, bh=b.height/k;
+  const fit=(pos,size,d,total)=> size>=total ? (total-size)/2-pos : Math.max(-pos, Math.min(total-size-pos, d));
+  dx=fit(left,bw,dx,W); dy=fit(top,bh,dy,H);
+  bottom.style.transform=`translate(${Math.round(dx)}px,${Math.round(dy)}px)`;
+}
+function cdScaledPx(autoPx,fitW,cd){
+  const L=cdClockLayout(cd);
+  return Math.max(24, Math.min(autoPx*L.s/100, Math.max(autoPx, fitW*1.04)));
+}
+function cdStageHTML(c,st){
+  const cd=c.cd||{}, style=cdStyleOf(cd), T=c.T;
+  const id=n=>c.ids==null?"":` id="${c.ids?c.ids+n[0].toUpperCase()+n.slice(1):n}"`;
+  const img=src=>src?`<img src="${cdEsc(src)}" alt="">`:"";
+  const center=cd.logoCenter||c.jamLogo;
+  const bg=(c.bg&&cd.background)?`<div class="cd-bg"${id("bg")} style="background-image:url('${cdEsc(cd.background)}');${cdBgStyle(cd)}"></div>`:"";
+  const fx=c.fx?`<canvas class="cd-fx"${id("fx")}></canvas>`:"";
+  const top=`<div class="cd-top"><div class="cd-side">${img(cd.logoLeft)}</div>
+    <div class="cd-mid">${img(center)}${c.jamName?`<span class="cd-name">${cdEsc(c.jamName)}</span>`:""}</div>
+    <div class="cd-side r">${img(cd.logoRight)}</div></div>`;
+  let body, foot="";
+  if(st.phase==="idle"){
+    body=`<div class="cd-idle"><span class="cd-pict">${CD_PICT.clock}</span><span>${cdEsc(T("empty"))}</span></div>`;
+  } else {
+    const pk=st.phase==="pre"?"play":st.phase==="done"?"flag":"clock";
+    const phk=st.phase==="pre"?"pre":st.phase==="done"?"over":"main";
+    body=`<div class="cd-bottom"${id("bottom")}>
+      <div class="cd-phase"${id("phase")}${cd.showPhase===false?" hidden":""}><span class="cd-pict">${CD_PICT[pk]}</span><span class="cd-phase-t">${cdEsc(T(phk))}</span></div>
+      <div class="cd-digit-wrap"><div class="cd-ghost"${id("ghost")} aria-hidden="true"></div><div class="cd-digits"${id("digits")}></div></div>
+      <div class="cd-bar"${id("bar")}><i></i></div>
+      <div class="cd-done-msg"${id("doneMsg")}${st.phase==="done"?"":" hidden"}>${cdEsc(T("done"))}</div>
+    </div>`;
+    const tm=cdTimes(cd);
+    if(style==="tabela"&&tm){
+      const w=ms=>`<b>${cdEsc(cdWhen(ms,c.lang))}</b>`;
+      const left=st.phase==="done"?`<span class="cd-foot-done">${cdEsc(T("done"))}</span>`
+        :`<span>${cdEsc(T(st.phase==="pre"?"starts":"started"))} ${w(tm.start)}</span>`;
+      const right=`<span>${cdEsc(T("deadline"))} ${w(tm.end)}${st.phase==="pre"?` · ${tm.hours} ${cdEsc(T("unit_h"))}`:""}</span>`;
+      foot=`<div class="cd-foot">${left}<span class="cd-track"><i></i></span>${right}</div>`;
+    }
+  }
+  const cls=`cd-stage cd-dk cd-style-${style}${st.phase==="done"?" done":""}${c.transparent?" is-transparent":""}`;
+  const sty=c.accentText?` style="--accent-text:${cdEsc(c.accentText)}"`:"";
+  return `<div class="${cls}" data-phase="${st.phase}"${id("stage")}${sty}>${bg}${fx}${top}<div class="cd-body">${body}</div>${foot}</div>`;
+}
+function cdStageSync(el,c,st){
+  if(!el||el.dataset.phase!==st.phase) return false;
+  if(st.phase==="idle") return true;
+  const cd=c.cd||{}, style=cdStyleOf(cd), tm=cdTimes(cd);
+  const span=tm?tm.end-tm.start:48*3600e3;
+  const tr=el.querySelector(".cd-track i");
+  if(tr){ const f=st.phase==="main"?1-st.deltaMs/span:st.phase==="done"?1:0; tr.style.width=(Math.max(0,Math.min(1,f))*100).toFixed(2)+"%"; }
+  const bar=el.querySelector(".cd-bar");
+  if(bar){ let frac=st.phase==="main"?st.deltaMs/span:st.phase==="pre"?1:0; frac=Math.max(0,Math.min(1,frac));
+    bar.classList.toggle("low", st.phase!=="pre"&&frac<=.25); bar.querySelector("i").style.width=(frac*100)+"%"; }
+  const str=st.phase==="done"?"00:00:00":cdStr(st.deltaMs, st.phase==="pre");
+  const dg=el.querySelector(".cd-digits");
+  if(dg&&dg.dataset.v!==str){
+    const lenChanged=(dg.dataset.v||"").length!==str.length;
+    dg.dataset.v=str;
+    dg.innerHTML=cdDigitsHTML(str,style,c.T);
+    const gh=el.querySelector(".cd-ghost");
+    if(gh) gh.innerHTML=[...str].map(ch=>ch===":"?`<span class="cd-sep">:</span>`:`<span class="cd-d">8</span>`).join("");
+    if(lenChanged) cdStageFit(el,cd);
+  }
+  return true;
+}
+function cdStageFit(el,cd){
+  const dg=el&&el.querySelector(".cd-digits"); if(!dg) return;
+  const W=el.clientWidth, H=el.clientHeight;
+  if(W<80||H<80) return;   // küçültülmüş/gizli pencere: yanlış ölçü kalıcı olmasın
+  const tab=el.classList.contains("cd-style-tabela");
+  const gh=el.querySelector(".cd-ghost"), bottom=el.querySelector(".cd-bottom"), body=el.querySelector(".cd-body");
+  dg.style.fontSize="100px"; if(gh) gh.style.fontSize="100px";
+  const w=dg.scrollWidth||1, h=dg.offsetHeight||100;
+  const cs=getComputedStyle(el);
+  const availW=tab?W-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight):W*0.94;
+  const fitW=100*availW/w;
+  const other=bottom?Math.max(0,bottom.offsetHeight-h):0;
+  const availH=(body?body.clientHeight:H*0.6)-other;
+  let px=Math.min(fitW, 100*availH/h, H*0.46);
+  px=cdScaledPx(Math.max(24,px), fitW, cd);
+  dg.style.fontSize=px+"px"; if(gh) gh.style.fontSize=px+"px";
+  cdPlaceBottom(bottom, el, cd);
 }
 
+/* ── OBS / tarayıcı yapıştırıcısı: config yoklama, tema, efekt, tik ── */
+/* yedek metinler: eski sunucu / eksik cdtext alanı için (asıl kaynak frontend/i18n.js → state.cdtext) */
+const L={
+  tr:{pre:"Başlamasına", main:"Kalan süre", over:"Süre doldu", done:"Süre doldu. Teslim zamanı.",
+      empty:"Başlangıç zamanı ayarlanmadı — Sayaç sekmesinden kurun.",
+      unit_d:"gün", unit_h:"saat", unit_m:"dakika", unit_s:"saniye", started:"Başladı", starts:"Başlangıç", deadline:"Teslim"},
+  en:{pre:"Starts in", main:"Time remaining", over:"Time's up", done:"Time's up. Submit now.",
+      empty:"No start time set — configure it in the Countdown tab.",
+      unit_d:"days", unit_h:"hours", unit_m:"minutes", unit_s:"seconds", started:"Started", starts:"Starts", deadline:"Deadline"}
+};
+let CFG=null, lastApplied="";
+function lang(){ return (CFG&&CFG.jam&&CFG.jam.language)||"tr"; }
+function strings(){ return Object.assign({}, L[lang()]||L.en, (CFG&&CFG.cdtext)||{}); }
+
+/* renk yardımcıları — frontend/index.html'deki inkOn/textSafe ile aynı (sahne her zaman koyu) */
+function normHex(hex){
+  let c=String(hex||"").trim().replace("#","");
+  if(c.length===3) c=c.split("").map(x=>x+x).join("");
+  return /^[0-9a-fA-F]{6}/.test(c) ? "#"+c.slice(0,6).toLowerCase() : null;
+}
+function relLum(hex){
+  const c=normHex(hex)||"#000000";
+  const ch=[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255).map(x=>x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4));
+  return 0.2126*ch[0]+0.7152*ch[1]+0.0722*ch[2];
+}
+function contrastRatio(a,b){ const A=relLum(a),B=relLum(b); return (Math.max(A,B)+0.05)/(Math.min(A,B)+0.05); }
+function inkOn(hex){ return contrastRatio(hex,"#ffffff") > contrastRatio(hex,"#111312") ? "#ffffff" : "#111312"; }
+function mixHex(a,b,t){ const A=hexToRgb(a),B=hexToRgb(b),h=v=>Math.round(v).toString(16).padStart(2,"0");
+  return "#"+h(A.r+(B.r-A.r)*t)+h(A.g+(B.g-A.g)*t)+h(A.b+(B.b-A.b)*t); }
+function textSafeDark(hex){
+  for(let t=0;t<=1.0001;t+=0.1){ const c=mixHex(hex,"#f2f4f1",t); if(contrastRatio(c,"#0d0e0d")>=4.5) return c; }
+  return "#f2f4f1";
+}
+
+function ctx(){
+  const S=strings(), jam=(CFG&&CFG.jam)||{};
+  return {cd:(CFG&&CFG.countdown)||{}, jamName:jam.name||"", jamLogo:jam.logo||null, lang:lang(),
+          T:k=>S[k]||"", transparent:TRANSPARENT, ids:"", bg:false, fx:false};
+}
 function computeState(){
   const cd=(CFG&&CFG.countdown)||{};
   const startMs=cd.startAt?Date.parse(cd.startAt):NaN;
@@ -339,105 +513,46 @@ function computeState(){
   if(now<endMs)   return {phase:"main", deltaMs:endMs-now};
   return {phase:"done", deltaMs:0};
 }
-function fmt(ms,daysSplit){
-  let s=Math.max(0,Math.ceil(ms/1000));
-  const sec=s%60, min=Math.floor(s/60)%60;
-  const parts=(daysSplit&&s>=86400)
-    ? [Math.floor(s/86400),Math.floor(s/3600)%24,min,sec]
-    : [Math.floor(s/3600),min,sec];
-  return parts.map(v=>String(v).padStart(2,"0")).join(":");
+function render(){
+  const st=computeState(), c=ctx();
+  document.getElementById("frame").innerHTML=cdStageHTML(c,st);
+  cdStageSync(document.getElementById("stage"),c,st);
+  refit();
 }
-function digitsHTML(str,style){
-  if(style==="pixel")
-    return [...str].map(ch=>{
-      const bm=PIX[ch]||PIX["-"];
-      return `<span class="cd-d cd-px${ch===":"?" sep":""}">${[...bm].map(b=>`<i class="${b==="1"?"on":""}"></i>`).join("")}</span>`;
-    }).join("");
-  return [...str].map(ch=>ch===":"?`<span class="cd-sep">:</span>`:`<span class="cd-d">${ch}</span>`).join("")
-    +`<span class="cd-cursor">&nbsp;</span>`;
-}
-function setDigits(str){
-  const dg=document.getElementById("digits");
-  if(dg.dataset.v===str) return;
-  const lenChanged=(dg.dataset.v||"").length!==str.length;
-  dg.dataset.v=str;
-  const style=(CFG&&CFG.countdown&&CFG.countdown.style)||"neon";
-  dg.innerHTML=digitsHTML(str,style);
-  document.getElementById("ghost").innerHTML=
-    [...str].map(ch=>ch===":"?`<span class="cd-sep">:</span>`:`<span class="cd-d">8</span>`).join("");
-  if(lenChanged) fitDigits();
-}
-function cdClockLayout(cd){
-  const n=(v,d,lo,hi)=>{ if(v==null||v==="") return d; v=Number(v); return isNaN(v)?d:Math.max(lo,Math.min(hi,v)); };
-  return { s:n(cd&&cd.clockSize,100,30,130), x:n(cd&&cd.clockX,0,-45,45), y:n(cd&&cd.clockY,0,-70,10) };
-}
-/* sayaç bloğunu istenen yere kaydır, ama ekranın DIŞINA taşırma */
-function cdPlaceBottom(bottom,stage,cd){
-  if(!bottom||!stage) return;
-  const L=cdClockLayout(cd), W=stage.clientWidth, H=stage.clientHeight;
-  let dx=L.x*W/100, dy=L.y*H/100;
-  bottom.style.transform="none";
-  const s=stage.getBoundingClientRect(), b=bottom.getBoundingClientRect();
-  const left=b.left-s.left, top=b.top-s.top;
-  const fit=(pos,size,d,total)=> size>=total ? (total-size)/2-pos : Math.max(-pos, Math.min(total-size-pos, d));
-  dx=fit(left,b.width,dx,W); dy=fit(top,b.height,dy,H);
-  bottom.style.transform=`translate(${Math.round(dx)}px,${Math.round(dy)}px)`;
-}
-/* otomatik sığdırma boyutuna kullanıcı ölçeği; >%100'de en fazla ekran genişliği kadar */
-function cdScaledPx(autoPx,fitW,cd){
-  const L=cdClockLayout(cd);
-  return Math.max(24, Math.min(autoPx*L.s/100, Math.max(autoPx, fitW*1.04)));
-}
-function fitDigits(){
-  const dg=document.getElementById("digits"), gh=document.getElementById("ghost");
-  const stage=document.getElementById("stage");
-  // pencere küçültülmüş / gizli: boyut ~0 → hesaplama (yanlış boyut/konum kalıcı olurdu)
-  if(stage.clientWidth<80||stage.clientHeight<80) return;
-  // sabit 100px tabanda ölç → genişliği DOLDURACAK boyutu oransal hesapla (büyüt VEYA küçült).
-  // em-tabanlı hane genişlikleri sayesinde ölçek doğrusal; yükseklik tavanıyla sınırla.
-  dg.style.fontSize="100px"; gh.style.fontSize="100px";
-  const w=dg.scrollWidth||1;
-  const availW=stage.clientWidth*0.94;
-  const fitW=100*availW/w;
-  let px=Math.min(fitW, stage.clientHeight*0.46);   // logolar+faz+bar için dikey pay bırak
-  px=cdScaledPx(Math.max(24,px), fitW, (CFG&&CFG.countdown)||{});   // kullanıcı boyutu
-  dg.style.fontSize=px+"px"; gh.style.fontSize=px+"px";
-  cdPlaceBottom(stage.querySelector(".cd-bottom"), stage, (CFG&&CFG.countdown)||{});
+function apply(){
+  if(!CFG) return;
+  const cd=CFG.countdown||{};
+  const sig=JSON.stringify([CFG.theme&&CFG.theme.colors, cd, CFG.jam, CFG.cdtext,
+    CFG.effect&&[CFG.effect.name,CFG.effect.intensity,CFG.effect.enabled]]);
+  if(sig===lastApplied) return;
+  lastApplied=sig;
+  const colors=(CFG.theme&&CFG.theme.colors)||{};
+  const acc=normHex(colors.accent)||"#ff5a1f", acc2=normHex(colors.accent2)||"#1f7a8c";
+  const rs=document.documentElement.style;
+  rs.setProperty("--accent",acc); rs.setProperty("--accent-ink",inkOn(acc));
+  rs.setProperty("--accent-text",textSafeDark(acc)); rs.setProperty("--accent-2",acc2);
+  applyEffect();   // launcher'daki arka plan efekti (renkler set edildikten SONRA)
+  const bgEl=document.getElementById("cdBg");
+  if(cd.background){ bgEl.style.backgroundImage=`url("${cd.background}")`; bgEl.style.display="block";
+    bgEl.style.setProperty("--bg-dim",cdBgDim(cd)/100); bgEl.style.filter="brightness("+(cdBgBright(cd)/100)+")"; }
+  else { bgEl.style.backgroundImage=""; bgEl.style.display="none"; }
+  render();
 }
 /* pencere olayları (küçült/geri aç, başka monitöre taşı) her zaman gelmez → gerçek boyutu izle */
 let _fitRaf=0;
-function refit(){ cancelAnimationFrame(_fitRaf); _fitRaf=requestAnimationFrame(()=>requestAnimationFrame(fitDigits)); }
+function refit(){ cancelAnimationFrame(_fitRaf); _fitRaf=requestAnimationFrame(()=>requestAnimationFrame(()=>{
+  const el=document.getElementById("stage"); if(el) cdStageFit(el,(CFG&&CFG.countdown)||{}); })); }
 window.addEventListener("resize",refit);
 window.addEventListener("focus",refit);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) refit(); });
-if(window.ResizeObserver) new ResizeObserver(refit).observe(document.getElementById("stage"));
-function updateBar(st){
-  const bar=document.getElementById("bar");
-  const cd=(CFG&&CFG.countdown)||{};
-  let frac = st.phase==="main"
-    ? st.deltaMs/(((parseFloat(cd.durationHours)||48))*3600e3)
-    : st.phase==="pre" ? 1 : 0;
-  frac=Math.max(0,Math.min(1,frac));
-  bar.classList.toggle("low", st.phase!=="pre" && frac<=.25);
-  bar.querySelector("i").style.width=(frac*100)+"%";
-}
+if(window.ResizeObserver) new ResizeObserver(refit).observe(document.getElementById("frame"));
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(refit);
+if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener("loadingdone",refit);   // Barlow ilk kullanımda yüklenir
 function tick(){
   if(!CFG) return;
-  const st=computeState(), S=strings();
-  const stage=document.getElementById("stage");
-  const ph=document.getElementById("phase"), dm=document.getElementById("doneMsg");
-  stage.classList.toggle("done", st.phase==="done");
-  updateBar(st);
-  if(st.phase==="idle"){ ph.textContent=""; dm.hidden=true; setDigits("--:--:--");
-    document.getElementById("digits").style.opacity=".25"; return; }
-  document.getElementById("digits").style.opacity="";
-  if(st.phase==="done"){ ph.textContent=S.main; dm.textContent=S.done; dm.hidden=false;
-    setDigits("00:00:00"); return; }
-  dm.hidden=true;
-  ph.textContent=st.phase==="pre"?S.pre:S.main;
-  setDigits(fmt(st.deltaMs, st.phase==="pre"));
+  const st=computeState();
+  if(!cdStageSync(document.getElementById("stage"),ctx(),st)) render();   // faz geçişi → tam çizim
 }
-
 async function poll(){
   try{
     const r=await fetch("/config.json",{cache:"no-store"});
@@ -451,6 +566,13 @@ setInterval(tick,250);
 </body>
 </html>
 """
+
+try:
+    from backend.fonts import FONT_FACE_CSS
+except ImportError:  # backend/ doğrudan sys.path'teyse
+    from fonts import FONT_FACE_CSS
+PAGE = PAGE.replace("/*__FONTS__*/", FONT_FACE_CSS)
+
 
 
 def _make_handler(get_state):

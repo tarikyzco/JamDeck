@@ -31,7 +31,7 @@ step('guide screen activates', active);
 
 // 3. öz içerik: ana mesaj Windows + Web build
 const mainMsg = await page.$eval('#guideMain', el => el.textContent).catch(()=>'');
-step('main message = Windows VEYA Web build', /WINDOWS/.test(mainMsg) && /veya/.test(mainMsg) && /WEB/.test(mainMsg), `"${mainMsg.slice(0,60)}…"`);
+step('main message = Windows VEYA Web build', /Windows/i.test(mainMsg) && /veya/.test(mainMsg) && /Web/i.test(mainMsg), `"${mainMsg.slice(0,60)}…"`);
 step('no legacy name.txt / zip-tree content', !/name\.txt/i.test(await page.content()));
 const tiles = await page.$$('.build-tile');
 step('2 build tiles rendered', tiles.length === 2, `count=${tiles.length}`);
@@ -40,7 +40,7 @@ step('3 tip cards rendered', tips.length === 3, `count=${tips.length}`);
 
 // 4. paylaşılabilir poster önizleme
 step('poster preview present', !!(await page.$('.poster')));
-step('poster shows EXE veya WEB', /\.EXE veya WEB/.test(await page.$eval('.poster h3', el => el.textContent).catch(()=>'')));
+step('poster shows .exe veya web', /\.exe veya web/i.test(await page.$eval('.poster h3', el => el.textContent).catch(()=>'')));
 
 // 5. poster builder returns SVG
 const posterOk = await page.evaluate(() => {

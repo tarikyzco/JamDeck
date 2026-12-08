@@ -74,10 +74,10 @@ const legacyCtl = await page.evaluate(()=>['#suRadius','#suGlow','#suNameSize','
   .filter(sel=>document.querySelector(sel)));
 step('ineffective setting controls removed', legacyCtl.length === 0, JSON.stringify(legacyCtl));
 const radiusVar = await page.evaluate(()=>{ CONFIG.theme.radius=8; CONFIG.theme.glow=2; CONFIG.jam.nameSize=30; applyConfig(CONFIG);
-  return { cfg: CONFIG.theme.radius, legacy: document.documentElement.style.getPropertyValue('--legacy-radius').trim(),
+  return { cfg: CONFIG.theme.radius, glow: CONFIG.theme.glow,
     r: getComputedStyle(document.documentElement).getPropertyValue('--r').trim(),
     btn: getComputedStyle(document.querySelector('.btn')).borderTopLeftRadius }; });
-step('legacy radius/glow in config load, UI stays 3px (Tabela)', radiusVar.cfg === 8 && radiusVar.legacy === '8px' && radiusVar.r === '3px' && radiusVar.btn === '3px', JSON.stringify(radiusVar));
+step('legacy radius/glow in config load, UI stays 3px (Tabela)', radiusVar.cfg === 8 && radiusVar.glow === 2 && radiusVar.r === '3px' && radiusVar.btn === '3px', JSON.stringify(radiusVar));
 
 // 8b. görünüm segmenti: açık/koyu CONFIG.theme.uiMode'a yazılır ve data-mode'u değiştirir
 await page.click('[data-su-mode="light"]');

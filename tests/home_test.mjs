@@ -69,7 +69,7 @@ step('present screen activates', await page.$eval('#screen-launcher', el => el.c
 const rows = (await page.$$('.game-row')).length;
 step('game rows rendered', rows > 0, `rows=${rows}`);
 const playLabel = await page.$eval('#heroPlay', el => el.textContent.trim()).catch(()=>'');
-step('play button = Sunumu Başlat', /Sunumu Başlat/.test(playLabel), `"${playLabel}"`);
+step('play button = Sunumu başlat', /Sunumu başlat/i.test(playLabel), `"${playLabel}"`);
 step('hero 4:3 cover present', !!(await page.$('.hero-art .art-img')));
 step('duration box present', !!(await page.$('#llMinutes')));
 

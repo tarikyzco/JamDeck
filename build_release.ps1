@@ -55,7 +55,9 @@ if (-not (Test-Path "dist\JamDeck\JamDeck.exe")) {
 if (-not (Test-Path "release")) { New-Item -ItemType Directory "release" | Out-Null }
 $zip = "release\JamDeck-v$ver-win64.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
-Compress-Archive -Path "dist\JamDeck" -DestinationPath $zip
+# Compress-Archive buyuk klasorde takiliyor; Python zipfile ile paketle (kok "JamDeck/")
+python -c "import zipfile,os,sys; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED,compresslevel=6); [z.write(os.path.join(r,f), os.path.join('JamDeck', os.path.relpath(os.path.join(r,f),'dist/JamDeck'))) for r,_,fs in os.walk('dist/JamDeck') for f in fs]; z.close()" $zip
+if ($LASTEXITCODE -ne 0 -or -not (Test-Path $zip)) { Write-Error "zip olusturulamadi"; exit 1 }
 Write-Host "Hazir: $zip" -ForegroundColor Green
 
 # 4) kurulum exe'si (Inno Setup) — ilk kurulum icin onerilen dagitim

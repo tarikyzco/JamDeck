@@ -136,7 +136,7 @@ DEFAULT_CONFIG = {
         "colors": {
             "bg": "#000000", "bg2": "#0a0a0a", "surface": "#0a0a0a",
             "surface2": "#171717", "border": "#262626",
-            "accent": "#ededed", "accent2": "#3b82f6", "accentInk": "#0a0a0a",
+            "accent": "#ededed", "accent2": "#3b82f6",
             "text": "#ededed", "textMuted": "#a1a1a1",
             "success": "#22c55e", "warning": "#f59e0b", "error": "#ef4444",
         },
@@ -653,11 +653,19 @@ class JamDeckAPI:
         keydown dinleyicisinden çağrılır)."""
         try:
             if self._window:
-                self._window.toggle_fullscreen()
-                self._fullscreen = not getattr(self, "_fullscreen", False)
+                with self._fs_lock():
+                    self._window.toggle_fullscreen()
+                    self._fullscreen = not getattr(self, "_fullscreen", False)
+                    self._fs_by_stage = False   # kullanıcı F11 ile açtı/kapattı
             return {"ok": True}
         except Exception:
             return {"ok": False}
+
+    def _fs_lock(self):
+        lk = getattr(self, "_fs_lk", None)
+        if lk is None:
+            lk = self._fs_lk = threading.Lock()
+        return lk
 
     def setFullscreen(self, on):
         """Pencereyi bulunduğu monitörde gerçek tam ekrana al / geri bırak (Windows
@@ -666,11 +674,16 @@ class JamDeckAPI:
         w = getattr(self, "_window", None)
         if w is None:
             return {"ok": False, "error": "no_window"}
-        if getattr(self, "_fullscreen", False) == on:
-            return {"ok": True, "fullscreen": on}
         try:
-            w.toggle_fullscreen()
-            self._fullscreen = on
+            with self._fs_lock():
+                cur = getattr(self, "_fullscreen", False)
+                # sahneden çıkış yalnız SAHNENİN açtığı tam ekranı kapatır: kullanıcının
+                # F11 ile açtığı tam ekran her ekran değişiminde düşmesin
+                if cur == on or (not on and not getattr(self, "_fs_by_stage", False)):
+                    return {"ok": True, "fullscreen": cur}
+                w.toggle_fullscreen()
+                self._fullscreen = on
+                self._fs_by_stage = on
             return {"ok": True, "fullscreen": on}
         except Exception as e:
             return {"ok": False, "error": str(e)}
@@ -718,8 +731,12 @@ class JamDeckAPI:
         return cfg
 
     def saveConfig(self, config):
-        with open(CONFIG_FILE, "w", encoding="utf-8") as f:
+        # ATOMİK yazım: doğrudan üstüne yazarken eşzamanlı okuyan (OBS sayfası, oylama)
+        # yarım dosya görüp varsayılan ayarlara düşüyordu
+        tmp = CONFIG_FILE.with_name(CONFIG_FILE.name + f".{threading.get_ident()}.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(config, f, indent=2, ensure_ascii=False)
+        os.replace(tmp, CONFIG_FILE)
         if getattr(self, "_voting", None) is not None and self._voting.is_running:
             theme = (config.get("theme") or {})
             jam = (config.get("jam") or {})
@@ -730,6 +747,7 @@ class JamDeckAPI:
                 "glow": theme.get("glow"),
                 "language": jam.get("language", "tr"),
             }
+            self._voting._page_cache = {}   # önbellekli telefon sayfası eski tema/dille kalmasın
         return {"ok": True}
 
     def resetConfig(self):

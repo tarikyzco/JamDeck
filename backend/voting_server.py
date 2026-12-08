@@ -134,17 +134,20 @@ def _load_i18n():
     return _I18N_CACHE
 
 
-_LANG_NAMES = {"tr": "Türkçe", "en": "English"}
+_LANG_NAMES = {"tr": "Türkçe", "en": "English", "fr": "Français", "de": "Deutsch",
+               "es": "Español", "pt": "Português", "ja": "日本語"}
 
 
 def voter_i18n_block(lang):
     """Voter/Codes sayfasına gömülecek JS: Türkçe (varsayılan) ve İngilizce +
     varsayılan kategori/grup etiketleri. Seçim cihazda (localStorage) hatırlanır."""
     data = _load_i18n()
-    langs = [l for l in ("tr", "en") if l in data] or ["tr"]
+    langs = [l for l in _LANG_NAMES if l in data] or ["tr"]
     if lang not in langs:
         lang = "tr" if "tr" in langs else langs[0]
-    voter = {l: (data[l] or {}).get("voter", {}) for l in langs}
+    # anahtar bazında İngilizce yedek: sayfada yedek yok (eksik anahtar "undefined" yazar)
+    en_v = (data.get("en") or {}).get("voter", {})
+    voter = {l: {**en_v, **((data[l] or {}).get("voter", {}))} for l in langs}
     vd = {l: (data[l] or {}).get("vote_defaults", {"cat": {}, "grp": {}}) for l in langs}
     meta = [{"code": l, "name": _LANG_NAMES.get(l, l)} for l in langs]
 
@@ -264,6 +267,16 @@ def _hex_is_light(hex_color):
     except ValueError:
         return False
     return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255 > 0.5
+
+
+def theme_light_css(brand):
+    """Açık modda AÇIK accent (Studio beyazı, Mono…) zeminle aynı renge düşüyordu:
+    Gönder düğmesi ve seçili puan görünmüyordu (kontrast ~1.03). Accent açıksa açık
+    modda koyulaştırılır, üstündeki yazı beyaz olur."""
+    a = ((brand or {}).get("colors") or {}).get("accent")
+    if isinstance(a, str) and _HEX_RE.match(a.strip()) and _hex_is_light(a.strip()):
+        return "--accent:color-mix(in srgb, %s 35%%, #0b1020);--accent-ink:#ffffff;" % a.strip()
+    return ""
 
 
 def theme_css(brand):
@@ -1290,6 +1303,7 @@ class VotingServer:
                 .replace("__SCALE__", str(int(self.config.get("scale", 10) or 10)))
                 .replace("__JAM__", html.escape(jam_name.upper()))
                 .replace("/*__THEME__*/", theme_css(brand))
+                .replace("/*__THEME_LIGHT__*/", theme_light_css(brand))
                 .replace("__POLL_MS__", str(pms_q))
                 .replace("/*__I18N__*/", voter_i18n_block(brand.get("language", "tr"))))
         raw = page.encode("utf-8")

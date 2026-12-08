@@ -116,6 +116,8 @@ def main():
     parent.kill()
     parent.wait()
     step("ana süreç ölünce kapanıyor", wait(lambda: p.poll() is not None, 5), p.poll())
+    if p.poll() is None:
+        p.kill()   # hata durumunda sahipsiz sayaç test koşucusunu asılı bırakmasın
 
     p = start(0.03, me)
 

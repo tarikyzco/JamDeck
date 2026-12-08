@@ -64,7 +64,9 @@ def main():
         from backend.overlay import run_overlay
         mins = sys.argv[2] if len(sys.argv) > 2 else "5"
         accent = sys.argv[3] if len(sys.argv) > 3 else "#00f2ff"
-        run_overlay(mins, accent)
+        # ana sürecin pid'i: JamDeck kapanır/çökerse sayaç ekranda sahipsiz kalmasın
+        parent_pid = sys.argv[4] if len(sys.argv) > 4 else None
+        run_overlay(mins, accent, parent_pid)
         return
 
     # High-DPI awareness (Windows)

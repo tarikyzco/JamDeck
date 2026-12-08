@@ -112,6 +112,16 @@ try:
     chk("tümünü serbest bırakınca oylar kalır", len(vs.votes) == n_votes + 1)
     chk("tümünü serbest bırakınca yetki kalkar", call(f"/api/current?t={tok}&voter=C")[1].get("authed") is False)
     chk("isim yeniden alınabilir", claim("Z", "Şule Öz").get("ok") is True)
+
+    # eski yetki (ör. önceki PIN girişi) isim kapısını atlatamaz
+    vs.access["authorized"].setdefault("audience", []).append("ESKI")
+    chk("eski yetkili cihaz isimsiz giremez", vs._is_authed("audience", "ESKI") is False)
+    chk("eski yetkili cihaz yanlış isimle RED", claim("ESKI", "Listede Yok").get("error") == "bad_name")
+    # Word/Excel'den gelen görünmez karakterli isim eşleşir
+    chk("görünmez karakter yok sayılır", norm_name("Ah­met​ Yılmaz") == norm_name("Ahmet Yılmaz"))
+    # Oylamayı Sıfırla isim bağlarını da boşaltır (prova → gerçek etkinlik)
+    vs.reset_votes()
+    chk("sıfırlama isimleri serbest bırakır", claim("YENI", "Şule Öz").get("ok") is True)
 finally:
     vs.stop()
 

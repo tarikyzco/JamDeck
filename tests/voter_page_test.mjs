@@ -74,7 +74,7 @@ try {
   await cmd('next');
   await p.waitForFunction(() => document.getElementById('gName').textContent === 'İkinci Oyun', null, { timeout: 15000 });
   chk('yeni oyuna kendiliğinden geçti', true);
-  chk('önceki oyun butonu eski oyunu gösterir', (await p.textContent('#prevBtn')).includes('Çok Uzun'));
+  chk('önceki oyun butonu aktif + seçicide eski oyun', !(await p.$eval('#prevBtn',e=>e.disabled)) && (await p.textContent('#gameSelect option:first-child')).includes('Çok Uzun'));
   chk('yeni oyunda seçim sıfırlandı', (await p.textContent('#heroProg')).includes('0/7'));
 
   // kod kapısı

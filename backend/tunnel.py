@@ -485,8 +485,12 @@ def funnel_stop(local_port=None):
     proxies = _https443_proxies(st)
     if not proxies:
         return {"ok": True, "skipped": "nothing_to_stop"}
-    if local_port is not None and not any(_proxies_to_port(p, local_port) for p in proxies):
+    if local_port is None:
+        return {"ok": True, "skipped": "no_port"}      # hangi yönlendirme bizim bilinmiyor → dokunma
+    if not any(_proxies_to_port(p, local_port) for p in proxies):
         return {"ok": True, "skipped": "not_ours"}
+    if not all(_proxies_to_port(p, local_port) for p in proxies):
+        return {"ok": True, "skipped": "shared_443"}   # 443'te başkasının yolu da var → dokunma
     try:
         _run_ts(["funnel", "--https=443", "off"], timeout=10)
     except Exception:

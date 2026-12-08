@@ -368,7 +368,7 @@ function setDigits(str){
   if(lenChanged) fitDigits();
 }
 function cdClockLayout(cd){
-  const n=(v,d,lo,hi)=>{ v=Number(v); return (v==null||isNaN(v))?d:Math.max(lo,Math.min(hi,v)); };
+  const n=(v,d,lo,hi)=>{ if(v==null||v==="") return d; v=Number(v); return isNaN(v)?d:Math.max(lo,Math.min(hi,v)); };
   return { s:n(cd&&cd.clockSize,100,30,130), x:n(cd&&cd.clockX,0,-45,45), y:n(cd&&cd.clockY,0,-70,10) };
 }
 /* sayaç bloğunu istenen yere kaydır, ama ekranın DIŞINA taşırma */

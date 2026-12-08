@@ -31,6 +31,7 @@ VOTER_PAGE = """<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta
   --bg:#eef1f7; --bg-2:#e6eaf2;
   --surface:#ffffff; --surface-2:#f2f5fa; --border:#d7dde8;
   --text:#10141c; --text-muted:#566173;
+  /*__THEME_LIGHT__*/
 }
 *{box-sizing:border-box; margin:0; padding:0}
 html{-webkit-text-size-adjust:100%; background:var(--bg); color-scheme:dark}
@@ -80,6 +81,7 @@ button{cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:man
 }
 .hero-meta{display:flex; align-items:center; flex-wrap:wrap; gap:8px 12px; margin-top:12px; font-size:13px; color:var(--text-muted)}
 .live-badge{display:inline-flex; align-items:center; gap:7px; font-weight:700; color:var(--error)}
+.live-badge[hidden]{display:none}
 .live-badge .ldot{width:8px; height:8px; border-radius:50%; background:var(--error); animation:livePulse 1.4s ease-in-out infinite}
 @keyframes livePulse{50%{opacity:.35}}
 .progress{font-weight:600}
@@ -104,7 +106,6 @@ button{cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:man
 }
 .nav-btn[hidden]{display:none}
 .nav-btn:active{transform:scale(.98)}
-.nav-btn#prevBtn{flex:0 1 auto; max-width:60%; justify-content:flex-start; padding:0 14px 0 8px; border-color:transparent; background:color-mix(in srgb, var(--surface) 70%, transparent)}
 .nav-btn.highlight{flex:1 0 100%;color:var(--warning); border-color:color-mix(in srgb, var(--warning) 55%, var(--border));
   background:color-mix(in srgb, var(--warning) 9%, transparent)}
 
@@ -459,11 +460,11 @@ function applySelectionFor(g){
     if(!block) return;
     block.querySelectorAll('.rating button').forEach(function(b){
       const bv=parseInt(b.dataset.score);
-      b.classList.toggle('selected', bv<=v);
+      b.classList.toggle('selected', bv<v);
       b.classList.toggle('peak', bv===v);
     });
     const p=block.querySelector('.picked');
-    if(p) p.textContent=v+'/'+SCALE;
+    if(p){ p.innerHTML=''; p.appendChild(document.createTextNode(v)); const sm=document.createElement('small'); sm.textContent='/'+SCALE; p.appendChild(sm); }
   });
   if(allSelected()){ submitted=true; updateSubmit(); }
 }
@@ -488,7 +489,7 @@ function updateNav(){
     games.forEach(function(g,i){
       const opt=document.createElement('option');
       opt.value=String(i);
-      const liveTag=(g.id===currentId)?(LANG==='tr'?' · CANLI':' · LIVE'):'';
+      const liveTag=(g.id===currentId)?(' · '+(S.live_tag||'LIVE')):'';
       const mark=(votedScores[g.id]?' ✓':'')+liveTag;
       opt.textContent=(i+1)+'/'+total+' · '+g.name+mark;
       if(i===idx) opt.selected=true;

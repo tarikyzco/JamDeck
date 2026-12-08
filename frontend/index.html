@@ -1291,12 +1291,17 @@ let STRINGS = (function(){ const d=(window.JAMDECK_I18N)||{}, o={}; for(const l 
 
 const LANGS = [
   {code:"tr", name:"Türkçe"},
-  {code:"en", name:"English"}
+  {code:"en", name:"English"},
+  {code:"fr", name:"Français"},
+  {code:"de", name:"Deutsch"},
+  {code:"es", name:"Español"},
+  {code:"pt", name:"Português"},
+  {code:"ja", name:"日本語"}
 ];
 let LANG = "tr";
-function t(key){ return (STRINGS[LANG] && STRINGS[LANG][key]) || (STRINGS.tr[key]) || (STRINGS.en[key]) || key; }
+function t(key){ return (STRINGS[LANG] && STRINGS[LANG][key]) || (STRINGS.en && STRINGS.en[key]) || (STRINGS.tr && STRINGS.tr[key]) || key; }
 function setLanguage(lang){
-  LANG = (lang==="en" && STRINGS.en) ? "en" : "tr";
+  LANG = STRINGS[lang] ? lang : "tr";
   document.documentElement.setAttribute("lang", LANG);
   if(window.__rerenderText) window.__rerenderText();
 }
@@ -2599,7 +2604,7 @@ function showQrModal(label, url){
    otomatik sahneye geçilir.
    ============================================================ */
 const CD_STYLES={ neon:"Neon", minimal:"Minimal", segment:"LED", flip:"Flip", terminal:"Terminal",
-                  pixel:"Pixel", glitch:"Glitch", hpbar:"HP Bar", ice:"Buz" };
+                  pixel:"Pixel", glitch:"Glitch", hpbar:"HP Bar", ice:"Ice" };
 /* 5×7 piksel bitmap'leri (satır satır, 35 bit) — Pixel stili rakamları bunlardan çizer */
 const CD_PIX={
   "0":"01110"+"10001"+"10011"+"10101"+"11001"+"10001"+"01110",
@@ -2681,7 +2686,7 @@ function cdBgDim(cd){ const v=Number(cd&&cd.bgDim); return isNaN(v)||cd.bgDim==n
 function cdBgBright(cd){ const v=Number(cd&&cd.bgBright); return isNaN(v)||cd.bgBright==null?100:Math.max(50,Math.min(200,v)); }
 function cdBgStyle(cd){ return `--bg-dim:${cdBgDim(cd)/100};filter:brightness(${cdBgBright(cd)/100})`; }
 function cdClockLayout(cd){
-  const n=(v,d,lo,hi)=>{ v=Number(v); return (v==null||isNaN(v))?d:Math.max(lo,Math.min(hi,v)); };
+  const n=(v,d,lo,hi)=>{ if(v==null||v==="") return d; v=Number(v); return isNaN(v)?d:Math.max(lo,Math.min(hi,v)); };
   return { s:n(cd&&cd.clockSize,100,30,130), x:n(cd&&cd.clockX,0,-45,45), y:n(cd&&cd.clockY,0,-70,10) };
 }
 /* sayaç bloğunu istenen yere kaydır, ama ekranın DIŞINA taşırma */
@@ -2852,10 +2857,10 @@ function renderCountdownSetup(){
           </div>
         </div>
         <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">
-          <button type="button" class="btn btn-ghost btn-sm" data-cdpreset="0">${LANG==="tr"?"Şimdi":"Now"}</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-cdpreset="10">+10 dk</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-cdpreset="30">+30 dk</button>
-          <button type="button" class="btn btn-ghost btn-sm" data-cdpreset="60">+1 sa</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-cdpreset="0">${t("cd_now")}</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-cdpreset="10">+10′</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-cdpreset="30">+30′</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-cdpreset="60">+60′</button>
         </div>
         <div class="cd-status" style="margin-top:14px">
           <input type="checkbox" class="sw" id="cdArm" ${cd.armed?"checked":""}>
@@ -2933,7 +2938,9 @@ function renderCountdownSetup(){
     </div>
   </div>`;
   // --- bağlama ---
-  const save=()=>Bridge.saveConfig(CONFIG);
+  const save=()=>{ clearTimeout(window._cdSaveT); return Bridge.saveConfig(CONFIG); };
+  // kaydırıcı sürüklenirken her karede değil, durunca kaydet (ayar dosyası fotoğrafla MB'larca)
+  const saveSoon=()=>{ clearTimeout(window._cdSaveT); window._cdSaveT=setTimeout(save,350); };
   const cdLocalIso=(offsetMin=0)=>{
     const d=new Date(Date.now()+offsetMin*60000);
     const p=n=>String(n).padStart(2,"0");
@@ -2989,9 +2996,9 @@ function renderCountdownSetup(){
   const bgPreview=()=>{ const cd=CONFIG.countdown, im=$("#cdBgPrev");
     if(im) im.style.filter=`brightness(${(cdBgBright(cd)*(100-cdBgDim(cd))/10000).toFixed(3)})`;
     ["bgDim","bgBright"].forEach(k=>{ const v=$(`[data-cdbg-v="${k}"]`); if(v) v.textContent=(k==="bgDim"?cdBgDim(cd):cdBgBright(cd))+"%"; }); };
-  $$("#cdSetupHost [data-cdbg]").forEach(r=>r.oninput=()=>{ CONFIG.countdown[r.dataset.cdbg]=+r.value; bgPreview(); save(); });
+  $$("#cdSetupHost [data-cdbg]").forEach(r=>r.oninput=()=>{ CONFIG.countdown[r.dataset.cdbg]=+r.value; bgPreview(); saveSoon(); });
   $$("#cdSetupHost [data-cdlay]").forEach(r=>r.oninput=()=>{ CONFIG.countdown[r.dataset.cdlay]=+r.value;
-    const v=$(`[data-cdlay-v="${r.dataset.cdlay}"]`); if(v) v.textContent=r.value+(r.dataset.cdlay==="clockSize"?"%":""); save(); });
+    const v=$(`[data-cdlay-v="${r.dataset.cdlay}"]`); if(v) v.textContent=r.value+(r.dataset.cdlay==="clockSize"?"%":""); saveSoon(); });
   const sp=$("#cdShowPhase"); if(sp) sp.onchange=e=>{ CONFIG.countdown.showPhase=e.target.checked; save(); };
   const lr=$("#cdSetupHost [data-cdlay-reset]");
   if(lr) lr.onclick=()=>{ Object.assign(CONFIG.countdown,{clockSize:100,clockX:0,clockY:0}); save(); renderCountdownSetup(); };
@@ -4337,7 +4344,7 @@ function wireVoting(){
       if(d.grpLimit){ CONFIG.voting.groups[d.grpLimit].limit=Math.max(0,parseInt(e.target.value)||0); }
       if(d.grpCount){ CONFIG.voting.groups[d.grpCount].codeCount=Math.max(0,parseInt(e.target.value)||0); }
       if(d.grpNames){ const k=d.grpNames;
-        CONFIG.voting.groups[k].names=e.target.value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+        CONFIG.voting.groups[k].names=e.target.value.split(/\r?\n/).map(s=>s.replace(/^\s*\d+\s*[.)\-]\s*/,"").trim()).filter(Boolean);   // "1. Ad Soyad" yapıştırması
         const c=$(`[data-grp-names-n="${k}"]`); if(c) c.textContent=CONFIG.voting.groups[k].names.length+" "+t("vote_names_count");
         if(_codesOpen[k]) setTimeout(()=>renderCodesPanel(k),500); }
       persistVoting();
@@ -4482,7 +4489,7 @@ function saveBonusRow(id){
     let pts=parseFloat(String(p.value).replace(",","."));
     if(isNaN(pts)||pts<0){ pts=0; if(String(p.value).trim()!=="") p.value=""; }   // eksi puan yok
     const r=Bridge.setBonus?await Bridge.setBonus(id, pts, n?n.value:"", p.dataset.bonusName||""):null;
-    if(r&&r.ok){ if(r.bonus) BONUS[id]=r.bonus; else delete BONUS[id]; toast(t("vote_bonus_saved"),"success"); }
+    if(r&&r.ok){ if(r.bonus) BONUS[id]=r.bonus; else delete BONUS[id]; LAST_RESULTS=null; toast(t("vote_bonus_saved"),"success"); }
     else if(r) toast(t("vote_bonus_fail"),"error");
   },450);
 }

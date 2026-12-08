@@ -29,7 +29,7 @@ const r = await p.evaluate(async () => {
   return { w: c.width, h: c.height, orange, cyan, accent: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() };
 });
 chk('PNG üretildi', r.w > 100 && r.h > 100, `${r.w}×${r.h}`);
-chk('jam teması (Ember turuncu) görselde', r.orange > 50, `turuncu=${r.orange} (accent ${r.accent})`);
+chk('jam teması (Ember turuncu) görselde', r.orange > 20 /* sonuç ekranında puan rozetleri artık yok: turuncu yalnız kenarlık/zeminde */, `turuncu=${r.orange} (accent ${r.accent})`);
 // not: jüri grubu rengi temadan bağımsız camgöbeğidir → camgöbeği sayısı ölçüt değil
 chk('sayfa hatası yok', errs.length === 0, errs.join(' | '));
 await b.close();

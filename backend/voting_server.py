@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import math
 import glob
 import gzip
 import html
@@ -41,29 +42,41 @@ ACCESS_FILE = os.path.join(DATA_DIR, "access.json")
 BONUS_FILE = os.path.join(DATA_DIR, "bonus.json")
 
 
+# bonus.json oku-değiştir-yaz kilidi: pywebview köprü çağrıları ayrı thread'lerde
+# gelir; get_results her poll'da bu dosyayı okur. Kilitsizken Windows'ta okuma
+# boş dönebiliyor / os.replace PermissionError veriyordu (ek puan sessizce kaybolur).
+_BONUS_LOCK = threading.RLock()
+
+
 def load_bonus():
-    try:
-        with open(BONUS_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError):
-        return {}
+    with _BONUS_LOCK:
+        try:
+            with open(BONUS_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            return {}
     out = {}
     for gid, b in (data or {}).items() if isinstance(data, dict) else []:
+        if not isinstance(b, dict):      # elle bozulmuş girdi sonuçları çökertmesin
+            continue
         try:
-            pts = max(0.0, float((b or {}).get("points", 0) or 0))
+            pts = max(0.0, float(b.get("points", 0) or 0))
         except (TypeError, ValueError):
             continue
-        note = str((b or {}).get("note", "") or "")
+        if not math.isfinite(pts) or pts > 100000:
+            continue
+        note = str(b.get("note", "") or "")
         if pts > 0 or note:
-            out[str(gid)] = {"points": pts, "note": note, "name": str((b or {}).get("name", "") or "")}
+            out[str(gid)] = {"points": pts, "note": note, "name": str(b.get("name", "") or "")}
     return out
 
 
 def save_bonus(data):
-    tmp = BONUS_FILE + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, BONUS_FILE)
+    tmp = f"{BONUS_FILE}.{threading.get_ident()}.tmp"
+    with _BONUS_LOCK:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, BONUS_FILE)
 
 
 def set_bonus(game_id, points, note="", name=""):
@@ -77,18 +90,20 @@ def set_bonus(game_id, points, note="", name=""):
         return {"ok": False, "error": "bad_points"}
     if pts < 0 or pts != pts or pts > 100000:
         return {"ok": False, "error": "bad_points"}
-    data = load_bonus()
     note = str(note or "").strip()[:300]
-    if pts == 0 and not note:
-        data.pop(gid, None)
-    else:
-        data[gid] = {"points": round(pts, 2), "note": note, "name": str(name or "")[:200]}
-    save_bonus(data)
+    with _BONUS_LOCK:
+        data = load_bonus()
+        if pts == 0 and not note:
+            data.pop(gid, None)
+        else:
+            data[gid] = {"points": round(pts, 2), "note": note, "name": str(name or "")[:200]}
+        save_bonus(data)
     return {"ok": True, "bonus": data.get(gid)}
 
 
 def reset_bonus():
-    save_bonus({})
+    with _BONUS_LOCK:
+        save_bonus({})
     return {"ok": True}
 
 # eski sürüm dosyalarını (backend yanı) yeni veri dizinine bir kez taşı
@@ -785,7 +800,8 @@ class VotingServer:
         # ---- Sheet 6: Denetim (Voter coverage, missing games, anomalies) --
         ws = wb.create_sheet("Denetim")
         ws.append(["Grup", "Seçmen (Voter)", "Oy Verilen", "Eksik Oyun", "Ort. Puan (/100)", "Uyarı / Durum", "Eksik Oyunlar"])
-        all_game_ids = [g.get("id") for g in games]
+        # yalnız oy almış oyunlar: salt ek puanlı oyun "eksik oy" saydırmasın
+        all_game_ids = [g.get("id") for g in games if g.get("total_votes", 0) > 0]
         game_name_map = {g.get("id"): g.get("name", g.get("id")) for g in games}
         by_voter = {}
         for v in raw:

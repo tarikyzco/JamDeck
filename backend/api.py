@@ -1820,10 +1820,7 @@ class JamDeckAPI:
         game_meta = {}
         games_dir = (cfg.get("paths") or {}).get("gamesDir", "")
         if games_dir and os.path.isdir(games_dir):
-            for entry in os.listdir(games_dir):
-                fp = os.path.join(games_dir, entry)
-                if not os.path.isdir(fp):
-                    continue
+            for entry, fp in _game_dirs(games_dir):   # entry = oyun id'si ('gel/oyun' dahil)
                 team, url = "", ""
                 mp = os.path.join(fp, "metadata.json")
                 if os.path.exists(mp):

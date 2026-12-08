@@ -81,6 +81,23 @@ const filtered = (await page.$$('.game-row')).length;
 step('search filters list', filtered > 0 && filtered <= rows, `filtered=${filtered}`);
 await page.fill('#llSearch', '');
 
+// 8. oyun klasörü Kurulum'da değişince Sunum yeniden tarar (eski klasörün oyunları kalmaz)
+const dirRes = await page.evaluate(async () => {
+  const real = Bridge.scanGames.bind(Bridge); let calls = 0, scannedFor = null;
+  Bridge.scanGames = async () => { calls++; scannedFor = CONFIG.paths.gamesDir;
+    const g = await real(); return CONFIG.paths.gamesDir === 'D:/NewJam' ? g.slice(0, 2).map((x, i) => ({ ...x, id: 'new' + i, game: 'Yeni ' + i })) : g; };
+  Bridge.selectGamesFolder = () => Promise.resolve({ path: 'D:/NewJam' });
+  navigate('setup'); await new Promise(r => setTimeout(r, 150));
+  document.getElementById('suChangeDir').click(); await new Promise(r => setTimeout(r, 150));
+  const dlDir = document.getElementById('dlDir').textContent;
+  navigate('launcher'); await new Promise(r => setTimeout(r, 1500));
+  const names = [...document.querySelectorAll('#llRows .game-row .name')].map(n => n.textContent);
+  const before = calls;
+  navigate('launcher'); await new Promise(r => setTimeout(r, 200));   // aynı klasör: yeniden taramaz
+  return { calls, again: calls - before, scannedFor, dlDir, names };
+});
+step('games dir change triggers rescan on Present', dirRes.calls >= 1 && dirRes.again === 0 && dirRes.scannedFor === 'D:/NewJam' && dirRes.names.length === 2 && dirRes.names.every(n => n.startsWith('Yeni')) && dirRes.dlDir === 'D:/NewJam', JSON.stringify(dirRes));
+
 await page.screenshot({ path: path.resolve(__dirname, '../scratch/present_screenshot.png') });
 
 console.log('\n=== HOME + PRESENT TEST RESULTS ===');

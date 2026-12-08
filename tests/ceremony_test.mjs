@@ -91,6 +91,10 @@ await page.evaluate(() => navigate('results'));
 await page.waitForTimeout(300);
 await page.click('#rgCer'); await page.waitForTimeout(150); await page.click('#rgStart');
 await page.waitForTimeout(300);
+// F11 / Tab / yalnız değiştirici tuşlar ilerletmez
+for (const k of ['F11', 'Tab', 'Shift', 'Control', 'Alt', 'Meta']) await page.keyboard.press(k);
+await page.waitForTimeout(450);
+step('F11/Tab/modifier keys do not advance', await page.evaluate(() => CEREMONY.pos) === 0);
 // "herhangi bir tuş" ilerletir: rastgele bir harf
 await page.keyboard.press('a');
 await page.waitForTimeout(300);

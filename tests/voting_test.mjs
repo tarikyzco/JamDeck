@@ -73,6 +73,13 @@ await typeCoef('[data-grp-win="jury"]', 'abc');
 r1 = await page.evaluate(() => ({ w: CONFIG.voting.groups.jury.weight,
   v: document.querySelector('[data-grp-win="jury"]').value }));
 step('invalid input keeps old value', r1.w === 50 && r1.v === '50', JSON.stringify(r1));
+// ≥1 = ağırlığın kendisi (yuvarlanır), <1 = katsayı; alan tam sayı gösterir
+for (const [inp, want] of [['12.5', 13], ['1.5', 2], ['30', 30], ['0.3', 30], ['0,3', 30], ['250', 200]]) {
+  await typeCoef('[data-grp-win="jury"]', inp);
+  const r = await page.evaluate(() => ({ w: CONFIG.voting.groups.jury.weight, v: document.querySelector('[data-grp-win="jury"]').value }));
+  step(`typed "${inp}" -> weight ${want}`, r.w === want && r.v === String(want), JSON.stringify(r));
+}
+await typeCoef('[data-grp-win="jury"]', '0,5');
 await typeCoef('[data-cat-win="0"]', '10');
 const rc = await page.evaluate(() => ({ w: CONFIG.voting.categories[0].weight,
   v: document.querySelector('[data-cat-win="0"]').value }));

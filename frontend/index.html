@@ -2765,16 +2765,16 @@ function makeBridge(){
 
             <section class="card">
               <div class="card-head"><h2 class="card-title" data-t="sec_behavior">${t("sec_behavior")}</h2></div>
-              ${row("default_minutes","default_minutes_sub",`<input class="input su-num" id="suMin" type="number" min="0.5" max="60" step="0.5" value="${cfg.launcher.defaultMinutes}" aria-label="${escAttr(t("default_minutes"))}"><span class="su-unit" data-t="min_unit">${t("min_unit")}</span>`)}
-              ${row("on_timeup","on_timeup_sub",`<select class="select" id="suTimeup" aria-label="${escAttr(t("on_timeup"))}">${timeupOptions(cfg.launcher.onTimeUp)}</select>`)}
-              ${row("kill_delay","kill_delay_sub",`<input class="input su-num" id="suKill" type="number" min="0" max="30" value="${cfg.launcher.killDelay}" aria-label="${escAttr(t("kill_delay"))}"><span class="su-unit" data-t="su_sec_unit">${t("su_sec_unit")}</span>`)}
-              ${row("show_timer","show_timer_sub",`<input type="checkbox" class="sw" id="suTimer" ${cfg.launcher.timerOverlay?"checked":""} aria-label="${escAttr(t("show_timer"))}">`)}
-              ${row("kiosk_lock","kiosk_lock_sub",`<input type="checkbox" class="sw" id="suKiosk" ${cfg.launcher.kioskLock?"checked":""} aria-label="${escAttr(t("kiosk_lock"))}">`)}
+              ${row("default_minutes","default_minutes_sub",`<input class="input su-num" id="suMin" type="number" min="0.5" max="60" step="0.5" value="${cfg.launcher.defaultMinutes}" aria-label="${escAttr(t("default_minutes"))}" data-t-aria="default_minutes"><span class="su-unit" data-t="min_unit">${t("min_unit")}</span>`)}
+              ${row("on_timeup","on_timeup_sub",`<select class="select" id="suTimeup" aria-label="${escAttr(t("on_timeup"))}" data-t-aria="on_timeup">${timeupOptions(cfg.launcher.onTimeUp)}</select>`)}
+              ${row("kill_delay","kill_delay_sub",`<input class="input su-num" id="suKill" type="number" min="0" max="30" value="${cfg.launcher.killDelay}" aria-label="${escAttr(t("kill_delay"))}" data-t-aria="kill_delay"><span class="su-unit" data-t="su_sec_unit">${t("su_sec_unit")}</span>`)}
+              ${row("show_timer","show_timer_sub",`<input type="checkbox" class="sw" id="suTimer" ${cfg.launcher.timerOverlay?"checked":""} aria-label="${escAttr(t("show_timer"))}" data-t-aria="show_timer">`)}
+              ${row("kiosk_lock","kiosk_lock_sub",`<input type="checkbox" class="sw" id="suKiosk" ${cfg.launcher.kioskLock?"checked":""} aria-label="${escAttr(t("kiosk_lock"))}" data-t-aria="kiosk_lock">`)}
             </section>
 
             <section class="card">
               <div class="card-head"><h2 class="card-title" data-t="su_sec_lang_dir">${t("su_sec_lang_dir")}</h2></div>
-              ${row("language",null,`<select class="select select-lang" id="suLang" aria-label="${escAttr(t("language"))}">${langOptions()}</select>`)}
+              ${row("language",null,`<select class="select select-lang" id="suLang" aria-label="${escAttr(t("language"))}" data-t-aria="language">${langOptions()}</select>`)}
               <div class="su-row su-dir">
                 <div class="su-lbl"><b data-t="games_dir">${t("games_dir")}</b><span class="su-path" id="suDir">${escHtml(cfg.paths.gamesDir||"")}</span></div>
                 <div class="su-ctl">
@@ -2787,7 +2787,7 @@ function makeBridge(){
             <section class="card">
               <div class="card-head"><h2 class="card-title" data-t="sec_update">${t("sec_update")}</h2>
                 <span class="spacer"></span><span class="chip" id="suUpdVer">${t("upd_current")}: v—</span></div>
-              ${row("upd_auto",null,`<input type="checkbox" class="sw" id="suUpdAuto" ${(cfg.update&&cfg.update.auto)?"checked":""} aria-label="${escAttr(t("upd_auto"))}">`)}
+              ${row("upd_auto",null,`<input type="checkbox" class="sw" id="suUpdAuto" ${(cfg.update&&cfg.update.auto)?"checked":""} aria-label="${escAttr(t("upd_auto"))}" data-t-aria="upd_auto">`)}
               <div class="su-upd-acts">
                 <button type="button" class="btn" id="suUpdCheck"><span class="btn-spinner"></span><span class="btn-txt" data-t="upd_check">${t("upd_check")}</span></button>
                 <button type="button" class="btn btn-ghost btn-sm" id="suUpdZip" data-t="upd_zip_btn">${t("upd_zip_btn")}</button>
@@ -2801,7 +2801,7 @@ function makeBridge(){
             <section class="card">
               <div class="card-head"><h2 class="card-title" data-t="su_sec_color">${t("su_sec_color")}</h2>
                 <span class="spacer"></span>
-                <div class="seg seg-sm" role="group" aria-label="${escAttr(t("su_mode"))}" id="suMode">
+                <div class="seg seg-sm" role="group" aria-label="${escAttr(t("su_mode"))}" data-t-aria="su_mode" id="suMode">
                   <button type="button" data-su-mode="light" aria-pressed="${mode==="light"}" data-t="su_mode_light">${t("su_mode_light")}</button><button type="button" data-su-mode="dark" aria-pressed="${mode==="dark"}" data-t="su_mode_dark">${t("su_mode_dark")}</button>
                 </div></div>
               <div class="su-lbl su-intro"><b data-t="su_presets">${t("su_presets")}</b><span data-t="su_presets_sub">${t("su_presets_sub")}</span></div>
@@ -2816,7 +2816,7 @@ function makeBridge(){
             <section class="card">
               <div class="card-head"><h2 class="card-title" data-t="su_sec_fx">${t("su_sec_fx")}</h2>
                 <span class="spacer"></span>
-                <input type="checkbox" class="sw" id="suFxOn" ${cfg.effect.enabled?"checked":""} aria-label="${escAttr(t("effect_enabled"))}" data-tooltip="${escAttr(t("effect_enabled"))}"></div>
+                <input type="checkbox" class="sw" id="suFxOn" ${cfg.effect.enabled?"checked":""} aria-label="${escAttr(t("effect_enabled"))}" data-t-aria="effect_enabled" data-tooltip="${escAttr(t("effect_enabled"))}" data-t-tip="effect_enabled"></div>
               <p class="su-note" data-t="su_fx_sub">${t("su_fx_sub")}</p>
               <div class="fx-grid" id="fxGrid">${EFFECT_KEYS.map(fxCard).join("")}</div>
               <label class="su-range"><span data-t="effect_intensity">${t("effect_intensity")}</span>
@@ -2825,7 +2825,7 @@ function makeBridge(){
           </div>
         </div>
 
-        <aside class="su-side" aria-label="${escAttr(t("su_preview"))}">
+        <aside class="su-side" aria-label="${escAttr(t("su_preview"))}" data-t-aria="su_preview">
           <section class="card">
             <div class="card-head"><h2 class="card-title" data-t="su_preview">${t("su_preview")}</h2><span class="spacer"></span><span class="su-note" data-t="su_preview_sub">${t("su_preview_sub")}</span></div>
             <div id="suPreview">${previewHTML()}</div>
@@ -2975,7 +2975,7 @@ function makeBridge(){
     $("#suTimer",root).onchange=e=>CONFIG.launcher.timerOverlay=e.target.checked;
 
     // yollar
-    $("#suChangeDir",root).onclick=()=>Bridge.selectGamesFolder().then(r=>{ if(r&&r.path){ CONFIG.paths.gamesDir=r.path; const d=$("#suDir"); d.textContent=r.path; d.title=r.path; Bridge.saveConfig(CONFIG); } });
+    $("#suChangeDir",root).onclick=()=>Bridge.selectGamesFolder().then(r=>{ if(r&&r.path){ CONFIG.paths.gamesDir=r.path; const d=$("#suDir"); d.textContent=r.path; d.title=r.path; Bridge.saveConfig(CONFIG); onGamesDirChanged(); } });
     $("#suDir",root).title=CONFIG.paths.gamesDir||"";
     $("#suOpenDir",root).onclick=()=>Bridge.openGamesFolder();
 
@@ -2993,7 +2993,7 @@ function makeBridge(){
       toast(t("exported_ok"),"info");
     });
     $("#suImport",root).onclick=()=>Bridge.importConfig().then(c=>{
-      if(!c || !c.jam){ if(c && c.error) toast(c.error,"error"); return; }
+      if(!c || !c.jam){ if(c && c.error) toast(escHtml(c.error),"error"); return; }
       CONFIG=c; LANG=c.jam.language||LANG; applyConfig(CONFIG);
       rebuildSetup(); toast(t("saved_ok"),"success");
     });
@@ -3079,7 +3079,7 @@ function makeBridge(){
     // açılış denetimi bir sonuç bulduysa kartı önceden doldur
     if(window.__updFound) showUpdFound(window.__updFound);
   }
-  window.refreshUpdateCard=function(){ if(window.__updFound&&$("#suUpdRepo")) showUpdFound(window.__updFound); };
+  window.refreshUpdateCard=function(){ if(window.__updFound&&$("#suUpdAction")) showUpdFound(window.__updFound); };
 
   function rebuildSetup(){
     thumbCtls.forEach(c=>c.destroy&&c.destroy()); thumbCtls=[];
@@ -3088,6 +3088,7 @@ function makeBridge(){
     main.insertAdjacentHTML("beforeend", window.renderSetup());
     window.wireSetup(); window.__rerenderText();
     if(window.__refreshBrand) window.__refreshBrand();
+    onGamesDirChanged();   // içe aktarma / sıfırlama oyun klasörünü değiştirmiş olabilir
     navigate("setup");
   }
 
@@ -3284,7 +3285,7 @@ function screenQr(){
   </section>`;
 }
 function qrExitBtn(){
-  return `<button class="iconbtn" id="qrExit" type="button" aria-label="${escAttr(t("exit_full"))}" data-tooltip="${escAttr(t("exit_full"))}">${icon("exit")}</button>`;
+  return `<button class="iconbtn" id="qrExit" type="button" aria-label="${escAttr(t("exit_full"))}" data-t-aria="exit_full" data-tooltip="${escAttr(t("exit_full"))}" data-t-tip="exit_full">${icon("exit")}</button>`;
 }
 function renderQrStage(){
   const host=$("#qrStage"); if(!host) return;
@@ -3363,9 +3364,9 @@ function wireQrStage(){
 function showQrModal(label, url){
   const back=document.activeElement;
   const bd=el(`<div class="modal-backdrop"><div class="modal qr-modal" role="dialog" aria-modal="true" aria-labelledby="qrMdlT">
-    <h3 id="qrMdlT">${label} · ${t("vote_qr")}</h3>
+    <h3 id="qrMdlT">${escHtml(label)} · ${t("vote_qr")}</h3>
     <div class="qr-box"><canvas id="qrCanvas"></canvas></div>
-    <div class="qr-url mono">${url}</div>
+    <div class="qr-url mono">${escHtml(url)}</div>
     <p class="qr-hint">${t("vote_qr_hint")}</p>
     <div class="modal-actions"><button type="button" class="btn btn-primary" data-cancel>${t("close")}</button></div>
   </div></div>`);
@@ -3444,7 +3445,7 @@ function screenCountdown(){
 }
 function screenCountdownStage(){
   return `<section class="screen" id="screen-countdownstage" data-screen-label="Countdown Stage">
-    <button class="kiosk-exit" id="cdExit" title="${escAttr(t("exit_full"))}" aria-label="${escAttr(t("exit_full"))}"></button>
+    <button class="kiosk-exit" id="cdExit" title="${escAttr(t("exit_full"))}" data-t-title="exit_full" aria-label="${escAttr(t("exit_full"))}" data-t-aria="exit_full"></button>
     <div id="cdStageHost"></div>
   </section>`;
 }
@@ -3730,9 +3731,9 @@ function renderCountdownSetup(){
     <input class="input" readonly value="${escAttr(url)}" aria-label="${escAttr(t(labelKey))}">
     <button type="button" class="btn btn-sm" data-cdcopy="${escAttr(url)}">${CD_PICT.copy}${t("cd_copy")}</button></div>`;
   host.innerHTML=`<div class="cd-work">
-    <aside class="cd-pv-col" aria-label="${escAttr(t("cd_preview"))}">
+    <aside class="cd-pv-col" aria-label="${escAttr(t("cd_preview"))}" data-t-aria="cd_preview">
       <div class="cd-pv-head"><h2 data-t="cd_preview">${t("cd_preview")}</h2>
-        <div class="seg seg-sm" role="group" aria-label="${escAttr(t("cd_preview"))}">
+        <div class="seg seg-sm" role="group" aria-label="${escAttr(t("cd_preview"))}" data-t-aria="cd_preview">
           <button type="button" data-cdpv="stage" aria-pressed="${cdPvMode!=="obs"}">${t("cd_pv_stage")}</button>
           <button type="button" data-cdpv="obs" aria-pressed="${cdPvMode==="obs"}">${t("cd_pv_obs")}</button>
         </div></div>
@@ -3771,7 +3772,7 @@ function renderCountdownSetup(){
 
       <section class="card">
         <div class="card-head"><span class="card-title" data-t="cd_style">${t("cd_style")}</span></div>
-        <div class="cd-style-grid" role="group" aria-label="${escAttr(t("cd_style"))}" style="--accent-text:${cdAccentText()}">
+        <div class="cd-style-grid" role="group" aria-label="${escAttr(t("cd_style"))}" data-t-aria="cd_style" style="--accent-text:${cdAccentText()}">
           ${CD_STYLE_IDS.map(k=>`<button type="button" class="cd-style-card cd-style-${k}" data-cdstyle="${k}" aria-pressed="${style===k}">
             <span class="cd-sw cd-dk" aria-hidden="true">${cdMiniHTML(k)}</span><span class="cd-sn">${t("cd_sn_"+k)}</span></button>`).join("")}
         </div>
@@ -4171,9 +4172,9 @@ function renderSidebar(){
       ${NAV.map(n=>`<button class="nav-item" data-nav="${n.id}">${icon(n.icon)}<span data-t="${n.key}">${t(n.key)}</span></button>`).join("")}
     </nav>
     <div class="tb-right">
-      <span class="tb-live" id="tbVote" hidden title="${t("tb_vote_open")}"><i></i><span data-t="tb_vote_open">${t("tb_vote_open")}</span>
+      <span class="tb-live" id="tbVote" hidden title="${t("tb_vote_open")}" data-t-title="tb_vote_open"><i></i><span data-t="tb_vote_open">${t("tb_vote_open")}</span>
         <span class="tb-count"><b id="tbVoteCount">0</b> <span data-t="vote_total_votes">${t("vote_total_votes")}</span></span></span>
-      <select class="select tb-lang" id="sideLang" aria-label="${t("language")}">${langOptions()}</select>
+      <select class="select tb-lang" id="sideLang" aria-label="${t("language")}" data-t-aria="language">${langOptions()}</select>
       <button class="iconbtn" type="button" id="tbMode" aria-label="${mb.label}" data-tooltip="${mb.label}">${mb.svg}</button>
       <span class="tb-mark"><img src="${JAMDECK_MASCOT}" alt="JamDeck"><span class="version" id="sideVersion">JAMDECK</span></span>
     </div>
@@ -4240,7 +4241,7 @@ function screenDownload(){
           <div class="field">
             <label for="dlKey" data-t="api_key">${t("api_key")}</label>
             <span class="dl-ic input-wrap">${icon("lock")}<input class="input" id="dlKey" type="password" spellcheck="false" autocomplete="off" aria-describedby="dlKeyHint" value="${escAttr(itch.apiKey)}">
-              <button class="input-eye" id="dlKeyEye" type="button" aria-pressed="false" aria-label="${escAttr(t("dl_key_show"))}" data-tooltip="${escAttr(t("dl_key_show"))}">${icon("eye")}</button></span>
+              <button class="input-eye" id="dlKeyEye" type="button" aria-pressed="false" aria-label="${escAttr(t("dl_key_show"))}" data-t-aria="dl_key_show" data-tooltip="${escAttr(t("dl_key_show"))}" data-t-tip="dl_key_show">${icon("eye")}</button></span>
             <span class="dl-hint" id="dlKeyHint" data-t="dl_key_hint">${t("dl_key_hint")}</span>
           </div>
           <div class="field">
@@ -4261,7 +4262,7 @@ function screenDownload(){
     </div>
 
     <div class="dl-main">
-      <div class="dl-stages" id="dlStages" role="list" aria-label="${escAttr(t("status_title"))}">
+      <div class="dl-stages" id="dlStages" role="list" aria-label="${escAttr(t("status_title"))}" data-t-aria="status_title">
         ${stage("download",1)}${stage("extract",2)}${stage("organize",3)}${stage("ready",4)}
       </div>
 
@@ -4352,7 +4353,7 @@ function renderDlList(){
       const cls=g.is_broken?"err":web?"web":"ok";
       const state=g.is_broken?st(icon("alert"),"dl_row_noexe"):web?st(icon("globe"),"dl_row_web"):st(icon("check"),"stage_ready");
       const sub=[g.team, llEngine(g)].filter(Boolean).map(escHtml).join(" · ");
-      return `<div class="dl-row ${cls}"><span class="no num">${pad2(i+1)}</span>
+      return `<div class="dl-row ${cls}" data-game="${escAttr(g.id)}"><span class="no num">${pad2(i+1)}</span>
         <span class="kp">${g.cover?`<img src="${escAttr(g.cover)}" alt="" loading="lazy">`:""}</span>
         <span class="ad"><b>${escHtml(g.game)}</b><small lang="${nameLang(g.team)}">${sub}</small></span>${state}</div>`;
     }).join("")}</div>`;
@@ -4376,7 +4377,7 @@ function wireDownload(){
   $("#dlUrl").addEventListener("input",saveItch);
   key.addEventListener("input",saveItch);
   eye.onclick=()=>{ const show=key.type==="password"; key.type=show?"text":"password"; eye.innerHTML=icon(show?"eyeoff":"eye");
-    const lab=t(show?"dl_key_hide":"dl_key_show"); eye.setAttribute("aria-label",lab); eye.dataset.tooltip=lab; eye.setAttribute("aria-pressed",String(show)); };
+    const k=show?"dl_key_hide":"dl_key_show", lab=t(k); eye.setAttribute("aria-label",lab); eye.dataset.tooltip=lab; eye.dataset.tAria=k; eye.dataset.tTip=k; eye.setAttribute("aria-pressed",String(show)); };
   $("#dlOpenDir").onclick=()=>Bridge.openGamesFolder();
 
   const start=$("#dlStart"), verify=$("#dlVerify");
@@ -4484,10 +4485,10 @@ function screenLauncher(){
       </div>
       <div class="ll-tools">
         <div class="ll-search">
-          <span class="dl-ic">${icon("search")}<input class="input" id="llSearch" type="search" placeholder="${escAttr(t("search_games"))}" aria-label="${escAttr(t("search_games"))}"></span>
-          <button class="iconbtn" id="llRefresh" type="button" aria-label="${escAttr(t("refresh"))}" data-tooltip="${escAttr(t("refresh"))}">${icon("refresh")}</button>
+          <span class="dl-ic">${icon("search")}<input class="input" id="llSearch" type="search" placeholder="${escAttr(t("search_games"))}" data-t-ph="search_games" aria-label="${escAttr(t("search_games"))}" data-t-aria="search_games"></span>
+          <button class="iconbtn" id="llRefresh" type="button" aria-label="${escAttr(t("refresh"))}" data-t-aria="refresh" data-tooltip="${escAttr(t("refresh"))}" data-t-tip="refresh">${icon("refresh")}</button>
         </div>
-        <div class="seg seg-sm ll-filter" id="llFilter" role="group" aria-label="${escAttr(t("ll_program"))}">
+        <div class="seg seg-sm ll-filter" id="llFilter" role="group" aria-label="${escAttr(t("ll_program"))}" data-t-aria="ll_program">
           ${f("all","ll_f_all")}${f("queue","ll_f_queue")}${f("problem","ll_problem")}
         </div>
       </div>
@@ -4561,10 +4562,10 @@ function renderHero(){
       ${g.is_broken ?
         `<button class="btn btn-lg" type="button" disabled>${icon("alert")}<span data-t="unplayable_label">${t("unplayable_label")}</span></button>` :
         `<button class="btn btn-primary btn-lg" id="heroPlay" type="button">${icon("play")}<span data-t="play">${t("play")}</span></button>`}
-      <div class="ll-stepper" role="group" aria-label="${escAttr(t("time_limit"))}">
-        <button type="button" id="llMinus" aria-label="${escAttr(t("ll_dur_less"))}">${icon("minus")}</button>
+      <div class="ll-stepper" role="group" aria-label="${escAttr(t("time_limit"))}" data-t-aria="time_limit">
+        <button type="button" id="llMinus" aria-label="${escAttr(t("ll_dur_less"))}" data-t-aria="ll_dur_less">${icon("minus")}</button>
         <label for="llMinutes"><input id="llMinutes" type="number" min="0.5" max="60" step="0.5" value="${mins}" inputmode="decimal"><small data-t="min_unit">${t("min_unit")}</small></label>
-        <button type="button" id="llPlus" aria-label="${escAttr(t("ll_dur_more"))}">${icon("plus")}</button>
+        <button type="button" id="llPlus" aria-label="${escAttr(t("ll_dur_more"))}" data-t-aria="ll_dur_more">${icon("plus")}</button>
       </div>
       ${multi?`<button class="btn" id="heroSwitch" type="button">${icon("swap")}<span data-t="switch_exe">${t("switch_exe")}</span><span class="tab-num">(${g.currentExe+1}/${g.exes.length})</span></button>`:""}
       <button class="btn" id="heroEdit" type="button">${icon("edit")}<span data-t="edit_name">${t("edit_name")}</span></button>
@@ -4601,7 +4602,7 @@ function renderHero(){
 }
 function llExitBtns(){
   return `<button class="btn btn-ghost" id="llFull" type="button">${icon("expand")}<span data-t="ll_fullscreen">${t("ll_fullscreen")}</span></button>
-    <button class="iconbtn" id="kioskExit" type="button" aria-label="${escAttr(t("ll_exit"))}" data-tooltip="${escAttr(t("ll_exit"))}">${icon("exit")}</button>`;
+    <button class="iconbtn" id="kioskExit" type="button" aria-label="${escAttr(t("ll_exit"))}" data-t-aria="ll_exit" data-tooltip="${escAttr(t("ll_exit"))}" data-t-tip="ll_exit">${icon("exit")}</button>`;
 }
 function llWireExit(){
   const x=$("#kioskExit"); if(x) x.onclick=()=>navigate("download");
@@ -4659,13 +4660,13 @@ function startGame(g){
   renderGameRows($("#llSearch")?.value||""); renderHero();
   Promise.resolve(Bridge.launchGame(g.id,g.currentExe,mins)).then(r=>{
     if(r&&r.ok===false){ LL.liveId=null; LL.presented.delete(g.id);
-      renderGameRows($("#llSearch")?.value||""); renderHero(); if(r.error) toast(r.error,"error"); }
+      renderGameRows($("#llSearch")?.value||""); renderHero(); if(r.error) toast(escHtml(r.error),"error"); }
   }).catch(()=>{});
 }
 
 function wireLauncher(){
   $("#llRefresh").onclick=()=>{
-    Bridge.scanGames().then(g=>{ GAMES=g; if(!GAMES.find(x=>x.id===selectedGameId))selectedGameId=GAMES[0]?.id; renderGameRows($("#llSearch").value); renderHero(); loadCovers(); }); };
+    Bridge.scanGames().then(g=>{ GAMES=g; _scannedDir=curGamesDir(); gamesLoaded=true; if(!GAMES.find(x=>x.id===selectedGameId))selectedGameId=GAMES[0]?.id; renderGameRows($("#llSearch").value); renderHero(); loadCovers(); }); };
   $("#llSearch").oninput=e=>renderGameRows(e.target.value);
   $("#llFilter").onclick=e=>{ const b=e.target.closest("button[data-f]"); if(!b) return;
     LL.filter=b.dataset.f; $$("#llFilter button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
@@ -4785,7 +4786,7 @@ function renderGuide(){
         ${GD_TIPS.map(([k,ic])=>`<li class="tip"><span class="pict lg">${icon(ic)}</span><div><b>${gh(k+"_t")}</b><span class="s">${gh(k+"_s")}</span></div></li>`).join("")}
       </ul>
     </div>
-    <aside class="gd-side poster-col" aria-label="${escAttr(t("gd_poster"))}">
+    <aside class="gd-side poster-col" aria-label="${escAttr(t("gd_poster"))}" data-t-aria="gd_poster">
       <div class="card-head"><h2 class="card-title" data-t="gd_poster">${t("gd_poster")}</h2><span class="spacer"></span><span class="gd-note">${t("poster_note")}</span></div>
       <div class="gd-frame" id="gdFrame">${guidePosterHTML()}</div>
       <button type="button" class="btn btn-primary btn-lg" id="guideExport">${icon("download")}<span class="btn-spinner"></span><span class="btn-txt">${t("guide_export")}</span></button>
@@ -4812,7 +4813,7 @@ function renderGuideEdit(host){
       </ul>
       <p class="gd-hint" data-t="guide_edit_hint">${t("guide_edit_hint")}</p>
     </div>
-    <aside class="gd-side poster-col" aria-label="${escAttr(t("gd_poster"))}">
+    <aside class="gd-side poster-col" aria-label="${escAttr(t("gd_poster"))}" data-t-aria="gd_poster">
       <div class="card-head"><h2 class="card-title" data-t="gd_poster">${t("gd_poster")}</h2></div>
       <div class="gd-pfields">
         ${inp("poster_h_a")}
@@ -5116,7 +5117,7 @@ function screenVoting(){
           <div id="bonusList"></div>
         </section>
 
-        <section class="vt-final" aria-label="${escAttr(t("vote_finalize"))}">
+        <section class="vt-final" aria-label="${escAttr(t("vote_finalize"))}" data-t-aria="vote_finalize">
           <div class="vt-final-main">
             <p class="vt-note" data-t="vote_finalize_hint">${t("vote_finalize_hint")}</p>
             <button class="btn btn-primary btn-lg" id="voteFinalize"><span class="btn-spinner"></span><span class="vt-ic">${icon("flag")}</span><span class="btn-txt" data-t="vote_finalize">${t("vote_finalize")}</span></button>
@@ -5157,7 +5158,7 @@ function updateVoteShares(){
 function vtWeightCell(kind,id,w,max,dis,name){
   const win=kind==="cat"?"data-cat-win":"data-grp-win", wr=kind==="cat"?"data-cat-w":"data-grp-w";
   return `<span class="vt-w">
-      <input class="input vt-num coef-in" type="text" inputmode="decimal" ${win}="${id}" value="${w}"${dis} title="${escAttr(t("vote_weight_edit_hint"))}" aria-label="${escAttr(name+" · "+t("vote_col_weight"))}">
+      <input class="input vt-num coef-in" type="text" inputmode="decimal" ${win}="${id}" value="${w}"${dis} title="${escAttr(t("vote_weight_edit_hint"))}" data-t-title="vote_weight_edit_hint" aria-label="${escAttr(name+" · "+t("vote_col_weight"))}">
       <input type="range" min="0" max="${max}" value="${w}" ${wr}="${id}"${dis} aria-label="${escAttr(name+" · "+t("vote_col_weight"))}">
     </span>`;
 }
@@ -5165,11 +5166,11 @@ function vtWeightCell(kind,id,w,max,dis,name){
 function accessExtra(k,g,access){
   // kapasite/erişim alanları sunucu açıkken kilitli (set-before-start): çalışırken
   // limit/PIN/kod değişimi koltukları/kodları sahipsiz bırakırdı → kafa karışıklığı
-  const lk=_votingRunning?` disabled title="${escAttr(t("vote_lock_hint"))}"`:` title="${escAttr(t("vote_limit_hint"))}"`;
-  const lkPin=_votingRunning?` disabled title="${escAttr(t("vote_lock_hint"))}"`:"";
+  const lk=_votingRunning?` disabled title="${escAttr(t("vote_lock_hint"))}" data-t-title="vote_lock_hint"`:` title="${escAttr(t("vote_limit_hint"))}" data-t-title="vote_limit_hint"`;
+  const lkPin=_votingRunning?` disabled title="${escAttr(t("vote_lock_hint"))}" data-t-title="vote_lock_hint"`:"";
   const limit=`<label class="vt-inl"><input type="number" min="0" max="9999" class="input vt-num" data-grp-limit="${k}" value="${g.limit||0}"${lk}><span>${t("vote_limit")}</span></label>`;
   if(access==="pin"){
-    return `<label class="vt-inl"><input class="input vg-pin" data-grp-pin="${k}" placeholder="${escAttr(t("vote_pin_ph"))}" value="${escAttr(g.pin)}" aria-label="PIN"${lkPin}></label>${limit}`;
+    return `<label class="vt-inl"><input class="input vg-pin" data-grp-pin="${k}" placeholder="${escAttr(t("vote_pin_ph"))}" data-t-ph="vote_pin_ph" value="${escAttr(g.pin)}" aria-label="PIN"${lkPin}></label>${limit}`;
   }
   if(access==="names"){
     // isim listesi oylama sırasında da düzenlenebilir (geç gelen eklenir) → kilitli değil
@@ -5178,7 +5179,7 @@ function accessExtra(k,g,access){
       <button class="btn btn-sm vt-g-btn" data-grp-codesbtn="${k}">${icon("list")}<span>${t("vote_edit_names")}</span></button>`;
   }
   if(access==="codes"){
-    return `<label class="vt-inl"><input type="number" min="0" max="500" class="input vt-num" data-grp-count="${k}" value="${g.codeCount||0}"${_votingRunning?` disabled title="${escAttr(t("vote_lock_hint"))}"`:""}><span>${t("vote_code_count")}</span></label>
+    return `<label class="vt-inl"><input type="number" min="0" max="500" class="input vt-num" data-grp-count="${k}" value="${g.codeCount||0}"${_votingRunning?` disabled title="${escAttr(t("vote_lock_hint"))}" data-t-title="vote_lock_hint"`:""}><span>${t("vote_code_count")}</span></label>
       <button class="btn btn-sm vt-g-btn" data-grp-codesbtn="${k}">${icon("key")}<span>${t("vote_show_codes")}</span></button>`;
   }
   return limit;
@@ -5186,7 +5187,7 @@ function accessExtra(k,g,access){
 function renderVoteGroups(){
   const host=$("#voteGroups"); if(!host) return;
   const groups=CONFIG.voting.groups;
-  const seglk=_votingRunning?` disabled title="${escAttr(t("vote_lock_hint"))}"`:"";
+  const seglk=_votingRunning?` disabled title="${escAttr(t("vote_lock_hint"))}" data-t-title="vote_lock_hint"`:"";
   const gs=vtGrpShares();
   const ACC=[["open","vote_access_open"],["pin","vote_access_pin"],["codes","vote_access_codes"],["names","vote_access_names"]];
   host.innerHTML=Object.keys(groups).map(k=>{
@@ -5225,7 +5226,7 @@ function namesDrawerSkeleton(k){
   return `<div class="vt-drawer vt-names">
       <div class="vt-names-edit">
         <label class="vt-drawer-l" for="vtNames_${k}">${t("vote_names_list")}</label>
-        <textarea class="input vg-names" id="vtNames_${k}" data-grp-names="${k}" rows="9" placeholder="${escAttr(t("vote_names_ph"))}">${escHtml((g.names||[]).join("\n"))}</textarea>
+        <textarea class="input vg-names" id="vtNames_${k}" data-grp-names="${k}" rows="9" placeholder="${escAttr(t("vote_names_ph"))}" data-t-ph="vote_names_ph">${escHtml((g.names||[]).join("\n"))}</textarea>
         <span class="vt-drawer-n tab-num" data-grp-names-n="${k}">${n} ${t("vote_names_count")}</span>
       </div>
       <div class="vt-names-status"></div>
@@ -5259,7 +5260,7 @@ async function renderCodesPanel(k){
   }
   const codes=info.codes||[];
   if(!codes.length){ host.innerHTML=needServer; return; }
-  const chips=codes.map(c=>`<button type="button" class="code-chip ${c.claimed?"used":""}" data-code="${c.code}" title="${escAttr(t("vote_code_copy_hint"))}">${c.code}</button>`).join("");
+  const chips=codes.map(c=>`<button type="button" class="code-chip ${c.claimed?"used":""}" data-code="${c.code}" title="${escAttr(t("vote_code_copy_hint"))}" data-t-title="vote_code_copy_hint">${c.code}</button>`).join("");
   // canlı KOD PANOSU linki (sunucu açıkken): gruba bu atılır, kullanılan kod herkeste
   // anında düşer. Kopyala yeterli — QR bilinçli olarak YOK (kullanıcı kararı).
   const burl=boardLinkFor(k);
@@ -5301,15 +5302,16 @@ let _votePersistT=null;
 function persistVoting(){ if(_votePersistT)clearTimeout(_votePersistT);
   _votePersistT=setTimeout(()=>{ if(Bridge.setVotingConfig) Bridge.setVotingConfig(CONFIG.voting); },350); }
 
-/* Ağırlık alanına klavye girişi: tam sayı = doğrudan ağırlık (30 → 30),
-   ondalıklı (0.8 / 0,8) = eski katsayı yazımı (→ ağırlık 80).
+/* Ağırlık alanına klavye girişi (alan tam sayı gösterir):
+   ≥ 1 → ağırlığın kendisi, en yakın tam sayıya yuvarlanır (30 → 30, 12.5 → 13, 1.5 → 2);
+   < 1 → katsayı yazımı (0.3 / 0,3 → 30; 0.8 → 80). Backend'e giden biçim tam sayı ağırlıktır.
    Geçersiz girişte null döner (eski değer korunur). */
 function parseCoefInput(raw,max){
   const s=String(raw).trim().replace(",",".");
   if(!s) return null;
-  const f=parseFloat(s);
-  if(isNaN(f)||f<0) return null;
-  const w=s.includes(".")?Math.round(f*100):Math.round(f);
+  const f=Number(s);
+  if(!isFinite(f)||f<0) return null;
+  const w=f<1?Math.round(f*100):Math.round(f);
   return Math.max(0,Math.min(max,w));
 }
 
@@ -5321,13 +5323,13 @@ function renderVoteCategories(){
     const dis=c.enabled?"":" disabled", s=cs.share(c);
     return `<div class="cat-row vt-cat-grid ${c.enabled?'':'off'}${c.multiplier?' mult':''}" data-ci="${i}">
       <span><input type="checkbox" class="cb" ${c.enabled?'checked':''} data-cat-en="${i}" aria-label="${escAttr(c.label+" · "+t("vote_col_on"))}"></span>
-      <input class="input" data-cat-label="${i}" value="${escAttr(c.label)}" aria-label="${escAttr(t("vote_col_cat"))}">
+      <input class="input" data-cat-label="${i}" value="${escAttr(c.label)}" aria-label="${escAttr(t("vote_col_cat"))}" data-t-aria="vote_col_cat">
       ${c.multiplier
         ? `<span class="vt-mult-note">${t("vote_cat_mult_row")}</span>`
         : `${vtWeightCell("cat",i,c.weight,100,dis,c.label)}
       <span class="vt-share tab-num" data-cat-share="${i}">${s==null?"–":vtPct(s)}</span>`}
-      <label class="vt-mult" title="${escAttr(t("vote_cat_mult_hint"))}"><input type="checkbox" class="cb" data-cat-mult="${i}" ${c.multiplier?'checked':''}><span>${t("vote_cat_mult_apply")}</span></label>
-      <button class="iconbtn vt-del" data-cat-del="${i}" aria-label="${escAttr(t("vote_cat_del")+": "+c.label)}" title="${escAttr(t("vote_cat_del"))}">${icon("trash")}</button>
+      <label class="vt-mult" title="${escAttr(t("vote_cat_mult_hint"))}" data-t-title="vote_cat_mult_hint"><input type="checkbox" class="cb" data-cat-mult="${i}" ${c.multiplier?'checked':''}><span>${t("vote_cat_mult_apply")}</span></label>
+      <button class="iconbtn vt-del" data-cat-del="${i}" aria-label="${escAttr(t("vote_cat_del")+": "+c.label)}" title="${escAttr(t("vote_cat_del"))}" data-t-title="vote_cat_del">${icon("trash")}</button>
     </div>`;
   }).join("");
   updateVoteShares();
@@ -5412,13 +5414,13 @@ function renderVoteLinks(st){
     return `<div class="link-row">
       <span class="who"><i class="vt-swatch" style="background:${groupDot(k)}"></i><span>${escHtml(lab)}</span></span>
       <span class="url" data-copy="${escAttr(url)}" title="${escAttr(url)}">${vtUrlHtml(url)}</span>
-      <button class="iconbtn copy-btn" data-copy="${escAttr(url)}" aria-label="${escAttr(lab+" · "+t("vote_copy_link"))}" data-tooltip="${escAttr(t("vote_copy_link"))}">${icon("copy")}</button>
-      <button class="iconbtn" data-qr="${escAttr(url)}" data-lab="${escAttr(lab)}" aria-label="${escAttr(lab+" · "+t("vote_qr"))}" data-tooltip="${escAttr(t("vote_qr"))}">${icon("qr")}</button>
-      ${board?`<button class="iconbtn" data-board-copy="${escAttr(board)}" aria-label="${escAttr(lab+" · "+t("vote_board_copy"))}" data-tooltip="${escAttr(t("vote_board_copy"))}">${icon("board")}</button>`:""}
+      <button class="iconbtn copy-btn" data-copy="${escAttr(url)}" aria-label="${escAttr(lab+" · "+t("vote_copy_link"))}" data-tooltip="${escAttr(t("vote_copy_link"))}" data-t-tip="vote_copy_link">${icon("copy")}</button>
+      <button class="iconbtn" data-qr="${escAttr(url)}" data-lab="${escAttr(lab)}" aria-label="${escAttr(lab+" · "+t("vote_qr"))}" data-tooltip="${escAttr(t("vote_qr"))}" data-t-tip="vote_qr">${icon("qr")}</button>
+      ${board?`<button class="iconbtn" data-board-copy="${escAttr(board)}" aria-label="${escAttr(lab+" · "+t("vote_board_copy"))}" data-tooltip="${escAttr(t("vote_board_copy"))}" data-t-tip="vote_board_copy">${icon("board")}</button>`:""}
     </div>`;
   }).join("");
   host.innerHTML=`<div class="vt-link-grid">${rows}</div>`;
-  if(qslot) qslot.innerHTML=`<button class="btn" id="qrStageBtn" title="${escAttr(t("vote_qr_screen"))}">${icon("qr")}<span>${t("vote_qr_screen_short")}</span></button>`;
+  if(qslot) qslot.innerHTML=`<button class="btn" id="qrStageBtn" title="${escAttr(t("vote_qr_screen"))}" data-t-title="vote_qr_screen">${icon("qr")}<span>${t("vote_qr_screen_short")}</span></button>`;
   const qsb=$("#qrStageBtn"); if(qsb) qsb.onclick=()=>navigate("qr");
   $$("#voteLinks [data-copy]").forEach(n=>n.onclick=()=>{
     const u=n.dataset.copy; if(!u) return;
@@ -5506,7 +5508,7 @@ function renderVoteLoad(st){
   host.style.display="";
   host.className=`vt-load lvl-${lvl}`;
   host.innerHTML=`<span class="vt-load-l">${lvl==="ok"?"":icon("alert")}<span>${t(lvlKey)}</span></span>
-    <span class="vt-load-bar" role="img" aria-label="${escAttr(t("vote_load_title"))}"><i style="width:${w}%"></i><em style="left:${Math.round(100/1.55)}%"></em></span>
+    <span class="vt-load-bar" role="img" aria-label="${escAttr(t("vote_load_title"))}" data-t-aria="vote_load_title"><i style="width:${w}%"></i><em style="left:${Math.round(100/1.55)}%"></em></span>
     <span class="vt-load-n tab-num">${t("vote_load_active")} <b>${st.active}</b> · ${t("vote_load_rps")} <b>${st.rps}</b> · <span class="${st.errors60?"vt-err-n":""}">${t("vote_load_errors")} <b>${st.errors60}</b></span></span>`;
 }
 function stopVotePolling(){ if(votePollTimer){ clearInterval(votePollTimer); votePollTimer=null; } }
@@ -5589,7 +5591,7 @@ async function resetVotes(){
         toast(t("vote_reset_done"),"success");
         LAST_RESULTS=null;
         fetchVoteResults();
-      } else toast((res&&res.error)||t("vote_reset_fail"),"error");
+      } else toast(res&&res.error?escHtml(res.error):t("vote_reset_fail"),"error");
     }catch(e){ console.error(e); toast(t("vote_reset_fail"),"error"); }
     finally{ setBtnLoading(btn,false); }
   }});
@@ -5605,7 +5607,7 @@ function resetInternet(){
 async function startInternetTunnel(){
   setInetStatus(t("vote_internet_starting"));
   let res; try{ res=await Bridge.startInternetVoting(); }catch(e){ res=null; }
-  if(!res||!res.ok){ resetInternet(); renderVoteLinks(_voteState); toast((res&&res.error)||t("vote_internet_fail"),"error"); return; }
+  if(!res||!res.ok){ resetInternet(); renderVoteLinks(_voteState); toast(res&&res.error?escHtml(res.error):t("vote_internet_fail"),"error"); return; }
   if(res.already&&res.url){ _publicUrl=res.url; _inetPending=false; setInetStatus(t("vote_internet_on")); renderVoteLinks(_voteState); }
   else if(res.downloading) setInetStatus(t("vote_internet_dl"));
   // gerisini tunnel:ready / tunnel:error olayları halleder
@@ -5710,7 +5712,7 @@ function wireVoting(){
           await Bridge.regenerateCodes(k); await renderCodesPanel(k);
         }}); return; }
     };
-    // katsayı elle yazma (Enter/odak kaybında onaylanır): tam sayı=ağırlık, ondalık=katsayı
+    // ağırlığı elle yazma (Enter/odak kaybında onaylanır): ≥1 ağırlık, <1 katsayı (parseCoefInput)
     groupsHost.onchange=e=>{
       const k=e.target.dataset.grpWin; if(k===undefined) return;
       const g=CONFIG.voting.groups[k];
@@ -5811,7 +5813,7 @@ async function renderBonus(){
         <td class="vt-no tab-num">${String(i+1).padStart(2,"0")}</td>
         <td class="bn" title="${escAttr(g.name)}">${escHtml(g.name)}</td>
         <td><input class="input vt-num" type="number" min="0" step="0.5" value="${b.points?b.points:""}" placeholder="0" data-bonus-pts="${escAttr(g.id)}" data-bonus-name="${escAttr(g.name)}" aria-label="${escAttr(g.name+" · "+t("vote_bonus_pts"))}"></td>
-        <td><input class="input" type="text" maxlength="300" value="${escAttr(b.note||"")}" placeholder="${escAttr(t("vote_bonus_note_ph"))}" data-bonus-note="${escAttr(g.id)}" aria-label="${escAttr(g.name+" · "+t("vote_bonus_note"))}"></td></tr>`; }).join("")}</tbody>
+        <td><input class="input" type="text" maxlength="300" value="${escAttr(b.note||"")}" placeholder="${escAttr(t("vote_bonus_note_ph"))}" data-t-ph="vote_bonus_note_ph" data-bonus-note="${escAttr(g.id)}" aria-label="${escAttr(g.name+" · "+t("vote_bonus_note"))}"></td></tr>`; }).join("")}</tbody>
     </table></div>`;
 }
 function saveBonusRow(id){
@@ -5860,7 +5862,7 @@ function screenResults(){
         <p data-t="res_sub">${t("res_sub")}</p>
       </div>
       <div class="head-actions">
-        <div class="seg" id="resultSeg" role="group" aria-label="${t("res_title")}">
+        <div class="seg" id="resultSeg" role="group" aria-label="${t("res_title")}" data-t-aria="res_title">
           <button data-variant="top3" class="active" data-t="res_top3">${t("res_top3")}</button>
           <button data-variant="top5" data-t="res_top5">${t("res_top5")}</button>
           <button data-variant="all" data-t="res_all">${t("res_all")}</button>
@@ -5876,7 +5878,7 @@ function screenResults(){
 }
 function screenResultStage(){
   return `<section class="screen" id="screen-resultstage" data-screen-label="Results Stage">
-    <button class="kiosk-exit" id="resStageExit" title="${t("exit_full")}" aria-label="${t("exit_full")}"></button>
+    <button class="kiosk-exit" id="resStageExit" title="${t("exit_full")}" data-t-title="exit_full" aria-label="${t("exit_full")}" data-t-aria="exit_full"></button>
     <div class="res-stage-full" id="resStageFull"></div>
   </section>`;
 }
@@ -6009,7 +6011,7 @@ async function saveResultPng(){
     const res=await Bridge.savePng(dataUrl,fname);
     if(res&&res.ok) toast(t("vote_png_saved"),"success");
     else if(res&&res.cancelled) toast(t("vote_xlsx_cancel"),"info");
-    else toast((res&&res.error)||t("vote_png_fail"),"error");
+    else toast(res&&res.error?escHtml(res.error):t("vote_png_fail"),"error");
   }catch(e){ console.error(e); toast(t("vote_png_fail"),"error"); }
   finally{ setBtnLoading(btn,false); }
 }
@@ -6020,7 +6022,7 @@ async function saveResultXlsx(){
     const res=await Bridge.exportResults();
     if(res&&res.ok) toast(t("vote_xlsx_saved"),"success");
     else if(res&&res.cancelled) toast(t("vote_xlsx_cancel"),"info");
-    else toast((res&&res.error)||t("vote_xlsx_fail"),"error");
+    else toast(res&&res.error?escHtml(res.error):t("vote_xlsx_fail"),"error");
   }catch(e){ console.error(e); toast(t("vote_xlsx_fail"),"error"); }
   finally{ setBtnLoading(btn,false); }
 }
@@ -6074,7 +6076,7 @@ function showResultsGate(){
       </div>
       <div class="rg-depth" id="rgDepth" hidden>
         <span class="rg-sub">${t("cer_depth_title")}</span>
-        <div class="seg" id="rgDepthSeg" role="group" aria-label="${t("cer_depth_title")}">
+        <div class="seg" id="rgDepthSeg" role="group" aria-label="${t("cer_depth_title")}" data-t-aria="cer_depth_title">
           <button data-d="3" ${n<3?"disabled":""}>${t("cer_depth_3")}</button>
           <button data-d="5" class="active">${t("cer_depth_5")}</button>
           <button data-d="custom">${t("cer_depth_custom")}</button>
@@ -6231,7 +6233,7 @@ function navigate(id){
   document.body.classList.toggle("kiosk-mode", id==="launcher"||id==="qr"||id==="countdownstage"||id==="resultstage"||id==="ceremony");
   // sayaç sahnesi: pencere bulunduğu monitörde gerçek tam ekran (Windows üst çubuğu da gizli)
   if(Bridge.setFullscreen){ try{ const r=Bridge.setFullscreen(id==="countdownstage"); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
-  if(id==="launcher"){ ensureGamesLoaded(); }
+  if(id==="launcher"||id==="download"){ ensureGamesLoaded().then(()=>{ if(id==="download"&&!DL_RUN.length) renderDlList(); loadCovers(); }).catch(()=>{}); }
   if(id!=="setup" && window.unmountSetup) window.unmountSetup(); // efekt önizlemeleri boşa dönmesin
   if(id==="setup" && window.mountSetup) window.mountSetup();
   if(id==="countdown") renderCountdownSetup();
@@ -6245,14 +6247,39 @@ function navigate(id){
   const m=$("#main"); if(m) m.scrollTop=0;
 }
 
-let gamesLoaded=false;
+/* Oyun listesi bir kez taranır; taranan klasör hatırlanır. Kurulum'da klasör değişir, ayar içe
+   aktarılır ya da sıfırlanırsa (CONFIG.paths.gamesDir farklı) liste boşaltılıp yeniden taranır —
+   Sunum eski klasörün oyunlarını göstermez/başlatmaz. Kapaklar burada çekilmez (bkz. loadCovers). */
+let gamesLoaded=false, _scannedDir=null, _scanJob=null;
+function curGamesDir(){ return (CONFIG&&CONFIG.paths&&CONFIG.paths.gamesDir)||""; }
 async function ensureGamesLoaded(){
-  if(gamesLoaded) return;
-  GAMES = await Bridge.scanGames();
-  gamesLoaded=true;
+  const dir=curGamesDir();
+  if(gamesLoaded && dir===_scannedDir) return;
+  if(_scanJob && _scanJob.dir===dir) return _scanJob.p;   // aynı klasör için süren tarama: bekle
+  const job={dir}; _scanJob=job;
+  job.p=(async()=>{
+    if(dir!==_scannedDir){ GAMES=[]; selectedGameId=null; _coverGen++; }
+    const list=await Bridge.scanGames();
+    if(_scanJob!==job) return;                             // bu arada klasör yine değişti
+    GAMES=list; _scannedDir=dir; gamesLoaded=true; _scanJob=null;
+    afterGamesScanned();
+  })();
+  return job.p;
+}
+function afterGamesScanned(){
   if(GAMES.length && !GAMES.find(x=>x.id===selectedGameId)) selectedGameId=GAMES[0].id;
   renderGameRows($("#llSearch")?.value||""); renderHero();
-  loadCovers();
+  if(currentScreen==="launcher"||currentScreen==="download") loadCovers();
+}
+/* Kurulum'da oyun klasörü değişti (klasör seçimi / içe aktarma / sıfırlama): İndir'deki yol
+   metnini tazele; liste görünüyorsa yeniden tara (değilse ilk ihtiyaçta ensureGamesLoaded tarar). */
+function onGamesDirChanged(){
+  const dir=curGamesDir(), d=$("#dlDir");
+  if(d){ d.textContent=dir; if(d.parentElement) d.parentElement.title=dir; }
+  if(dir===_scannedDir) return;
+  gamesLoaded=false;
+  if(!DL_RUN.length) renderDlList();
+  if(currentScreen==="launcher"||currentScreen==="download") ensureGamesLoaded().then(()=>{ if(!DL_RUN.length) renderDlList(); }).catch(()=>{});
 }
 /* belirli oyunların kapağını hemen getir (sonuç podyumu/tören için) */
 async function ensureCovers(ids){
@@ -6260,8 +6287,9 @@ async function ensureCovers(ids){
   for(const id of ids){ const g=GAMES.find(x=>x.id===id);
     if(g&&g.hasCover&&!g.cover){ try{ g.cover=await Bridge.getCover(id); }catch(e){} } }
 }
-/* KAPAKLAR SONRADAN: tarama kapaksız döner (liste anında görünür); kapaklar oyun oyun
-   istenip yerine konur. Tek seferde dev dataURL yükü yok → liste bekletmez. */
+/* KAPAKLAR SONRADAN ve TEMBEL: tarama kapaksız döner (liste anında görünür); kapaklar yalnız
+   Sunum ya da İndir listesi açıkken oyun oyun istenir (açılışta değil — çok oyunlu jam'de açılış
+   yavaşlamaz). Sonuç/tören kendi oyunlarının kapağını ensureCovers ile ayrıca ister. */
 let _coverGen=0;
 async function loadCovers(){
   const gen=++_coverGen;
@@ -6274,6 +6302,8 @@ async function loadCovers(){
     g.cover=c;
     const th=document.querySelector(`#llRows .game-row[data-game="${CSS.escape(g.id)}"] .thumb`);
     if(th){ th.style.backgroundImage=`url('${c}')`; th.textContent=""; }
+    const kp=document.querySelector(`#dlList .dl-row[data-game="${CSS.escape(g.id)}"] .kp`);
+    if(kp&&!kp.firstChild){ const im=document.createElement("img"); im.src=c; im.alt=""; kp.appendChild(im); }
     if(g.id===selectedGameId && currentScreen==="launcher") renderHero();
   }
 }
@@ -6304,7 +6334,12 @@ window.__rerenderText=function(){
   $$("[data-t]").forEach(n=>{ if(n.dataset.t==="guide_main") return; n.textContent=t(n.dataset.t); });
   $$("[data-t-text='jamname']").forEach(n=>n.textContent=CONFIG.jam.name);
   $$("[data-t-text='jamtag']").forEach(n=>n.textContent=CONFIG.jam.tagline||"");
-  const s=$("#llSearch"); if(s)s.placeholder=t("search_games");
+  // öznitelik metinleri: data-t-aria / data-t-tip / data-t-title / data-t-ph = i18n anahtarı
+  $$("[data-t-aria]").forEach(n=>n.setAttribute("aria-label",t(n.dataset.tAria)));
+  $$("[data-t-tip]").forEach(n=>{ n.dataset.tooltip=t(n.dataset.tTip); });
+  $$("[data-t-title]").forEach(n=>{ n.title=t(n.dataset.tTitle); });
+  $$("[data-t-ph]").forEach(n=>{ n.placeholder=t(n.dataset.tPh); });
+  renderDlList();   // İndir listesi başlığı/meta (dl_games, dl_this_run…) dinamik yazılır
   $$("#sideLang, #suLang").forEach(sel=>{ if(sel)sel.value=LANG; });
   refreshModeBtn();   // bant mod düğmesinin etiketi
   if(currentScreen==="launcher"){ renderHero(); renderGameRows($("#llSearch")?.value||""); }
@@ -6386,10 +6421,13 @@ async function init(){
     else if(currentScreen==="resultstage"){ cerForceAll=true; navigate("results"); }
     else if(currentScreen==="ceremony") exitCeremony();
   });
-  // Tören sahnesi klavye kontrolü: ESC çıkış (ayrı), ←/Backspace/PageUp geri, DİĞER HER TUŞ ileri
+  // Tören sahnesi klavye kontrolü: ESC çıkış (ayrı), ←/Backspace/PageUp geri, DİĞER HER TUŞ ileri.
+  // İlerletmez: Tab (odak gezinmesi), F1–F12 (F11 = tam ekran), yalnız değiştirici/kilit tuşları.
+  const CER_IGNORE=new Set(["Tab","Shift","Control","Alt","AltGraph","Meta","OS","CapsLock","NumLock","ScrollLock","ContextMenu","Dead","Unidentified"]);
   document.addEventListener("keydown", e=>{
     if(currentScreen!=="ceremony") return;
     if(e.key==="Escape") return;   // çıkış üstteki handler'da
+    if(CER_IGNORE.has(e.key) || /^F\d{1,2}$/.test(e.key)) return;
     if(e.key==="ArrowLeft"||e.key==="Backspace"||e.key==="PageUp"){ e.preventDefault(); cerBack(); return; }
     if(e.ctrlKey||e.altKey||e.metaKey) return;   // kısayolları bozma
     e.preventDefault(); cerNext();

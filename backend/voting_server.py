@@ -15,9 +15,9 @@ import urllib.parse
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
 try:
-    from backend.voter_page import VOTER_PAGE, CODES_PAGE
+    from backend.voter_page import VOTER_PAGE, CODES_PAGE, INVALID_PAGE
 except ImportError:
-    from voter_page import VOTER_PAGE, CODES_PAGE
+    from voter_page import VOTER_PAGE, CODES_PAGE, INVALID_PAGE
 
 MODULE_DIR = os.path.dirname(os.path.abspath(__file__))   # paket içi (salt-okunur) kaynaklar
 
@@ -1296,12 +1296,12 @@ class VotingServer:
         grp_cfg = self.config.get("groups", {}).get(group, {})
         label = grp_cfg.get("label", group)
         brand = self.brand or {}
-        jam_name = str(brand.get("jamName") or "JAMDECK")
+        jam_name = str(brand.get("jamName") or "JamDeck")
         tpl = VOTER_PAGE if kind == "v" else CODES_PAGE
         page = (tpl
                 .replace("__LABEL__", html.escape(str(label)))
                 .replace("__SCALE__", str(int(self.config.get("scale", 10) or 10)))
-                .replace("__JAM__", html.escape(jam_name.upper()))
+                .replace("__JAM__", html.escape(jam_name))   # Tabela: büyük harfe çevirme yok (TR İ/ı bozuluyordu)
                 .replace("/*__THEME__*/", theme_css(brand))
                 .replace("/*__THEME_LIGHT__*/", theme_light_css(brand))
                 .replace("__POLL_MS__", str(pms_q))
@@ -1312,6 +1312,20 @@ class VotingServer:
             self._page_cache = {}
         self._page_cache[key] = out
         return out
+
+    def render_invalid_page(self):
+        """Bilinmeyen/eski /v/ ya da /k/ bağlantısı için küçük Tabela sayfası (404 ile)."""
+        hit = self._page_cache.get(("invalid",))
+        if hit is not None:
+            return hit
+        brand = self.brand or {}
+        page = (INVALID_PAGE
+                .replace("__LABEL__", "JamDeck")
+                .replace("__JAM__", html.escape(str(brand.get("jamName") or "JamDeck")))
+                .replace("/*__THEME__*/", theme_css(brand))
+                .replace("/*__I18N__*/", voter_i18n_block(brand.get("language", "tr"))))
+        self._page_cache[("invalid",)] = page
+        return page
 
     def _roster(self, group):
         gcfg = self.config.get("groups", {}).get(group, {})
@@ -1506,12 +1520,20 @@ class VotingServer:
                     self._send_html("""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voting Server</title><style>body{background:#111;color:#eee;font-family:sans-serif;padding:2rem;max-width:600px;margin:auto}a{color:#00f2ff}li{margin:1rem 0}</style></head><body><h1>🎮 Oylama Sunucusu</h1><p>Bu sunucuya oy vermek için aşağıdaki bağlantıları kullanın:</p><ul><li><strong>Jüri:</strong> jüri bağlantısı</li><li><strong>Seyirci:</strong> seyirci bağlantısı</li><li><strong>Ekip:</strong> ekip bağlantısı</li></ul><p>Bağlantıları yöneticiden alın.</p></body></html>""")
                     return
 
+                if path.startswith("/fonts/"):
+                    try:
+                        from backend.fonts import send_font
+                    except ImportError:
+                        from fonts import send_font
+                    send_font(self, path)
+                    return
+
                 if path.startswith("/v/"):
                     token = path[3:]
                     with server._lock:
                         group = server.tokens.get(token)
                     if group is None:
-                        self._send_404("Geçersiz bağlantı")
+                        self._send_html(server.render_invalid_page(), status=404)
                         return
                     self._send_page(*server.render_page("v", token, group))
                     return
@@ -1522,7 +1544,7 @@ class VotingServer:
                     with server._lock:
                         group = server.tokens.get(token)
                     if group is None:
-                        self._send_404("Geçersiz bağlantı")
+                        self._send_html(server.render_invalid_page(), status=404)
                         return
                     self._send_page(*server.render_page("k", token, group))
                     return

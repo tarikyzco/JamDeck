@@ -1,6 +1,8 @@
-// Telefon oy sayfası (v2.2 düzeni): gerçek VotingServer + mobil tarayıcı.
-// Kontroller: oyun adı büyük, ilerleme, alt Gönder çubuğu, kaydırınca üst şerit,
-// oy gönderme, yeni oyun geçişi, kod kapısı, ölçek 5.  Çalıştır: node tests/voter_page_test.mjs
+// Telefon oy sayfası ("Tabela" düzeni): gerçek VotingServer + mobil tarayıcı.
+// Kontroller: oyun numarası + adı bandın en büyük öğesi, ekranda tek kategori + adım/özet,
+// alt eylem çubuğu, kaydırınca üst şerit, oy gönderme + gönderildi ekranı, yeni oyun geçişi,
+// yenileyince kayıtlı puanlar, bant yazısı kontrastı, kod kapısı, isim kapısı (uçtan uca), ölçek 5.
+// Çalıştır: node tests/voter_page_test.mjs
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -21,7 +23,8 @@ from voting_server import VotingServer
 cats = [{"id": c, "label": c.title(), "weight": 10, "enabled": True} for c in ("overall", "fun", "art", "theme", "audio", "story", "polish")]
 cfg = {"scale": 5, "categories": cats, "rateLimit": {"enabled": False},
        "groups": {"audience": {"enabled": True, "weight": 50, "label": "Seyirci", "access": "open", "limit": 0},
-                  "jury": {"enabled": True, "weight": 50, "label": "Jüri", "access": "codes", "codeCount": 2}}}
+                  "jury": {"enabled": True, "weight": 50, "label": "Jüri", "access": "codes", "codeCount": 2},
+                  "team": {"enabled": True, "weight": 10, "label": "Ekip", "access": "names", "names": ["Şule Öz", "Ahmet Yılmaz"]}}}
 vs = VotingServer(); r = vs.start(port=8961, config=cfg, brand={"jamName": "Test Jam", "language": "tr"})
 vs.set_current({"id": "g1", "name": "Çok Uzun Bir Oyun Adı: Karanlık Ormanın Son Bekçisi"})
 codes = [c["code"] for c in vs.access["codes"]["jury"]]
@@ -52,21 +55,33 @@ try {
   chk('oyun adı büyük (≥30px)', fs1 >= 30, fs1 + 'px');
   const nameOk = await p.$eval('#gName', e => e.scrollWidth <= e.clientWidth + 1);
   chk('uzun oyun adı taşmıyor', nameOk);
+  const noFs = await p.$eval('#gNo', e => parseFloat(getComputedStyle(e).fontSize));
+  chk('oyun numarası bantta, addan büyük', (await p.textContent('#gNo')) === '01' && noFs > fs1, noFs + 'px');
   chk('ölçek 5 → kategori başına 5 buton', (await p.$$('.cat-block:first-child .rating button')).length === 5);
+  chk('ekranda tek kategori', (await p.$$eval('.cat-block', bs => bs.filter(b => b.offsetParent !== null).length)) === 1);
   chk('hata ayıklama satırı gizli', !(await p.isVisible('#dbg')));
-  chk('başta Gönder pasif', await p.$eval('#submitBtn', e => e.disabled));
+  chk('başta Gönder yok, birincil düğme sıradaki kategori', !(await p.isVisible('#submitBtn')) && await p.isVisible('#nextCatBtn') && (await p.$eval('#submitBtn', e => e.disabled)));
   const barBottom = await p.$eval('.actionbar', e => Math.round(e.getBoundingClientRect().bottom));
-  chk('Gönder çubuğu ekranın altında görünür', barBottom <= 844 && barBottom > 780, 'bottom=' + barBottom);
-  const blocks = await p.$$('.cat-block');
-  for (const [i, blk] of blocks.entries()) { const bs = await blk.$$('.rating button'); await bs[i % 5].click(); }
+  chk('eylem çubuğu ekranın altında görünür', barBottom <= 844 && barBottom > 780, 'bottom=' + barBottom);
+  const tgt = await p.$$eval('.rating button, .actionbar button, .ozet button, .top select, #modeBtn', es => es.filter(e => e.offsetParent !== null).map(e => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height)));
+  chk('dokunma hedefleri ≥48px', tgt.every(v => v >= 47.5), 'min=' + Math.min(...tgt));
+  for (let i = 0; i < 7; i++) {
+    await p.click('.cat-block.cur .rating button:nth-child(' + (i % 5 + 1) + ')');
+    if (i < 6) await p.click('#nextCatBtn');
+  }
   chk('ilerleme 7/7', (await p.textContent('#heroProg')).includes('7/7'), await p.textContent('#heroProg'));
-  chk('puan sağda görünür', (await p.textContent('.cat-block:first-child .picked')).startsWith('1'));
+  chk('özet listesinde puan görünür', (await p.textContent('#sumList li[data-cid="overall"] .picked')).startsWith('1'));
+  chk('son kategoride Gönder etkin', await p.isVisible('#submitBtn') && !(await p.$eval('#submitBtn', e => e.disabled)));
+  // tek kategori ekranı 390×844'e sığıyor; bandın kaydığı kısa ekranı taklit et
+  await p.setViewportSize({ width: 390, height: 560 });
   await p.evaluate(() => window.scrollTo(0, 400)); await p.waitForTimeout(500);
   await p.evaluate(() => window.scrollTo(0, 2000)); await p.waitForTimeout(500);
   const miniTop = await p.$eval('#mini', e => e.getBoundingClientRect().top);
   chk('kaydırınca üst şerit belirir', await p.evaluate(() => document.body.classList.contains('scrolled')) && miniTop >= -1, 'top=' + miniTop);
+  await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => window.scrollTo(0, 0));
   await p.click('#submitBtn');
   await p.waitForFunction(() => document.getElementById('submitBtn').classList.contains('voted'));
+  chk('gönderildi ekranı açıldı', await p.isVisible('#doneView') && await p.isVisible('#editBtn'));
   await p.waitForTimeout(800);
   const votes = JSON.parse(await cmd('votes'));
   chk('oy sunucuya ulaştı (doğru puanlar)', votes.length === 1 && JSON.stringify(votes[0].scores) === JSON.stringify({ overall: 1, fun: 2, art: 3, theme: 4, audio: 5, story: 1, polish: 2 }), JSON.stringify(votes[0]?.scores));
@@ -76,6 +91,20 @@ try {
   chk('yeni oyuna kendiliğinden geçti', true);
   chk('önceki oyun butonu aktif + seçicide eski oyun', !(await p.$eval('#prevBtn',e=>e.disabled)) && (await p.textContent('#gameSelect option:first-child')).includes('Çok Uzun'));
   chk('yeni oyunda seçim sıfırlandı', (await p.textContent('#heroProg')).includes('0/7'));
+  // yenile → önceki oyunda kayıtlı puanlar geri gelir
+  await p.reload(); await p.waitForSelector('body[data-state="vote"]');
+  await p.waitForFunction(() => document.getElementById('gName').textContent === 'İkinci Oyun');
+  await p.click('#prevBtn');
+  chk('yenileyince kayıtlı puanlar geri geldi', (await p.textContent('#sumList li[data-cid="overall"] .picked')).startsWith('1') && await p.evaluate(() => document.body.classList.contains('is-done')));
+  chk('eski oyundayken sahnedekine dönüş düğmesi', await p.isVisible('#nextBtn'));
+  // bant yazısı: her vurguda siyah/beyazdan kontrastı ≥4.5 olan
+  const worst = await p.evaluate(() => {
+    const R = document.documentElement, hex = ['#ff5a1f', '#5b34e6', '#ffe14a', '#14213d', '#ffffff', '#777777', '#00f2ff', '#e11d48', '#3fae48'];
+    const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+    let w = 99; for (const h of hex) { R.style.setProperty('--accent', h); jdInk(); const ink = R.style.getPropertyValue('--accent-ink').trim();
+      const a = lum(h), b = lum(ink), cr = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); w = Math.min(w, cr); }
+    R.style.removeProperty('--accent'); jdInk(); return w; });
+  chk('bant yazısı kontrastı her vurguda ≥4.5', worst >= 4.5, worst.toFixed(2));
 
   // kod kapısı
   const p2 = await ctx.newPage();
@@ -87,6 +116,22 @@ try {
   await p2.fill('#gateInput', info.codes[0]); await p2.click('#gateBtn');
   await p2.waitForSelector('body[data-state="vote"]', { timeout: 15000 });
   chk('doğru kodla oy ekranı açıldı', true);
+  // isim kapısı uçtan uca: listedeki isimle giriş → oy → yenile
+  const p3 = await ctx.newPage();
+  await p3.goto(`${base}/v/${info.tok.team}`);
+  await p3.waitForSelector('body[data-state="gate-name"]', { timeout: 15000 });
+  await p3.fill('#gateInput', 'Mehmet Kaya'); await p3.click('#gateBtn'); await p3.waitForTimeout(600);
+  chk('listede olmayan isim → hata', (await p3.textContent('#gateErr')).length > 0);
+  await p3.fill('#gateInput', 'sule oz'); await p3.click('#gateBtn');
+  await p3.waitForSelector('body[data-state="vote"]', { timeout: 15000 });
+  for (let i = 0; i < 7; i++) { await p3.click('.cat-block.cur .rating button:nth-child(5)'); if (i < 6) await p3.click('#nextCatBtn'); }
+  await p3.click('#submitBtn');
+  await p3.waitForFunction(() => document.getElementById('submitBtn').classList.contains('voted'));
+  await p3.waitForTimeout(800);
+  await p3.reload(); await p3.waitForSelector('body[data-state="vote"]', { timeout: 15000 });
+  chk('isimle giriş → oy → yenile: kapı yok, oy kayıtlı', await p3.evaluate(() => document.body.classList.contains('is-done')) && (await p3.textContent('#sumList li[data-cid="fun"] .picked')).startsWith('5'));
+  const tv = JSON.parse(await cmd('votes')).filter(v => v.group === 'team');
+  chk('isim grubunun oyu sunucuda', tv.length === 1, JSON.stringify(tv.map(v => v.scores)));
   chk('sayfa hatası yok', errs.length === 0, errs.join(' | '));
 } finally {
   await b.close();

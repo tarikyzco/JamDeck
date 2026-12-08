@@ -49,9 +49,9 @@ await page.evaluate(() => { const r=document.querySelector('[data-grp-w="jury"]'
 await page.waitForTimeout(120);
 const juryW = await page.evaluate(() => CONFIG.voting.groups.jury.weight);
 const juryWLabel = await page.$eval('[data-grp-win="jury"]', el => el.value);
-step('weight slider updates config + label', juryW === 80 && juryWLabel === '0.80', `w=${juryW} label=${juryWLabel}`);
+step('weight slider updates config + number field', juryW === 80 && juryWLabel === '80', `w=${juryW} label=${juryWLabel}`);
 
-// 5x. katsayı KLAVYE girişi: tam sayı = ağırlık (1=×0.01, 100=×1.00), ondalık = katsayı
+// 5x. ağırlık KLAVYE girişi: tam sayı = ağırlık (alan ağırlığı gösterir), ondalık = eski katsayı yazımı (0,5 → 50)
 const typeCoef = async (sel, val) => page.evaluate(({ sel, val }) => {
   const el = document.querySelector(sel); el.value = val;
   el.dispatchEvent(new Event('change', { bubbles: true }));
@@ -60,23 +60,23 @@ await typeCoef('[data-grp-win="jury"]', '1');
 let r1 = await page.evaluate(() => ({ w: CONFIG.voting.groups.jury.weight,
   v: document.querySelector('[data-grp-win="jury"]').value,
   s: +document.querySelector('[data-grp-w="jury"]').value }));
-step('typed "1" -> ×0.01 (slider synced)', r1.w === 1 && r1.v === '0.01' && r1.s === 1, JSON.stringify(r1));
+step('typed "1" -> weight 1 (slider synced)', r1.w === 1 && r1.v === '1' && r1.s === 1, JSON.stringify(r1));
 await typeCoef('[data-grp-win="jury"]', '100');
 r1 = await page.evaluate(() => ({ w: CONFIG.voting.groups.jury.weight,
   v: document.querySelector('[data-grp-win="jury"]').value }));
-step('typed "100" -> ×1.00', r1.w === 100 && r1.v === '1.00', JSON.stringify(r1));
+step('typed "100" -> weight 100', r1.w === 100 && r1.v === '100', JSON.stringify(r1));
 await typeCoef('[data-grp-win="jury"]', '0,5');
 r1 = await page.evaluate(() => ({ w: CONFIG.voting.groups.jury.weight,
   v: document.querySelector('[data-grp-win="jury"]').value }));
-step('typed decimal "0,5" -> ×0.50', r1.w === 50 && r1.v === '0.50', JSON.stringify(r1));
+step('typed decimal "0,5" -> weight 50', r1.w === 50 && r1.v === '50', JSON.stringify(r1));
 await typeCoef('[data-grp-win="jury"]', 'abc');
 r1 = await page.evaluate(() => ({ w: CONFIG.voting.groups.jury.weight,
   v: document.querySelector('[data-grp-win="jury"]').value }));
-step('invalid input keeps old value', r1.w === 50 && r1.v === '0.50', JSON.stringify(r1));
+step('invalid input keeps old value', r1.w === 50 && r1.v === '50', JSON.stringify(r1));
 await typeCoef('[data-cat-win="0"]', '10');
 const rc = await page.evaluate(() => ({ w: CONFIG.voting.categories[0].weight,
   v: document.querySelector('[data-cat-win="0"]').value }));
-step('category typed "10" -> ×0.10', rc.w === 10 && rc.v === '0.10', JSON.stringify(rc));
+step('category typed "10" -> weight 10', rc.w === 10 && rc.v === '10', JSON.stringify(rc));
 // jüri ağırlığını test akışının beklediği 80'e geri al
 await typeCoef('[data-grp-win="jury"]', '80');
 

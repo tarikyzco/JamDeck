@@ -22,7 +22,8 @@ function step(name, ok, extra='') { log.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${
 // 1. shell rendered
 // Tabela: kabuk artık üst bant (header#sidebar.topbar); id geri uyum için korunur
 step('shell renders (top band present)', !!(await page.$('header#sidebar.topbar')));
-step('default logo placeholder', ((await page.$eval('.logo-ph', el => el.textContent).catch(()=>''))).includes('GAME JAM'));
+// Tabela: logo yüklenmemişse Sunum'da yer tutucu YOK ("GAME JAM LOGO" kutusu kaldırıldı) — boş kalır
+step('no logo -> no placeholder in Present brand', await page.$eval('#presentBrand', el => !el.querySelector('img,.logo-ph') && !el.textContent.trim()).catch(()=>false));
 
 // 2. navigate to setup
 await page.evaluate(() => navigate('setup'));

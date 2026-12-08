@@ -596,161 +596,300 @@ body.kiosk-mode #sidebar{display:none}
 /* ═══ /EKRAN: setup ═══ */
 
 /* ═══ EKRAN: download ═══ */
-/* İndir + Hazırla (#screen-download, eski "Ana") */
-/* ─────────────────────────── EKRAN 1 · ANA ─────────────────────────── */
-.home-grid{display:grid; grid-template-columns:minmax(330px,1.05fr) 1.6fr; gap:14px; align-items:start}
-.home-grid .col{display:flex; flex-direction:column; gap:14px; min-width:0}
-.form-stack{display:flex; flex-direction:column; gap:13px}
-.btn-row{display:flex; gap:9px; flex-wrap:wrap; align-items:center}
-.stat-strip{display:flex; align-items:baseline; gap:14px; flex-wrap:wrap}
-.big-num{font:800 40px/1 var(--font-mono); letter-spacing:-.03em}
-.big-num small{font-size:19px; color:var(--text-muted); font-weight:600}
-.now-playing{font:12px var(--font-mono); color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
-.now-playing b{color:var(--text); font-weight:600}
-.stages{display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-top:12px}
-.stage{
-  display:inline-flex; align-items:center; gap:6px; padding:4px 11px; border-radius:999px;
-  font:600 11.5px var(--font-body); color:var(--text-muted);
-  background:var(--surface-2); border:1px solid var(--border);
-}
-.stage .dot{width:7px; height:7px; border-radius:50%; background:var(--text-muted)}
-.stage.done{color:var(--success); border-color:color-mix(in srgb, var(--success) 35%, transparent)}
-.stage.done .dot{background:var(--success)}
-.stage.active{
-  color:var(--accent-text); background:color-mix(in srgb, var(--accent) 12%, transparent);
-  border-color:color-mix(in srgb, var(--accent) 40%, transparent); box-shadow:var(--glow);
-}
-.stage.active .dot{background:var(--accent); animation:pulse 1.2s ease infinite}
-@keyframes pulse{50%{opacity:.35}}
-.stage-arrow{color:color-mix(in srgb, var(--text-muted) 50%, transparent); font-size:11px}
-.summary-chips{display:flex; gap:8px; flex-wrap:wrap; margin-top:12px}
-.path-chip{display:flex; align-items:center; gap:8px; max-width:340px}
-.path-chip .mono{font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-#homeConsole{height:240px}
+/* İndir + Hazırla (#screen-download). Tabela: solda kaynak formu, sağda aşama tabelası +
+   ilerleme + oyun satırları + konsol. Kutu-kart yok; bölümler 2px cetvelle ayrılır. */
+#screen-download{max-width:1680px}
+#screen-download.active{display:grid; grid-template-columns:minmax(330px,400px) minmax(0,1fr); gap:20px 36px; align-items:start}
+.dl-side{display:flex; flex-direction:column; gap:22px; min-width:0}
+.dl-side .page-head{margin-bottom:0}
+.dl-sec-h{display:flex; align-items:center; gap:12px; padding-bottom:8px; border-bottom:var(--rule)}
+.dl-sec-h h2{font-size:var(--fs-h3)}
+.dl-sec-h .dl-meta{margin-left:auto; color:var(--ink-2); font-size:var(--fs-sm); text-align:right}
+.dl-form{display:flex; flex-direction:column; gap:16px; margin-top:14px}
+.dl-form .field>label{color:var(--ink); font-weight:600; font-size:var(--fs-body)}
+.dl-ic{position:relative; display:flex; align-items:center}
+.dl-ic>svg{position:absolute; left:11px; width:18px; height:18px; color:var(--ink-2); pointer-events:none}
+.dl-ic .input{padding-left:38px; min-height:var(--ctl-h)}
+.dl-ic.input-wrap .input{padding-right:44px}
+#dlKeyEye{position:absolute; right:4px; width:34px; height:32px}   /* ortak [data-tooltip]{position:relative} absolute'u eziyordu */
+.dl-hint{font-size:var(--fs-sm); color:var(--ink-2)}
+.dl-dir{display:flex; align-items:center; gap:8px; min-width:0}
+.dl-path{flex:1; min-width:0; height:var(--ctl-h); display:block; line-height:calc(var(--ctl-h) - 3px); padding:0 10px;
+  border:1.5px solid var(--hair); border-radius:var(--r); font:13px var(--font-code); line-height:calc(var(--ctl-h) - 3px); color:var(--ink-2);
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; direction:rtl; text-align:left}
+.dl-path bdi{direction:ltr; unicode-bidi:isolate}
+.dl-actions{display:flex; flex-direction:column; gap:10px}
+.dl-actions .btn{width:100%}
+.dl-actions .dl-hint[hidden]{display:none}
 
-@media (max-width:1500px){
-  .home-grid{grid-template-columns:1fr 1.4fr}
-}
-@media (max-width:1240px){
-  .home-grid{grid-template-columns:1fr}
+.dl-main{display:flex; flex-direction:column; gap:18px; min-width:0}
+/* aşama tabelası: dört hücre, aktif hücre vurgu panelidir */
+.dl-stages{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-top:var(--rule); border-bottom:var(--rule)}
+.dl-stages .stage{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:4px 12px;
+  min-height:76px; padding:10px 14px; color:var(--ink-2); transition:background-color var(--dur) var(--ease), color var(--dur) var(--ease)}
+.dl-stages .stage+.stage{border-left:var(--rule)}
+.dl-stages .stage .num{font-size:52px; color:var(--ink-2)}
+.dl-stages .stage b{display:block; font-weight:600; font-size:var(--fs-lg); line-height:1.15; color:var(--ink-2); overflow-wrap:break-word; hyphens:auto}
+.dl-stages .stage small{display:flex; align-items:center; gap:4px; font-size:var(--fs-sm); min-height:18px}
+.dl-stages .stage small svg{width:15px; height:15px; flex:none}
+.dl-stages .stage .stg-done{display:none}
+.dl-stages .stage.done b,.dl-stages .stage.done .num{color:var(--ink)}
+.dl-stages .stage.done .stg-done{display:inline-flex; color:var(--ok); font-weight:600}
+.dl-stages .stage.active{background:var(--accent); color:var(--accent-ink)}
+.dl-stages .stage.active b,.dl-stages .stage.active .num{color:var(--accent-ink)}
+.dl-stages .stage.active .stg-done{display:none}
+/* genel durum satırı */
+.dl-status{display:flex; align-items:baseline; gap:10px 16px; flex-wrap:wrap; min-width:0}
+.dl-count{font-size:56px; color:var(--ink)}
+.dl-count small{font-size:28px; color:var(--ink-2)}
+.dl-status .chip{align-self:center}
+.dl-speed{font-weight:600; font-variant-numeric:tabular-nums}
+.dl-now{flex:1 1 220px; min-width:0; color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.dl-now b{color:var(--ink); font-weight:600}
+#dlBar{height:12px}
+#dlStatusBox[hidden]{display:none}
+/* hata / iptal şeridi */
+.dl-banner{display:flex; align-items:center; gap:14px; padding:12px 14px; border:2px solid var(--ink); border-radius:var(--r)}
+.dl-banner[hidden]{display:none}
+.dl-banner .m{flex:1; min-width:0}
+.dl-banner b{display:block; font-size:var(--fs-lg)}
+.dl-banner small{display:block; color:var(--ink-2); font-size:var(--fs-sm); margin-top:2px}
+.dl-banner.err{border-color:var(--crit)}
+.dl-banner.err .pict{background:var(--crit); color:#fff}
+html[data-mode="dark"] .dl-banner.err .pict{color:#0d0e0d}
+.dl-banner.err b{color:var(--crit)}
+/* özet (organize sonrası) */
+#homeChips{display:flex; gap:8px 22px; flex-wrap:wrap}
+#homeChips:empty{display:none}
+#homeChips .chip{border:0; padding:0; min-height:0; font-size:var(--fs-body); color:var(--ink-2); gap:6px}
+#homeChips .chip b{font:700 30px/.82 var(--font-num); color:var(--ink)}
+#homeChips .chip .dot{display:none}
+/* oyun satırları */
+.dl-list{display:flex; flex-direction:column; min-width:0}
+.dl-rows{display:flex; flex-direction:column}
+.dl-row{display:grid; grid-template-columns:44px 64px minmax(0,1fr) minmax(120px,auto); align-items:center; gap:14px;
+  min-height:58px; padding:5px 0; border-bottom:var(--hairline)}
+.dl-rows.run .dl-row{grid-template-columns:44px minmax(0,1fr) minmax(120px,auto); min-height:48px}
+.dl-row .no{font-size:30px; text-align:right}
+.dl-row .kp{width:64px; height:48px; background:var(--tint-2); overflow:hidden; border-radius:2px}
+.dl-row .kp img{width:100%; height:100%; object-fit:cover; display:block}
+.dl-row .ad{min-width:0}
+.dl-row .ad b{display:block; font-weight:600; font-size:var(--fs-lg); line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.dl-row .ad small{display:block; font-size:var(--fs-sm); color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.dl-row .ad small.crit{color:var(--crit); white-space:normal}
+.dl-row .st{display:inline-flex; align-items:center; gap:6px; justify-self:end; font-weight:600; font-size:var(--fs-body); white-space:nowrap}
+.dl-row .st svg{width:18px; height:18px; flex:none}
+.dl-row.ok .st{color:var(--ok)}
+.dl-row.err .st{color:var(--crit)}
+.dl-row.cancel .st,.dl-row.web .st{color:var(--ink)}
+.dl-row.down{background:var(--accent); color:var(--accent-ink); border-bottom-color:transparent; padding-left:0; padding-right:12px}
+.dl-row.down .ad small,.dl-row.down .st{color:var(--accent-ink)}
+.dl-row.down .st .wait i{width:7px; height:7px}
+/* boş durum: nasıl çalışır */
+.dl-how{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); border-bottom:var(--rule)}
+.dl-how>div{display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:start; padding:16px 16px 18px 0}
+.dl-how>div+div{border-left:var(--hairline); padding-left:16px}
+.dl-how .num{font-size:64px}
+.dl-how b{display:block; font-size:var(--fs-lg); font-weight:600; margin-bottom:4px}
+.dl-how p{font-size:var(--fs-sm); color:var(--ink-2); line-height:1.45}
+/* konsol (açılır) */
+.dl-console{border-top:var(--rule)}
+.dl-console summary{display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; list-style:none; font-weight:600; font-size:var(--fs-h3)}
+.dl-console summary::-webkit-details-marker{display:none}
+.dl-console summary .chev{display:inline-grid; transition:transform var(--dur) var(--ease)}
+.dl-console summary .chev svg{width:18px; height:18px}
+.dl-console[open] summary .chev{transform:rotate(90deg)}
+.dl-console summary:focus-visible{outline:3px solid var(--ink); outline-offset:2px}
+#homeConsole{height:220px}
+
+@media (max-width:1360px){
+  #screen-download.active{grid-template-columns:minmax(300px,340px) minmax(0,1fr); gap:20px 24px}
+  .dl-stages .stage{grid-template-columns:1fr; gap:2px; padding:8px 10px; min-height:84px}
+  .dl-stages .stage .num{font-size:40px}
+  .dl-how{grid-template-columns:1fr}
+  .dl-how>div+div{border-left:0; border-top:var(--hairline); padding-left:0}
 }
 /* ═══ /EKRAN: download ═══ */
 
 /* ═══ EKRAN: launcher ═══ */
-/* Sunum (#screen-launcher, tam ekran) + süre bitti katmanı (.timesup) */
-/* ─────────────────────── EKRAN 2 · SUNUM — gerçek tam ekran sahne ─────────────────────── */
+/* Sunum (#screen-launcher, tam ekran sahne) + süre bitti katmanı (.timesup).
+   Solda numaralı program, sağda vurgu panelinde sahnedeki oyunun dev numarası + adı + kapağı;
+   altında kumanda satırı ve önceki/sıradaki tabelası. Gölge, bulanık dolgu, logo yer tutucusu yok. */
 #screen-launcher{max-width:none; padding:0; height:100vh; overflow:hidden}
-#screen-launcher.active{display:flex; flex-direction:column}
-/* sadece BÜYÜK logo — isim/slogan yok; hero sütununun üstünde durur,
-   sol oyun listesi tam boy kalır (logo listeyi aşağı itmez) */
-.present-brand{
-  display:flex; align-items:center; justify-content:center;
-  padding:26px 40px 6px; flex:0 0 auto;
-}
-.present-brand img{
-  max-height:180px; max-width:min(640px,70%); object-fit:contain; display:block;
-  filter:drop-shadow(0 10px 32px color-mix(in srgb, var(--bg) 75%, transparent));
-}
-.present-brand .logo-ph{padding:26px 44px; font-size:30px; letter-spacing:.18em; line-height:1.15}
-.present-stage{flex:1; min-height:0; display:grid; grid-template-columns:minmax(280px,330px) 1fr}
-.present-list{
-  display:flex; flex-direction:column; gap:10px; min-height:0;
-  padding:16px 14px 18px 22px;
-  background:color-mix(in srgb, var(--surface) 55%, transparent);
-  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
-  border-right:1px solid color-mix(in srgb, var(--border) 80%, transparent);
-}
-.present-main{display:flex; flex-direction:column; min-height:0; min-width:0}
-.search-row{display:flex; gap:8px; align-items:center}
-.search-row .input{flex:1}
-.game-rows{display:flex; flex-direction:column; gap:4px; overflow-y:auto; flex:1; min-height:0; padding-right:4px}
-.present-hero{flex:1; display:grid; place-items:center; min-height:0; padding:10px 60px 46px; overflow:hidden}
-.game-row{
-  display:flex; align-items:center; gap:10px; padding:7px 9px; border-radius:var(--radius-sm);
-  border:1px solid transparent; cursor:pointer; transition:background .14s, border-color .14s; min-width:0;
-  width:100%; text-align:left;
-}
-.game-row:hover{background:color-mix(in srgb, var(--text) 5%, transparent)}
-.game-row.selected{background:color-mix(in srgb, var(--accent) 11%, transparent); border-color:color-mix(in srgb, var(--accent) 32%, transparent)}
-.game-row .thumb{
-  width:46px; height:35px; flex:0 0 46px; border-radius:6px; border:1px solid var(--border);
-  background-color:var(--surface-2); background-size:cover; background-position:center;
-  display:grid; place-items:center; font-family:var(--font-display); font-weight:800;
-  color:var(--accent-text); font-size:14px;
-}
+#screen-launcher.active{display:grid; grid-template-columns:minmax(330px,390px) minmax(0,1fr); gap:24px; padding:20px 24px 20px 24px}
+@media (min-width:1700px){ #screen-launcher.active{grid-template-columns:440px minmax(0,1fr); gap:32px; padding:28px 32px} }
+
+/* ── program (sol) ── */
+.ll-program{display:flex; flex-direction:column; min-height:0; min-width:0}
+.ll-head{display:flex; align-items:center; gap:12px; min-height:44px; flex-wrap:wrap}
+.ll-head h2{font-size:var(--fs-h2)}
+.ll-meta{color:var(--ink-2); font-size:var(--fs-sm); font-variant-numeric:tabular-nums}
+.present-brand{display:flex; align-items:center; flex:none}
+.present-brand:empty{display:none}
+.present-brand img{display:block; height:44px; width:auto; max-width:132px; object-fit:contain}
+.ll-tools{display:flex; flex-direction:column; gap:8px; margin:12px 0}
+.ll-search{display:flex; gap:8px}
+.ll-search .dl-ic{flex:1; min-width:0}
+.ll-search .dl-ic>svg{position:absolute; left:11px; width:18px; height:18px; color:var(--ink-2); pointer-events:none}
+.ll-search .input{padding-left:38px; min-height:var(--ctl-h)}
+.ll-search .iconbtn{width:var(--ctl-h); height:var(--ctl-h); border:2px solid var(--ink)}
+.ll-filter{display:flex}
+.ll-filter button{flex:1 1 0; min-width:0; padding:0 8px; overflow:hidden; text-overflow:ellipsis}
+.ll-filter button b{font:700 17px/1 var(--font-num); margin-left:6px; font-variant-numeric:tabular-nums}
+#llRows{flex:1; min-height:0; overflow-y:auto; border-top:var(--rule); list-style:none}
+.game-row{display:grid; grid-template-columns:48px minmax(0,1fr) auto; align-items:center; gap:10px; width:100%;
+  min-height:54px; padding:5px 10px 5px 0; border-bottom:var(--hairline); text-align:left; color:var(--ink);
+  transition:background-color var(--dur) var(--ease), color var(--dur) var(--ease)}
+.game-row:hover{background:var(--tint)}
+.game-row:focus-visible{outline:3px solid var(--ink); outline-offset:-3px}
+.game-row .no{font-size:30px; text-align:right}
 .game-row .meta{display:flex; flex-direction:column; min-width:0}
-.game-row .team{font:600 9.5px var(--font-body); letter-spacing:.09em; text-transform:uppercase; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.game-row .team.broken{color:var(--error)}
-.game-row .name{font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.hero{
-  width:min(1080px,100%);
-  display:grid; grid-template-columns:minmax(320px,480px) 1fr; gap:46px; align-items:center;
-  animation:heroIn .45s cubic-bezier(.2,.8,.2,1);
-}
-@keyframes heroIn{from{opacity:0; transform:translateY(16px) scale(.985)}}
-.hero .empty-state{grid-column:1/-1; justify-content:center}
-.hero-art{
-  aspect-ratio:4/3; border-radius:var(--radius); overflow:hidden; position:relative;
-  border:1px solid color-mix(in srgb, var(--accent) 25%, var(--border)); background:var(--bg-2);
-  box-shadow:var(--glow), 0 24px 60px color-mix(in srgb, var(--bg) 70%, transparent);
-}
-.hero-art .blur-fill{
-  position:absolute; inset:-12%;
-  background-size:cover; background-position:center;
-  filter:blur(22px) brightness(.55) saturate(1.2);
-}
-.hero-art .art-img{
-  position:absolute; inset:0;
-  background-size:contain; background-position:center; background-repeat:no-repeat;
-}
-.hero-info{display:flex; flex-direction:column; gap:14px; min-width:0}
-.hero-info .team{font:700 13px var(--font-body); letter-spacing:.22em; text-transform:uppercase; color:var(--text-muted)}
-.hero-info h2{font-size:clamp(34px,3.6vw,56px); font-weight:800; letter-spacing:-.02em; line-height:1.05}
-.hero-chips{display:flex; gap:8px; flex-wrap:wrap}
-.hero-actions{margin-top:12px; display:flex; gap:12px; flex-wrap:wrap; align-items:center}
-#heroPlay{min-width:230px; font-size:16.5px; padding:14px 28px; letter-spacing:.04em}
-#heroPlay svg{width:21px;height:21px}
-.duration-box{display:flex; align-items:center; gap:7px; margin-left:auto}
-.duration-box .input{width:62px; text-align:center; font-family:var(--font-mono)}
-.duration-box label{font:600 11px var(--font-body); color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em}
+.game-row .name{font-weight:600; font-size:16px; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.game-row .team{font-size:var(--fs-sm); color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.game-row .st{display:inline-flex; align-items:center; gap:5px; font-size:var(--fs-sm); font-weight:600; color:var(--ink-2); white-space:nowrap}
+.game-row .st svg{width:15px; height:15px; flex:none}
+.game-row .st i{width:9px; height:9px; background:currentColor; flex:none}
+.game-row.done .no,.game-row.done .name{color:var(--ink-2)}
+.game-row.broken .st{color:var(--crit)}
+.game-row.live .st{color:var(--ink)}
+.game-row.next .st{color:var(--ink)}
+.game-row.selected{background:var(--accent); color:var(--accent-ink); border-bottom-color:transparent}
+.game-row.selected .no,.game-row.selected .name,.game-row.selected .team,.game-row.selected .st{color:var(--accent-ink)}
+.game-row.selected:focus-visible{outline-color:var(--accent-ink)}
+.ll-none{padding:28px 4px; color:var(--ink-2)}
 
+/* ── sahne (sağ) ── */
+.ll-stage{display:flex; flex-direction:column; min-height:0; min-width:0}
+#launcherHero{display:flex; flex-direction:column; gap:16px; flex:1; min-height:0}
+.ll-board{flex:1; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.05fr); grid-template-rows:auto minmax(0,1fr); gap:18px 32px;
+  padding:26px 30px; border-radius:var(--r); overflow:hidden}
+.ll-board.no-cover{grid-template-columns:minmax(0,1fr)}
+.ll-info{display:flex; flex-direction:column; justify-content:space-between; gap:16px; min-width:0; min-height:0}
+.ll-top{grid-column:1/-1; display:flex; align-items:center; gap:10px 18px; flex-wrap:wrap; font-weight:600; font-size:var(--fs-lg)}
+.ll-top>span{display:inline-flex; align-items:center; gap:10px}
+.ll-top .ll-sp{flex:1 1 0}
+.ll-top .btn{min-height:var(--ctl-h-sm); font-size:var(--fs-body)}
+#kioskExit{border:2px solid var(--accent-ink); width:var(--ctl-h-sm); height:var(--ctl-h-sm)}
+#kioskExit:focus-visible{outline-color:var(--accent-ink)}
+.ll-no{font-size:clamp(110px, 24vh, 280px); letter-spacing:-.02em; margin-bottom:.06em}
+.ll-name{font:600 clamp(38px, 6.4vh, 76px)/1.02 var(--font-text); letter-spacing:-.02em; overflow-wrap:break-word; hyphens:auto;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; text-wrap:balance}
+.ll-name.long{font-size:clamp(30px, 4.6vh, 54px)}
+.no-cover .ll-name{font-size:clamp(48px, 10vh, 120px)}
+.no-cover .ll-name.long{font-size:clamp(36px, 6.6vh, 80px)}
+.no-cover .ll-team{font-size:clamp(20px, 3.4vh, 36px)}
+.ll-team{font-size:clamp(18px, 2.6vh, 28px); font-weight:500; margin-top:.4em; overflow-wrap:break-word; hyphens:auto}
+.ll-facts{display:flex; flex-wrap:wrap; gap:10px 22px; font-weight:600}
+.ll-facts>span{display:inline-flex; align-items:center; gap:10px; min-width:0}
+.ll-facts .exe{font:500 14px/1.2 var(--font-code); overflow-wrap:break-word; hyphens:auto}
+.ll-facts .bad{color:inherit; text-decoration:underline; text-decoration-thickness:2px; text-underline-offset:4px}
+.hero-art{align-self:center; justify-self:end; width:100%; max-width:calc((100vh - 360px) * 4 / 3); aspect-ratio:4/3;
+  background:#111312; border-radius:2px; overflow:hidden; display:grid; place-items:center; margin:0}
+.hero-art .art-img{width:100%; height:100%; object-fit:contain; display:block}
+.ll-empty{grid-column:1/-1; align-self:center}
+.ll-empty .empty-state{color:inherit}
+.ll-empty .empty-state .es-title{color:inherit}
+.ll-empty .empty-state>svg{background:#111312; color:#fff}
 
-/* ─────────────────────────── SÜRE BİTTİ KATMANI ─────────────────────────── */
-.timesup{position:fixed; inset:0; z-index:190; display:grid; place-items:center; opacity:1;
-  background:color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter:blur(10px);
-  animation:tuOverlayIn .25s ease}
-@keyframes tuOverlayIn{from{opacity:0}}
-.tu-inner{position:relative; text-align:center; display:flex; flex-direction:column; align-items:center; gap:18px}
-.tu-flash{position:absolute; inset:-40vmax; background:radial-gradient(circle, color-mix(in srgb, var(--error) 35%, transparent), transparent 60%);
-  opacity:.15; animation:tuFlash .5s ease-out}
-@keyframes tuFlash{0%{opacity:.9; transform:scale(.5)}100%{opacity:.15; transform:scale(1)}}
-.tu-text{font-family:var(--font-display); font-weight:800; font-size:clamp(60px,14vw,180px); letter-spacing:-.03em;
-  color:var(--error); text-shadow:0 0 60px color-mix(in srgb, var(--error) 60%, transparent); line-height:.9;
-  animation:tuPop .45s cubic-bezier(.2,1.4,.3,1)}
-@keyframes tuPop{from{transform:scale(.6); opacity:0}}
-.tu-sub{font-family:var(--font-mono); font-size:20px; color:var(--text-muted); animation:fadeUp .4s ease}
-.tu-sub span{color:var(--error); font-weight:700}
+/* kumanda satırı */
+.ll-controls{display:flex; align-items:center; gap:12px; flex-wrap:wrap}
+#heroPlay{min-width:220px}
+.ll-stepper{display:inline-flex; align-items:stretch; height:var(--ctl-h-lg); border:2px solid var(--ink); border-radius:var(--r)}
+.ll-stepper button{width:44px; display:grid; place-items:center; color:var(--ink); transition:background-color var(--dur) var(--ease)}
+.ll-stepper button:hover{background:var(--tint-2)}
+.ll-stepper button:focus-visible{outline:3px solid var(--ink); outline-offset:-4px}
+.ll-stepper button svg{width:18px; height:18px}
+.ll-stepper label{display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 2px; cursor:text}
+#llMinutes{width:62px; border:0; background:transparent; text-align:center; padding:0;
+  font:700 30px/.9 var(--font-num); font-variant-numeric:tabular-nums; color:var(--ink)}
+#llMinutes:focus{outline:none; box-shadow:inset 0 -2px 0 var(--ink)}
+.ll-stepper label small{font-size:12px; color:var(--ink-2); line-height:1.1}
+.ll-sp{flex:1 1 0}
+.ll-sw{display:inline-flex; align-items:center; gap:10px; font-weight:600; cursor:pointer; white-space:nowrap}
 
-@media (max-width:1240px){
-  .present-stage{grid-template-columns:260px 1fr}
-  .present-hero{padding:8px 32px 32px}
-  .hero{grid-template-columns:minmax(280px,380px) 1fr; gap:28px}
-  .present-brand img{max-height:130px}
+/* önceki / sıradaki tabelası */
+.ll-nav{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); border-top:var(--rule); border-bottom:var(--rule)}
+.ll-step{display:grid; grid-template-columns:auto auto minmax(0,1fr); align-items:center; gap:14px; min-height:68px;
+  padding:8px 14px 8px 0; text-align:left; color:var(--ink); transition:background-color var(--dur) var(--ease)}
+.ll-step.ileri{grid-template-columns:auto minmax(0,1fr) auto; padding:8px 0 8px 16px; border-left:var(--rule)}
+.ll-step:hover:not(:disabled){background:var(--tint)}
+.ll-step:focus-visible{outline:3px solid var(--ink); outline-offset:-3px}
+.ll-step:disabled{cursor:default; color:var(--ink-2)}
+.ll-step:disabled .pict{opacity:.35}
+.ll-step .k-no{font-size:44px}
+.ll-step .k-t{min-width:0}
+.ll-step small{display:block; font-size:var(--fs-sm); color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ll-step b{display:block; font-size:var(--fs-lg); font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+@media (max-width:1360px){
+  .ll-board{gap:22px; padding:20px 22px}
+  #heroPlay{min-width:0}
+  .ll-controls{gap:8px}
+  .ll-controls .btn:not(.lg){padding:0 12px}
 }
+@media (max-height:760px){
+  .ll-no{font-size:clamp(90px, 20vh, 180px)}
+  .ll-step{min-height:56px}
+  .ll-step .k-no{font-size:36px}
+}
+
+/* ── süre bitti katmanı: düz kırmızı tabela, dev yazı (projeksiyonda arka sıradan okunur) ── */
+.timesup{position:fixed; inset:0; z-index:190; display:grid; place-items:center;
+  background:#b3241b; color:#fff; animation:tuIn .18s var(--ease)}
+@keyframes tuIn{from{opacity:0}}
+.tu-inner{display:flex; flex-direction:column; align-items:center; gap:4vh; text-align:center; padding:0 5vw; max-width:100%}
+.tu-text{font:700 clamp(96px, 24vh, 300px)/.86 var(--font-num); letter-spacing:-.01em; color:inherit; overflow-wrap:break-word; hyphens:auto;
+  animation:tuPop .2s var(--ease)}
+@keyframes tuPop{from{transform:scale(.94); opacity:0}}
+.tu-sub{display:flex; align-items:baseline; gap:.35em; padding-top:3vh; border-top:.5vh solid currentColor;
+  font:600 clamp(26px, 4.4vh, 52px)/1 var(--font-text)}
+.tu-sub .tu-n{font:700 clamp(64px, 12vh, 150px)/.8 var(--font-num); font-variant-numeric:tabular-nums}
 /* ═══ /EKRAN: launcher ═══ */
 
 /* ═══ EKRAN: qr ═══ */
-/* QR sahnesi (#screen-qr, tam ekran) */
-/* ─────────────────────── QR SAHNESİ (tam ekran, projeksiyon) ─────────────────────── */
+/* QR sahnesi (#screen-qr, tam ekran, projeksiyon). Ölçüler vh: 5–15 m'den okunur.
+   QR her modda beyaz zemin üstünde siyah; tuval 4 modül sessiz alan çizer + beyaz kutu payı. */
 #screen-qr{max-width:none; padding:0; height:100vh; overflow:hidden}
-#screen-qr.active{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:28px}
-.qr-stage-box{background:#fff; padding:18px; border-radius:18px; line-height:0;
-  box-shadow:var(--glow), 0 24px 60px color-mix(in srgb, var(--bg) 70%, transparent)}
-.qr-stage-box canvas{display:block; width:min(50vh, 56vw); height:auto; image-rendering:pixelated}
-.qr-stage-label{display:flex; align-items:center; gap:12px;
-  font-family:var(--font-display); font-weight:800; font-size:28px; letter-spacing:.08em; text-transform:uppercase}
-.qr-stage-label .dot{width:13px; height:13px; border-radius:50%}
-.qr-stage-url{font:12.5px var(--font-mono); color:var(--text-muted); word-break:break-all; text-align:center}
+#screen-qr.active{display:block}
+.qr-stage{height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto}
+.qrs-ust{display:flex; align-items:center; gap:2vw; margin:0 3vw; padding:2.4vh 0; border-bottom:.4vh solid var(--ink); min-width:0}
+.qrs-ust .qrs-logo{height:6.4vh; width:auto; max-width:16vw; object-fit:contain; display:block; flex:none}
+.qrs-jam{min-width:0}
+.qrs-jam b{display:block; font-size:max(20px,3.6vh); font-weight:600; line-height:1.05; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.qrs-jam small{display:block; font-size:max(14px,2.2vh); font-weight:500; color:var(--ink-2); margin-top:.5vh; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.qrs-canli{margin-left:auto; display:flex; align-items:baseline; gap:2.4vw; font-size:max(15px,2.6vh); font-weight:600; white-space:nowrap}
+.qrs-canli:empty{display:none}
+.qrs-canli span{display:inline-flex; align-items:baseline; gap:.6vw}
+.qrs-canli .num{font-size:max(30px,5.4vh)}
+#qrSeg{flex:none}
+.qrs-govde{display:grid; grid-template-columns:auto minmax(0,1fr); gap:4vw; align-items:center; padding:4vh 3vw; min-height:0}
+.qrs-kod{height:min(64vh, 42vw); aspect-ratio:1; background:#fff; padding:1.4vh; border:.5vh solid var(--ink); border-radius:var(--r); line-height:0}
+.qrs-kod canvas{display:block; width:100%; height:100%; image-rendering:pixelated}
+.qrs-sag{display:flex; flex-direction:column; gap:3.4vh; min-width:0}
+.qrs-sag h1{font-size:clamp(48px, 10vh, 132px); font-weight:600; line-height:.98; letter-spacing:-.025em; overflow-wrap:break-word; hyphens:auto}
+.qrs-grup{display:inline-flex; align-items:center; gap:1vw; font-size:max(18px,3.2vh); font-weight:600}
+.qrs-grup i{width:2.2vh; height:2.2vh; flex:none; box-shadow:inset 0 0 0 2px var(--ink)}
+.qrs-url{display:flex; align-items:center; gap:1.2vw; min-width:0; padding:1.4vh 0;
+  border-top:.4vh solid var(--ink); border-bottom:.4vh solid var(--ink);
+  font-size:clamp(20px, 3.8vh, 48px); font-weight:600; letter-spacing:-.01em}
+.qrs-url span{min-width:0; overflow-wrap:break-word; hyphens:auto; line-height:1.15}
+.qrs-url .pict{width:6vh; height:6vh}
+.qrs-url .pict svg{width:3.8vh; height:3.8vh}
+.qrs-adim{display:grid; grid-template-columns:repeat(3,minmax(0,1fr))}
+.qrs-adim>div{display:flex; flex-direction:column; gap:1.2vh; padding-right:1.6vw; min-width:0}
+.qrs-adim>div+div{border-left:.3vh solid var(--hair); padding-left:1.6vw}
+.qrs-adim .num{font-size:max(44px,9vh)}
+.qrs-adim b{display:block; font-size:max(17px,3vh); font-weight:600; line-height:1.1; overflow-wrap:break-word; hyphens:auto}
+.qrs-adim small{display:block; font-size:max(13px,2.1vh); color:var(--ink-2); margin-top:.6vh; line-height:1.25}
+.qrs-alt{display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:2vw; padding:2.2vh 3vw; min-height:10vh}
+.qrs-alt .num{font-size:max(56px,12vh)}
+.qrs-alt small{display:block; font-size:max(14px,2.4vh); font-weight:500}
+.qrs-alt b{display:block; font-size:max(26px,5.4vh); font-weight:600; line-height:1.04; letter-spacing:-.015em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.qrs-alt .not{font-size:max(14px,2.4vh); font-weight:500; text-align:right; max-width:22vw}
+.qrs-alt.bos{grid-template-columns:minmax(0,1fr) auto}
+#qrExit{flex:none; border:2px solid var(--ink); opacity:.6}
+#qrExit:hover,#qrExit:focus-visible{opacity:1}
+.qr-stage .empty-state{grid-row:1/-1; align-self:center}
 /* ═══ /EKRAN: qr ═══ */
 
 /* ═══ EKRAN: voting ═══ */
@@ -2769,43 +2908,89 @@ function drawQRCanvas(canvas, text, targetPx){
 }
 
 /* ============================================================
-   EKRAN: QR SAHNESİ — tam ekran, projeksiyona yansıtmalık.
-   Jam logosu + grup sekmeleri + büyük QR; sekme tıklanınca QR
-   anında değişir (modal aç/kapa geçişi yok).
+   EKRAN: QR SAHNESİ — tam ekran, projeksiyona yansıtmalık (Tabela).
+   Üstte jam adı + canlı katılım, ortada beyaz zeminde dev QR + adres + 3 adım,
+   altta vurgu bandında şu an oylanan oyun. Grup sekmesi QR'ı anında değiştirir.
    ============================================================ */
-let QR_GROUP=null;
+let QR_GROUP=null, _qrPoll=null;
 function screenQr(){
   return `<section class="screen" id="screen-qr" data-screen-label="QR">
-    <button class="kiosk-exit" id="qrExit" title="${t("exit_full")}">✕</button>
-    <div class="qr-stage" id="qrStage" style="display:contents"></div>
+    <div class="qr-stage" id="qrStage"></div>
   </section>`;
+}
+function qrExitBtn(){
+  return `<button class="iconbtn" id="qrExit" type="button" aria-label="${escAttr(t("exit_full"))}" data-tooltip="${escAttr(t("exit_full"))}">${lxIcon("exit")}</button>`;
 }
 function renderQrStage(){
   const host=$("#qrStage"); if(!host) return;
   const st=_voteState;
   const groups=CONFIG.voting.groups||{};
   const keys=st?Object.keys(st.group_tokens||st.urls||{}).filter(k=>!groups[k]||groups[k].enabled):[];
+  // Bu ekrana Oylama'daki "QR ekranı" düğmesiyle gelinir; o düğme yalnız sunucu açık ve
+  // internet adresi hazırken görünür. Veri yoksa (sunucu kapalı / adres yok) sebebini söyle.
   if(!st||!keys.length||!_publicUrl){
-    host.innerHTML=`<div class="empty-state">${icon("qr")}
-      <div class="es-title">${t(st&&keys.length?"vote_links_offline":"qr_stage_empty")}</div></div>`;
-    return;
+    host.innerHTML=`<div class="empty-state">${lxIcon("qr")}
+      <div class="es-title">${t(st&&keys.length?"vote_links_offline":"qr_stage_empty")}</div></div>
+      <div style="position:fixed;top:14px;right:16px">${qrExitBtn()}</div>`;
+    wireQrStage(); qrStopPoll(); return;
   }
   if(!QR_GROUP||!keys.includes(QR_GROUP)) QR_GROUP=keys[0];
   const url=voteLinkFor(st,QR_GROUP);
   const lab=(groups[QR_GROUP]&&groups[QR_GROUP].label)||QR_GROUP;
   const logo=CONFIG.jam.logo;
+  const step=n=>`<div><span class="num">${n}</span><div><b data-t="qr_step${n}_t">${t(`qr_step${n}_t`)}</b><small data-t="qr_step${n}_s">${t(`qr_step${n}_s`)}</small></div></div>`;
   host.innerHTML=`
-    <div class="present-brand">${logo?`<img src="${logo}" alt="">`:`<div class="logo-ph">GAME JAM<br>LOGO</div>`}</div>
-    <div class="seg seg-lg" id="qrSeg">${keys.map(k=>
-      `<button data-g="${k}" class="${k===QR_GROUP?"active":""}">${(groups[k]&&groups[k].label)||k}</button>`).join("")}</div>
-    <div class="qr-stage-box"><canvas id="qrStageCanvas"></canvas></div>
-    <div class="qr-stage-label"><span class="dot" style="background:${groupDot(QR_GROUP)}"></span>${lab}</div>
-    <div class="qr-stage-url">${url}</div>`;
-  drawQRCanvas($("#qrStageCanvas"), url, 760);
+    <header class="qrs-ust">
+      ${logo?`<img class="qrs-logo" src="${escAttr(logo)}" alt="">`:""}
+      <div class="qrs-jam"><b>${escHtml(CONFIG.jam.name||"")}</b>${CONFIG.jam.tagline?`<small>${escHtml(CONFIG.jam.tagline)}</small>`:""}</div>
+      <div class="qrs-canli" id="qrLive" aria-live="polite"></div>
+      ${keys.length>1?`<div class="seg" id="qrSeg" role="group">${keys.map(k=>
+        `<button type="button" data-g="${escAttr(k)}" aria-pressed="${k===QR_GROUP}">${escHtml((groups[k]&&groups[k].label)||k)}</button>`).join("")}</div>`:""}
+      ${qrExitBtn()}
+    </header>
+    <main class="qrs-govde">
+      <div class="qrs-kod" role="img" aria-label="${escAttr(t("vote_qr"))}: ${escAttr(url)}"><canvas id="qrStageCanvas"></canvas></div>
+      <div class="qrs-sag">
+        <h1 data-t="qr_title">${t("qr_title")}</h1>
+        <span class="qrs-grup"><i style="background:${groupDot(QR_GROUP)}"></i>${escHtml(lab)}</span>
+        <div class="qrs-url"><span class="pict">${icon("globe")}</span><span class="qr-stage-url">${escHtml(url.replace(/^https?:\/\//,""))}</span></div>
+        <div class="qrs-adim">${step(1)}${step(2)}${step(3)}</div>
+      </div>
+    </main>
+    <footer class="qrs-alt band on-accent bos" id="qrNow">
+      <div></div><div class="not" data-t="qr_no_app">${t("qr_no_app")}</div>
+    </footer>`;
+  drawQRCanvas($("#qrStageCanvas"), url, 1200);
   const seg=$("#qrSeg");
   if(seg) seg.onclick=e=>{ const b=e.target.closest("button"); if(!b||!b.dataset.g) return;
     QR_GROUP=b.dataset.g; renderQrStage(); };
+  wireQrStage();
+  qrStartPoll();
 }
+/* canlı satırlar: bağlı kişi + kabul edilen oy (getVotingStats) ve şu an oylanan oyun (getResults) */
+async function qrRefreshLive(){
+  if(currentScreen!=="qr"){ qrStopPoll(); return; }
+  let s=null, r=null;
+  try{ s=Bridge.getVotingStats?await Bridge.getVotingStats():null; }catch(e){}
+  try{ r=Bridge.getResults?await Bridge.getResults():null; }catch(e){}
+  const live=$("#qrLive");
+  if(live) live.innerHTML=(s&&s.ok)?`<span><span class="num tab-num">${s.active|0}</span><span data-t="qr_people">${t("qr_people")}</span></span>
+    <span><span class="num tab-num">${s.votesAccepted|0}</span><span data-t="qr_votes">${t("qr_votes")}</span></span>`:"";
+  const now=$("#qrNow"); if(!now) return;
+  const cg=r&&r.current_game;
+  if(cg&&cg.name){
+    const i=GAMES.findIndex(g=>g.id===cg.id);
+    now.classList.remove("bos");
+    now.innerHTML=`<span class="num tab-num">${i>=0?pad2(i+1):""}</span>
+      <div style="min-width:0"><small data-t="qr_now_voting">${t("qr_now_voting")}</small><b>${escHtml(cg.name)}</b></div>
+      <div class="not" data-t="qr_no_app">${t("qr_no_app")}</div>`;
+  } else {
+    now.classList.add("bos");
+    now.innerHTML=`<div></div><div class="not" data-t="qr_no_app">${t("qr_no_app")}</div>`;
+  }
+}
+function qrStartPoll(){ qrStopPoll(); qrRefreshLive(); _qrPoll=setInterval(qrRefreshLive,4000); }
+function qrStopPoll(){ if(_qrPoll){ clearInterval(_qrPoll); _qrPoll=null; } }
 function wireQrStage(){
   const x=$("#qrExit"); if(x) x.onclick=()=>navigate("voting");
 }
@@ -3511,74 +3696,97 @@ function startBandVote(){ refreshBandVote(); if(_bandVoteT) clearInterval(_bandV
 
 /* ============================================================
    EKRAN: ANA — İNDİR + HAZIRLA  (tek otomatik akış)
+   Satırlar yalnız gerçek veriden: indirme sırasında download:progress'in bildirdiği
+   adlar (bu indirme), sonra scanGames sonucu (hazır / web / EXE yok).
    ============================================================ */
+/* Tabela ekranlarının (İndir, Sunum, QR) ortak ikon setinde olmayan çizgi ikonları.
+   Ortak ICONS'a dokunmadan burada; adı yoksa ortak icon()'a düşer. */
+function lxIcon(n){
+  const P={
+    edit:'<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
+    swap:'<path d="M4 8h14m0 0-3-3m3 3-3 3"/><path d="M20 16H6m0 0 3-3m-3 3 3 3"/>',
+    minus:'<path d="M5 12h14"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+    left:'<path d="M19 12H5m0 0 6-6m-6 6 6 6"/>', right:'<path d="M5 12h14m0 0-6-6m6 6-6 6"/>',
+    link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+    stop:'<rect x="6" y="6" width="12" height="12" rx="1"/>',
+    qr:'<path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h3v3h-3"/>',
+    mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
+    exit:'<path d="M18 6 6 18M6 6l12 12"/>'
+  };
+  return P[n]?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`:icon(n);
+}
+function pad2(n){ return String(n).padStart(2,"0"); }
+
 function screenDownload(){
   const itch=CONFIG.itch||{};
+  const stage=(k,n)=>`<div class="stage" data-stage="${k}"><span class="num">${n}</span>
+    <span><b data-t="stage_${k}">${t("stage_"+k)}</b><small><span class="stg-done">${icon("check")}<span data-t="st_done">${t("st_done")}</span></span></small></span></div>`;
   return `<section class="screen" id="screen-download" data-screen-label="Home">
-    <div class="page-head">
-      <div>
-        <h1 data-t="dl_title">${t("dl_title")}</h1>
-        <p data-t="dl_sub">${t("dl_sub")}</p>
+    <div class="dl-side">
+      <div class="page-head">
+        <div>
+          <h1 data-t="dl_title">${t("dl_title")}</h1>
+          <p data-t="dl_sub">${t("dl_sub")}</p>
+        </div>
       </div>
-      <div class="head-actions">
-        <span class="chip path-chip">📁 <span class="mono" id="dlDir">${CONFIG.paths.gamesDir}</span></span>
-        <button class="btn btn-ghost btn-sm" id="dlOpenDir" data-t="open_folder">${t("open_folder")}</button>
+
+      <section aria-labelledby="dlSrcH">
+        <div class="dl-sec-h"><h2 id="dlSrcH" data-t="source_title">${t("source_title")}</h2></div>
+        <div class="dl-form">
+          <div class="field">
+            <label for="dlUrl" data-t="jam_url">${t("jam_url")}</label>
+            <span class="dl-ic">${lxIcon("link")}<input class="input" id="dlUrl" type="url" spellcheck="false" placeholder="https://itch.io/jam/..." value="${escAttr(itch.jamUrl)}"></span>
+          </div>
+          <div class="field">
+            <label for="dlKey" data-t="api_key">${t("api_key")}</label>
+            <span class="dl-ic input-wrap">${icon("lock")}<input class="input" id="dlKey" type="password" spellcheck="false" autocomplete="off" aria-describedby="dlKeyHint" value="${escAttr(itch.apiKey)}">
+              <button class="input-eye" id="dlKeyEye" type="button" aria-pressed="false" aria-label="${escAttr(t("dl_key_show"))}" data-tooltip="${escAttr(t("dl_key_show"))}">${icon("eye")}</button></span>
+            <span class="dl-hint" id="dlKeyHint" data-t="dl_key_hint">${t("dl_key_hint")}</span>
+          </div>
+          <div class="field">
+            <span class="field-label" data-t="dl_target">${t("dl_target")}</span>
+            <div class="dl-dir">
+              <span class="dl-path" title="${escAttr(CONFIG.paths.gamesDir)}"><bdi id="dlDir">${escHtml(CONFIG.paths.gamesDir)}</bdi></span>
+              <button class="btn btn-sm" id="dlOpenDir" type="button">${icon("folder")}<span data-t="open_folder">${t("open_folder")}</span></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="dl-actions">
+        <button class="btn btn-primary btn-lg" id="dlStart" type="button">${icon("download")}<span class="btn-spinner"></span><span class="btn-txt" data-t="start_download">${t("start_download")}</span></button>
+        <span class="dl-hint" id="dlCancelHint" data-t="dl_cancel_hint" hidden>${t("dl_cancel_hint")}</span>
+        <button class="btn" id="dlVerify" type="button">${icon("shield")}<span class="btn-spinner"></span><span class="btn-txt" data-t="integrity_check">${t("integrity_check")}</span></button>
       </div>
     </div>
 
-    <div class="home-grid">
-      <div class="col">
-        <div class="card featured">
-          <div class="card-head">${icon("download")}<span class="card-title" data-t="source_title">${t("source_title")}</span></div>
-          <div class="form-stack">
-            <div class="field">
-              <label for="dlUrl" data-t="jam_url">${t("jam_url")}</label>
-              <input class="input mono" id="dlUrl" type="url" placeholder="https://itch.io/jam/..." value="${escAttr(itch.jamUrl)}">
-            </div>
-            <div class="field">
-              <label for="dlKey" data-t="api_key">${t("api_key")}</label>
-              <div class="input-wrap">
-                <input class="input mono" id="dlKey" type="password" placeholder="••••••••••••••••" value="${escAttr(itch.apiKey)}">
-                <button class="input-eye" id="dlKeyEye" title="Göster/Gizle">${icon("eye")}</button>
-              </div>
-            </div>
-            <div class="btn-row">
-              <button class="btn btn-primary btn-lg" id="dlStart">${icon("download")}<span class="btn-spinner"></span><span class="btn-txt" data-t="start_download">${t("start_download")}</span></button>
-              <button class="btn btn-secondary" id="dlVerify">${icon("shield")}<span class="btn-spinner"></span><span class="btn-txt" data-t="integrity_check">${t("integrity_check")}</span></button>
-            </div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">${icon("cpu")}<span class="card-title" data-t="console_title">${t("console_title")}</span></div>
-          <div class="console" id="homeConsole"></div>
-        </div>
+    <div class="dl-main">
+      <div class="dl-stages" id="dlStages" role="list" aria-label="${escAttr(t("status_title"))}">
+        ${stage("download",1)}${stage("extract",2)}${stage("organize",3)}${stage("ready",4)}
       </div>
 
-      <div class="col">
-        <div class="card">
-          <div class="card-head">
-            ${icon("organize")}<span class="card-title" data-t="status_title">${t("status_title")}</span>
-            <span class="spacer"></span>
-            <span class="chip" id="dlStatusChip"><span class="dot"></span><span data-t="st_idle">${t("st_idle")}</span></span>
-          </div>
-          <div class="stat-strip">
-            <div class="big-num mono"><span id="dlCur">0</span><small> / <span id="dlTot">—</span></small></div>
-            <span class="chip"><span class="mono" id="dlSpeed">—</span></span>
-            <span class="now-playing"><span data-t="now_downloading">${t("now_downloading")}</span>: <b id="dlName">—</b></span>
-          </div>
-          <div style="margin-top:13px">
-            <div class="progress" id="dlBar"><div class="fill" id="dlFill"></div></div>
-          </div>
-          <div class="stages" id="dlStages">
-            <span class="stage" data-stage="download"><span class="dot"></span><span data-t="stage_download">${t("stage_download")}</span></span><span class="stage-arrow">→</span>
-            <span class="stage" data-stage="extract"><span class="dot"></span><span data-t="stage_extract">${t("stage_extract")}</span></span><span class="stage-arrow">→</span>
-            <span class="stage" data-stage="organize"><span class="dot"></span><span data-t="stage_organize">${t("stage_organize")}</span></span><span class="stage-arrow">→</span>
-            <span class="stage" data-stage="ready"><span class="dot"></span><span data-t="stage_ready">${t("stage_ready")}</span></span>
-          </div>
-          <div class="summary-chips" id="homeChips"></div>
+      <div id="dlStatusBox">
+        <div class="dl-status">
+          <span class="dl-count num"><span id="dlCur">0</span><small> / <span id="dlTot">—</span></small></span>
+          <span class="chip" id="dlStatusChip"><span class="dot"></span><span data-t="st_idle">${t("st_idle")}</span></span>
+          <span class="dl-speed" id="dlSpeed">—</span>
+          <span class="dl-now"><span data-t="now_downloading">${t("now_downloading")}</span>: <b id="dlName">—</b></span>
         </div>
+        <div class="progress" id="dlBar" style="margin-top:10px"><div class="fill" id="dlFill"></div></div>
       </div>
+
+      <div class="dl-banner" id="dlBanner" hidden></div>
+      <div id="homeChips" aria-live="polite"></div>
+
+      <section class="dl-list" aria-labelledby="dlListH">
+        <div class="dl-sec-h"><h2 id="dlListH">${t("dl_games")}</h2><span class="dl-meta" id="dlListMeta"></span></div>
+        <div id="dlList"></div>
+      </section>
+
+      <details class="dl-console" id="dlConsoleBox">
+        <summary><span class="chev">${icon("chevron")}</span><span data-t="console_title">${t("console_title")}</span></summary>
+        <div class="console" id="homeConsole" role="log"></div>
+      </details>
     </div>
   </section>`;
 }
@@ -3593,12 +3801,68 @@ function setStage(stage){
 }
 function setDlStatus(state){
   dlState=state;
+  const sb=$("#dlStatusBox"); if(sb && state!=="idle") sb.hidden=false;
   const chip=$("#dlStatusChip"); if(!chip) return;
   const map={ idle:["chip","st_idle"], running:["chip chip-accent","st_running"],
               done:["chip chip-ok","st_done"], error:["chip chip-err","st_error"] };
   const [cls,key]=map[state]||map.idle;
   chip.className=cls;
   chip.innerHTML=`<span class="dot"></span><span data-t="${key}">${t(key)}</span>`;
+}
+
+/* bu indirme: [{no,name,state:"down"|"ok"|"cancel"|"err", msg}] */
+const DL_RUN=[];
+function dlBanner(kind){
+  const b=$("#dlBanner"); if(!b) return;
+  if(!kind){ b.hidden=true; b.innerHTML=""; b.className="dl-banner"; return; }
+  const err=kind==="err";
+  b.className="dl-banner"+(err?" err":"");
+  b.setAttribute("role", err?"alert":"status");
+  b.innerHTML=`<span class="pict">${err?icon("alert"):lxIcon("stop")}</span>
+    <div class="m"><b data-t="${err?"dl_err_title":"dl_cancel_title"}">${t(err?"dl_err_title":"dl_cancel_title")}</b>
+      <small data-t="${err?"dl_err_sub":"dl_cancel_sub"}">${t(err?"dl_err_sub":"dl_cancel_sub")}</small></div>
+    <button class="btn" type="button" id="dlRetry">${icon("refresh")}<span data-t="dl_retry">${t("dl_retry")}</span></button>`;
+  b.hidden=false;
+  $("#dlRetry").onclick=()=>$("#dlStart")?.click();
+}
+function renderDlList(){
+  const host=$("#dlList"), meta=$("#dlListMeta"), head=$("#dlListH"); if(!host) return;
+  const sb=$("#dlStatusBox"); if(sb) sb.hidden=(dlState==="idle" && !DL_RUN.length);
+  const st=(ic,key)=>`<span class="st">${ic}<span data-t="${key}">${t(key)}</span></span>`;
+  // 1) bu oturumda indirme yapıldıysa: o indirmenin oyunları (gerçek olay sırası)
+  if(DL_RUN.length && dlState!=="done"){
+    head.textContent=t("dl_this_run");
+    meta.textContent=`${DL_RUN.filter(r=>r.state==="ok").length} / ${$("#dlTot")?.textContent||DL_RUN.length}`;
+    const S={ down:[`<span class="wait" aria-hidden="true"><i></i><i></i><i></i></span>`,"stage_download"],
+              ok:[icon("check"),"dl_row_done"], cancel:[lxIcon("stop"),"dl_row_cancel"], err:[icon("alert"),"st_error"] };
+    host.innerHTML=`<div class="dl-rows run">${DL_RUN.slice().reverse().map(r=>{
+      const [ic,key]=S[r.state];
+      return `<div class="dl-row ${r.state}"><span class="no num">${pad2(r.no)}</span>
+        <span class="ad"><b>${escHtml(r.name)}</b>${r.msg?`<small class="crit">${escHtml(r.msg)}</small>`:""}</span>${st(ic,key)}</div>`;
+    }).join("")}</div>`;
+    return;
+  }
+  // 2) diskteki oyunlar (scanGames)
+  head.textContent=t("dl_games");
+  if(GAMES.length){
+    const bad=GAMES.filter(g=>g.is_broken).length;
+    meta.textContent=`${GAMES.length-bad} ${t("dl_ready_n")}${bad?` · ${bad} ${t("dl_problem_n")}`:""}`;
+    host.innerHTML=`<div class="dl-rows">${GAMES.map((g,i)=>{
+      const web=g.engine==="web"||g.is_web;
+      const cls=g.is_broken?"err":web?"web":"ok";
+      const state=g.is_broken?st(icon("alert"),"dl_row_noexe"):web?st(icon("globe"),"dl_row_web"):st(icon("check"),"stage_ready");
+      const sub=[g.team, llEngine(g)].filter(Boolean).map(escHtml).join(" · ");
+      return `<div class="dl-row ${cls}"><span class="no num">${pad2(i+1)}</span>
+        <span class="kp">${g.cover?`<img src="${escAttr(g.cover)}" alt="" loading="lazy">`:""}</span>
+        <span class="ad"><b>${escHtml(g.game)}</b><small lang="${nameLang(g.team)}">${sub}</small></span>${state}</div>`;
+    }).join("")}</div>`;
+    return;
+  }
+  // 3) hiç oyun yok: nasıl çalışır
+  meta.textContent="";
+  head.textContent=t("dl_how_title");
+  host.innerHTML=`<div class="dl-how">${[1,2,3].map(n=>`<div><span class="num">${n}</span>
+    <div><b data-t="dl_how${n}_t">${t(`dl_how${n}_t`)}</b><p data-t="dl_how${n}_s">${t(`dl_how${n}_s`)}</p></div></div>`).join("")}</div>`;
 }
 
 function wireDownload(){
@@ -3611,7 +3875,8 @@ function wireDownload(){
     Bridge.saveConfig(CONFIG); },500); };
   $("#dlUrl").addEventListener("input",saveItch);
   key.addEventListener("input",saveItch);
-  eye.onclick=()=>{ const show=key.type==="password"; key.type=show?"text":"password"; eye.innerHTML=icon(show?"eyeoff":"eye"); };
+  eye.onclick=()=>{ const show=key.type==="password"; key.type=show?"text":"password"; eye.innerHTML=icon(show?"eyeoff":"eye");
+    const lab=t(show?"dl_key_hide":"dl_key_show"); eye.setAttribute("aria-label",lab); eye.dataset.tooltip=lab; eye.setAttribute("aria-pressed",String(show)); };
   $("#dlOpenDir").onclick=()=>Bridge.openGamesFolder();
 
   const start=$("#dlStart"), verify=$("#dlVerify");
@@ -3619,8 +3884,13 @@ function wireDownload(){
     start.classList.toggle("btn-danger",running);
     start.classList.toggle("btn-primary",!running);
     const txt=start.querySelector(".btn-txt");
-    if(txt) txt.textContent=running?("✕ "+t("cancel")):t("start_download");
+    if(txt){ txt.dataset.t=running?"cancel":"start_download"; txt.textContent=t(txt.dataset.t); }
+    const ic=start.querySelector("svg"); if(ic) ic.outerHTML=running?lxIcon("stop"):icon("download");
+    const h=$("#dlCancelHint"); if(h) h.hidden=!running;
+    verify.disabled=running;
+    $("#dlUrl").readOnly=running; key.readOnly=running;
   }
+  const curRow=()=>DL_RUN[DL_RUN.length-1];
   start.onclick=()=>{
     if(dlState==="running"){
       // çalışırken aynı buton iptale dönüşür
@@ -3632,13 +3902,15 @@ function wireDownload(){
     // alanları config'e kalıcı yaz (boş başlar, girilince hatırlanır)
     CONFIG.itch={ jamUrl:$("#dlUrl").value.trim(), apiKey:$("#dlKey").value.trim() };
     Bridge.saveConfig(CONFIG);
+    DL_RUN.length=0; dlBanner(null);
     setDlStatus("running"); setDlRunningUI(true);
     $("#homeConsole").innerHTML=""; $("#homeChips").innerHTML="";
     $("#dlBar").classList.add("indeterminate");
     setStage("download");
+    renderDlList();
     Bridge.startDownload(CONFIG.itch.jamUrl, CONFIG.itch.apiKey);
   };
-  verify.onclick=()=>{ $("#homeConsole").innerHTML=""; setBtnLoading(verify,true,t("working"));
+  verify.onclick=()=>{ $("#homeConsole").innerHTML=""; $("#dlConsoleBox").open=true; setBtnLoading(verify,true,t("working"));
     Bridge.verifyArchives().then(()=>setBtnLoading(verify,false)); };
 
   Bridge.on("download:progress",d=>{
@@ -3646,11 +3918,22 @@ function wireDownload(){
     $("#dlCur").textContent=d.current; $("#dlTot").textContent=d.total;
     $("#dlSpeed").textContent=d.speed||"—"; $("#dlName").textContent=d.name||"—";
     $("#dlFill").style.width=(d.current/Math.max(1,d.total)*100)+"%";
+    const last=curRow();
+    if(d.name && (!last || last.name!==d.name)){
+      if(last && last.state==="down") last.state="ok";
+      DL_RUN.push({ no:d.current||DL_RUN.length+1, name:d.name, state:"down" });
+    }
+    renderDlList();
   });
   Bridge.on("download:done",d=>{
     $("#dlBar").classList.remove("indeterminate");
-    if(d&&d.cancelled){ setDlStatus("idle"); setDlRunningUI(false); setStage(null); toast(t("dl_cancelled"),"info"); return; }
-    if(d&&d.ok===false){ setDlStatus("error"); setDlRunningUI(false); setStage(null); return; }
+    const last=curRow();
+    if(d&&d.cancelled){ if(last&&last.state==="down") last.state="cancel";
+      setDlStatus("idle"); setDlRunningUI(false); setStage(null); dlBanner("cancel"); renderDlList(); return; }   // şerit zaten söylüyor; ayrıca toast yok
+    if(d&&d.ok===false){ if(last&&last.state==="down") last.state="err";
+      setDlStatus("error"); setDlRunningUI(false); setStage(null); dlBanner("err"); $("#dlConsoleBox").open=true; renderDlList(); return; }
+    if(last&&last.state==="down") last.state="ok";
+    renderDlList();
     // indirme bitti → açma/düzenleme otomatik zincirlenir (backend başlatır)
     setStage("extract");
     toast(t("dl_done"),"success");
@@ -3660,92 +3943,173 @@ function wireDownload(){
     $("#dlFill").style.width="100%";
     if(sum){
       $("#homeChips").innerHTML=`
-        <span class="chip chip-ok"><span class="dot"></span>${sum.extracted||0} ${t("sum_extracted")}</span>
-        <span class="chip chip-warn"><span class="dot"></span>${sum.fixed||0} ${t("sum_fixed")}</span>
-        <span class="chip chip-err"><span class="dot"></span>${sum.removed||0} ${t("sum_removed")}</span>`;
+        <span class="chip chip-ok"><span class="dot"></span><b>${sum.extracted||0}</b>${t("sum_extracted")}</span>
+        <span class="chip chip-warn"><span class="dot"></span><b>${sum.fixed||0}</b>${t("sum_fixed")}</span>
+        <span class="chip chip-err"><span class="dot"></span><b>${sum.removed||0}</b>${t("sum_removed")}</span>`;
     }
     toast(t("org_done"),"success");
     gamesLoaded=false; // oyun listesi tazelensin
-    if(currentScreen==="launcher") ensureGamesLoaded(); // Sunum'daysa anında yenile
+    ensureGamesLoaded().then(renderDlList).catch(()=>{});  // Sunum'daysa da anında yenilenir
   });
   Bridge.on("log",e=>{
     if(e.channel==="download"||e.channel==="verify"||e.channel==="organize") appendLog("#homeConsole",e);
     if(e.channel==="organize" && dlState==="running") setStage("organize");
+    // indirme hatası: o an inen oyunun satırına yaz
+    if(e.channel==="download" && e.level==="error" && dlState==="running"){ const r=curRow(); if(r){ r.msg=e.line; renderDlList(); } }
   });
+  // diskte zaten oyun varsa listeyi göster (yoksa "nasıl çalışır")
+  renderDlList();
+  setTimeout(()=>{ ensureGamesLoaded().then(()=>{ if(!DL_RUN.length) renderDlList(); }).catch(()=>{}); },0);
 }
 
 /* ============================================================
-   EKRAN: SUNUM
+   EKRAN: SUNUM — tam ekran sahne (Tabela)
+   Solda numaralı program; sağda vurgu panelinde seçili/sahnedeki oyun.
+   "Sunuldu / sahnede" bu oturumda Sunumu başlat'a basılan oyunlardan türetilir.
    ============================================================ */
+const LL={ filter:"all", presented:new Set(), liveId:null };
 function presentBrandHTML(){
-  // tam ekran sunumda SADECE büyük jam logosu (isim/slogan yok)
-  const logo = CONFIG.jam.logo;
-  const logoPart = logo
-    ? `<img src="${logo}" alt="">`
-    : `<div class="logo-ph">GAME JAM<br>LOGO</div>`;
-  return `<div class="present-brand" id="presentBrand">${logoPart}</div>`;
+  // logo yüklenmişse küçük jam logosu; yoksa HİÇBİR ŞEY (yer tutucu yok)
+  const logo=CONFIG.jam.logo;
+  return `<div class="present-brand" id="presentBrand">${logo?`<img src="${escAttr(logo)}" alt="${escAttr(CONFIG.jam.name||"")}">`:""}</div>`;
 }
 function screenLauncher(){
+  const f=(k,key)=>`<button type="button" data-f="${k}" aria-pressed="${k==="all"}"><span data-t="${key}">${t(key)}</span><b id="llN_${k}"></b></button>`;
   return `<section class="screen" id="screen-launcher" data-screen-label="Present">
-    <button class="kiosk-exit" id="kioskExit" title="${t("exit_full")}">✕</button>
-
-    <div class="present-stage">
-      <aside class="present-list">
-        <div class="search-row">
-          <input class="input" id="llSearch" type="search" placeholder="${t("search_games")}">
-          <button class="btn btn-ghost btn-sm" id="llRefresh" title="${t("refresh")}">${icon("refresh")}</button>
-        </div>
-        <div class="game-rows" id="llRows"></div>
-      </aside>
-      <div class="present-main">
+    <aside class="ll-program" aria-labelledby="llProgH">
+      <div class="ll-head">
         ${presentBrandHTML()}
-        <div class="present-hero">
-          <div class="hero" id="launcherHero"></div>
+        <h2 id="llProgH" data-t="ll_program">${t("ll_program")}</h2>
+        <span class="ll-meta" id="llCount"></span>
+      </div>
+      <div class="ll-tools">
+        <div class="ll-search">
+          <span class="dl-ic">${icon("search")}<input class="input" id="llSearch" type="search" placeholder="${escAttr(t("search_games"))}" aria-label="${escAttr(t("search_games"))}"></span>
+          <button class="iconbtn" id="llRefresh" type="button" aria-label="${escAttr(t("refresh"))}" data-tooltip="${escAttr(t("refresh"))}">${icon("refresh")}</button>
+        </div>
+        <div class="seg seg-sm ll-filter" id="llFilter" role="group" aria-label="${escAttr(t("ll_program"))}">
+          ${f("all","ll_f_all")}${f("queue","ll_f_queue")}${f("problem","ll_problem")}
         </div>
       </div>
+      <ol class="game-rows" id="llRows"></ol>
+    </aside>
+    <div class="ll-stage">
+      <div id="launcherHero"></div>
     </div>
   </section>`;
+}
+
+function llIndex(g){ return GAMES.indexOf(g); }
+/* motor kimliği → görünen ad (scanGames küçük harf kimlik döndürür) */
+function llEngine(g){ const E={unity:"Unity",unreal:"Unreal",godot:"Godot",gamemaker:"GameMaker"}; return E[g.engine]||""; }
+/* sıradaki: seçiliden sonraki ilk oynanabilir oyun (bozuklar atlanır) */
+function llNextOf(g){
+  const i=llIndex(g); const skipped=[];
+  for(let j=i+1;j<GAMES.length;j++){ if(GAMES[j].is_broken){ skipped.push(GAMES[j]); continue; } return {next:GAMES[j], skipped}; }
+  return {next:null, skipped};
+}
+function llRowState(g){
+  if(g.is_broken) return "broken";
+  if(g.id===LL.liveId) return "live";
+  if(LL.presented.has(g.id)) return "done";
+  const sel=GAMES.find(x=>x.id===selectedGameId);
+  if(sel && llNextOf(sel).next===g) return "next";
+  return "queue";
 }
 
 function renderHero(){
   const g = GAMES.find(x=>x.id===selectedGameId);
   const hero = $("#launcherHero"); if(!hero) return;
-  if(!g){ hero.innerHTML=`<div class="empty-state" style="grid-column:1/-1">${icon("gamepad")}<div class="es-title">${t("no_games_title")}</div><div>${t("no_games_sub")}</div></div>`; return; }
-  const cover = g.cover || placeholderCover(g);
+  if(!g){ hero.innerHTML=`<div class="ll-board band no-cover"><div class="ll-top"><span class="ll-sp"></span>${llExitBtns()}</div><div class="ll-empty"><div class="empty-state">${icon("gamepad")}
+      <div class="es-title" data-t="no_games_title">${t("no_games_title")}</div><div data-t="no_games_sub">${t("no_games_sub")}</div></div></div></div>
+`;
+    llWireExit(); return; }
   const multi = g.exes && g.exes.length>1;
-  const currentExeName = (g.exes && g.exes.length > 0) ? g.exes[g.currentExe].split("/").pop() : "";
+  const web = g.engine==="web" || g.is_web;
+  const currentExeName = (!web && g.exes && g.exes.length > 0) ? g.exes[g.currentExe].split("/").pop() : "";
+  const live = g.id===LL.liveId;
+  const no = llIndex(g)+1;
+  const prev = GAMES[llIndex(g)-1] || null;
+  const {next, skipped} = llNextOf(g);
+  const engine = web ? t("dl_row_web") : llEngine(g);
+  const mins = window.__llMinutes||CONFIG.launcher.defaultMinutes;
+  const nextSub = next ? [t("ll_up_next"), skipped.length?`${t("ll_skipping")}: ${skipped.map(s=>pad2(llIndex(s)+1)).join(", ")}`:""].filter(Boolean).join(" · ") : t("ll_up_next");
 
   hero.innerHTML = `
-    <div class="hero-art">
-      <div class="blur-fill" style="background-image:url('${cover}')"></div>
-      <div class="art-img" style="background-image:url('${cover}')"></div>
-    </div>
-    <div class="hero-info">
-      <span class="team" lang="${nameLang(g.team)}">${escHtml(g.team)}</span>
-      <h2>${escHtml(g.game)}</h2>
-      <div class="hero-chips">
-        ${g.is_broken ? `<span class="chip chip-err">${icon("alert")} ${t("broken_label")}</span>` : ""}
-        <span class="chip chip-accent">${g.engine==="web"?t("engine_web"):(g.engine||"?")}</span>
-        ${currentExeName ? `<span class="chip"><span class="mono">${escHtml(currentExeName)}</span></span>` : ""}
-      </div>
-      <div class="hero-actions">
-        ${g.is_broken ?
-          `<button class="btn btn-secondary btn-lg" disabled>${icon("alert")} ${t("unplayable_label")}</button>` :
-          `<button class="btn btn-primary btn-lg" id="heroPlay">${icon("play")}<span data-t="play">${t("play")}</span></button>`
-        }
-        ${multi?`<button class="btn btn-secondary" id="heroSwitch">${icon("cpu")}<span data-t="switch_exe">${t("switch_exe")}</span> (${g.currentExe+1}/${g.exes.length})</button>`:""}
-        <button class="btn btn-ghost btn-sm" id="heroEdit" title="${t("edit_name")}">✏️ <span data-t="edit_name">${t("edit_name")}</span></button>
-        <div class="duration-box">
-          <label for="llMinutes" data-t="time_limit">${t("time_limit")}</label>
-          <input class="input" id="llMinutes" type="number" min="0.5" max="60" step="0.5" value="${window.__llMinutes||CONFIG.launcher.defaultMinutes}">
-          <span class="muted" style="font-size:12px" data-t="min_unit">${t("min_unit")}</span>
+    <div class="ll-board band${g.cover?"":" no-cover"}">
+        <div class="ll-top">
+          <span>${live?`<span class="pict">${lxIcon("mic")}</span><span data-t="ll_now_on_stage">${t("ll_now_on_stage")}</span>`
+                      :`<span class="pict">${icon("play")}</span><span data-t="ll_selected">${t("ll_selected")}</span>`}</span>
+          <span class="ll-sp"></span>${llExitBtns()}
+        </div>
+      <div class="ll-info">
+        <div>
+          <div class="ll-no num" aria-hidden="true">${pad2(no)}</div>
+          <h1 class="ll-name${g.game.length>28?" long":""}">${escHtml(g.game)}</h1>
+          <p class="ll-team" lang="${nameLang(g.team)}">${escHtml(g.team)}</p>
+        </div>
+        <div class="ll-facts">
+          ${engine?`<span><span class="pict">${icon(web?"globe":"cpu")}</span>${escHtml(engine)}</span>`:""}
+          ${currentExeName?`<span><span class="pict">${icon("gamepad")}</span><span class="exe">${escHtml(currentExeName)}</span></span>`:""}
+          ${g.is_broken?`<span><span class="pict">${icon("alert")}</span><span class="bad" data-t="dl_row_noexe">${t("dl_row_noexe")}</span></span>`:""}
         </div>
       </div>
-    </div>`;
-  const mins=$("#llMinutes"); if(mins) mins.oninput=e=>{ window.__llMinutes=parseFloat(e.target.value)||CONFIG.launcher.defaultMinutes; };
+      ${g.cover?`<figure class="hero-art"><img class="art-img" src="${escAttr(g.cover)}" alt=""></figure>`:""}
+    </div>
+
+    <div class="ll-controls">
+      ${g.is_broken ?
+        `<button class="btn btn-lg" type="button" disabled>${icon("alert")}<span data-t="unplayable_label">${t("unplayable_label")}</span></button>` :
+        `<button class="btn btn-primary btn-lg" id="heroPlay" type="button">${icon("play")}<span data-t="play">${t("play")}</span></button>`}
+      <div class="ll-stepper" role="group" aria-label="${escAttr(t("time_limit"))}">
+        <button type="button" id="llMinus" aria-label="${escAttr(t("ll_dur_less"))}">${lxIcon("minus")}</button>
+        <label for="llMinutes"><input id="llMinutes" type="number" min="0.5" max="60" step="0.5" value="${mins}" inputmode="decimal"><small data-t="min_unit">${t("min_unit")}</small></label>
+        <button type="button" id="llPlus" aria-label="${escAttr(t("ll_dur_more"))}">${lxIcon("plus")}</button>
+      </div>
+      ${multi?`<button class="btn" id="heroSwitch" type="button">${lxIcon("swap")}<span data-t="switch_exe">${t("switch_exe")}</span><span class="tab-num">(${g.currentExe+1}/${g.exes.length})</span></button>`:""}
+      <button class="btn" id="heroEdit" type="button">${lxIcon("edit")}<span data-t="edit_name">${t("edit_name")}</span></button>
+      <span class="ll-sp"></span>
+      <label class="ll-sw"><span data-t="ll_overlay">${t("ll_overlay")}</span><input type="checkbox" class="sw" id="llOverlay" ${CONFIG.launcher.timerOverlay!==false?"checked":""}></label>
+    </div>
+
+    <nav class="ll-nav" aria-label="${escAttr(t("ll_prev"))} / ${escAttr(t("ll_up_next"))}">
+      <button class="ll-step geri" type="button" id="llPrev" ${prev?"":"disabled"}>
+        <span class="pict lg">${lxIcon("left")}</span>
+        <span class="k-no num">${prev?pad2(no-1):"—"}</span>
+        <span class="k-t"><small data-t="ll_prev">${t("ll_prev")}</small><b>${prev?escHtml(prev.game):"—"}</b></span>
+      </button>
+      <button class="ll-step ileri" type="button" id="llNext" ${next?"":"disabled"}>
+        <span class="k-no num">${next?pad2(llIndex(next)+1):"—"}</span>
+        <span class="k-t"><small>${escHtml(nextSub)}</small><b>${next?escHtml(next.game):"—"}</b></span>
+        <span class="pict lg">${lxIcon("right")}</span>
+      </button>
+    </nav>`;
+
+  const minsEl=$("#llMinutes");
+  const setMins=v=>{ v=Math.min(60,Math.max(0.5,Math.round(v*2)/2)); minsEl.value=v; window.__llMinutes=v; };
+  if(minsEl) minsEl.oninput=e=>{ window.__llMinutes=parseFloat(e.target.value)||CONFIG.launcher.defaultMinutes; };
+  if(minsEl) minsEl.onchange=()=>setMins(parseFloat(minsEl.value)||CONFIG.launcher.defaultMinutes);
+  $("#llMinus").onclick=()=>setMins((parseFloat(minsEl.value)||CONFIG.launcher.defaultMinutes)-0.5);
+  $("#llPlus").onclick=()=>setMins((parseFloat(minsEl.value)||CONFIG.launcher.defaultMinutes)+0.5);
   const play=$("#heroPlay"); if(play) play.onclick=()=>startGame(g);
   const sw=$("#heroSwitch"); if(sw) sw.onclick=()=>{ g.currentExe=(g.currentExe+1)%g.exes.length; renderHero(); };
   const ed=$("#heroEdit"); if(ed) ed.onclick=()=>editGameInfo(g);
+  const ov=$("#llOverlay"); if(ov) ov.onchange=()=>{ CONFIG.launcher.timerOverlay=ov.checked; Bridge.saveConfig(CONFIG); };
+  const pv=$("#llPrev"); if(pv&&prev) pv.onclick=()=>llSelect(prev.id);
+  const nx=$("#llNext"); if(nx&&next) nx.onclick=()=>llSelect(next.id);
+  llWireExit();
+}
+function llExitBtns(){
+  return `<button class="btn btn-ghost" id="llFull" type="button">${icon("expand")}<span data-t="ll_fullscreen">${t("ll_fullscreen")}</span></button>
+    <button class="iconbtn" id="kioskExit" type="button" aria-label="${escAttr(t("ll_exit"))}" data-tooltip="${escAttr(t("ll_exit"))}">${lxIcon("exit")}</button>`;
+}
+function llWireExit(){
+  const x=$("#kioskExit"); if(x) x.onclick=()=>navigate("download");
+  const f=$("#llFull"); if(f) f.onclick=()=>{ if(Bridge.toggleFullscreen) Bridge.toggleFullscreen(); };
+}
+function llSelect(id){
+  selectedGameId=id; renderGameRows($("#llSearch")?.value||""); renderHero();
+  const r=document.querySelector(`#llRows .game-row[data-game="${CSS.escape(id)}"]`); if(r) r.scrollIntoView({block:"nearest"});
 }
 
 async function editGameInfo(g){
@@ -3760,44 +4124,55 @@ async function editGameInfo(g){
   } else toast(t("edit_fail"),"error");
 }
 
-function placeholderCover(g){
-  const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='800'>
-    <rect width='600' height='800' fill='%23141d33'/>
-    <pattern id='p' width='28' height='28' patternUnits='userSpaceOnUse' patternTransform='rotate(45)'>
-      <rect width='14' height='28' fill='rgba(255,255,255,0.03)'/></pattern>
-    <rect width='600' height='800' fill='url(%23p)'/>
-    <text x='300' y='400' font-family='monospace' font-size='28' fill='rgba(255,255,255,0.35)' text-anchor='middle'>no cover</text>
-  </svg>`;
-  return "data:image/svg+xml;utf8,"+encodeURIComponent(svg).replace(/'/g,"%27");
-}
-
 function renderGameRows(filter=""){
   const rows=$("#llRows"); if(!rows) return;
   const f=filter.toLowerCase();
-  const list=GAMES.filter(g=>!f || g.game.toLowerCase().includes(f) || g.team.toLowerCase().includes(f));
-  const cnt=$("#llCount"); if(cnt) cnt.textContent=`${list.length} ${t("games_count")}`;
-  if(!list.length){ rows.innerHTML=`<div class="empty-state" style="padding:30px">${icon("search")}<div>—</div></div>`; return; }
+  const states=new Map(GAMES.map(g=>[g.id,llRowState(g)]));
+  const inFilter=g=>{ const s=states.get(g.id);
+    return LL.filter==="all" || (LL.filter==="problem" ? s==="broken" : (s!=="broken" && s!=="done")); };
+  const list=GAMES.filter(g=>inFilter(g) && (!f || g.game.toLowerCase().includes(f) || g.team.toLowerCase().includes(f)));
+  const done=GAMES.filter(g=>states.get(g.id)==="done").length, bad=GAMES.filter(g=>g.is_broken).length;
+  const cnt=$("#llCount");
+  if(cnt) cnt.textContent=GAMES.length?[`${GAMES.length} ${t("games_count")}`, done?`${done} ${t("ll_presented")}`:"", bad?`${bad} ${t("dl_problem_n")}`:""].filter(Boolean).join(" · "):"";
+  const nAll=$("#llN_all"), nQ=$("#llN_queue"), nP=$("#llN_problem");
+  if(nAll) nAll.textContent=GAMES.length||"";
+  if(nQ) nQ.textContent=GAMES.filter(g=>!["broken","done"].includes(states.get(g.id))).length||"";
+  if(nP) nP.textContent=bad||"";
+  if(!list.length){ rows.innerHTML=GAMES.length?`<li class="ll-none" data-t="ll_no_match">${t("ll_no_match")}</li>`:""; return; }
+  const ST={ done:[icon("check"),"ll_done"], live:["<i></i>","ll_on_stage"], next:["","ll_up_next"],
+             broken:[icon("alert"),"dl_row_noexe"], queue:["",""] };
   rows.innerHTML=list.map(g=>{
-    const init=escHtml(g.game[0]||"?");
-    const thumb=g.cover?`style="background-image:url('${g.cover}')"`:"";
-    return `<button class="game-row ${g.id===selectedGameId?"selected":""}" data-game="${escAttr(g.id)}">
-      <span class="thumb" ${thumb}>${g.cover?"":init}</span>
-      <span class="meta"><span class="team ${g.is_broken?"broken":""}" lang="${nameLang(g.team)}">${g.is_broken?"⚠ ":""}${escHtml(g.team)}</span><span class="name">${escHtml(g.game)}</span></span>
-    </button>`;
+    const s=states.get(g.id), [ic,key]=ST[s], sel=g.id===selectedGameId;
+    const sub=[g.team, g.engine==="web"||g.is_web?t("dl_row_web"):llEngine(g)].filter(Boolean).map(escHtml).join(" · ");
+    return `<li><button type="button" class="game-row ${s}${sel?" selected":""}" data-game="${escAttr(g.id)}"${sel?' aria-current="true"':""}>
+      <span class="no num">${pad2(llIndex(g)+1)}</span>
+      <span class="meta"><span class="name">${escHtml(g.game)}</span><span class="team" lang="${nameLang(g.team)}">${sub}</span></span>
+      <span class="st">${key?`${ic}<span data-t="${key}">${t(key)}</span>`:""}</span>
+    </button></li>`;
   }).join("");
   $$(".game-row",rows).forEach(b=>b.onclick=()=>{ selectedGameId=b.dataset.game; renderGameRows(filter); renderHero(); });
 }
 
 function startGame(g){
   const mins=Math.max(0.5,parseFloat($("#llMinutes")?.value)||CONFIG.launcher.defaultMinutes);
-  Bridge.launchGame(g.id,g.currentExe,mins);
+  LL.liveId=g.id; LL.presented.add(g.id);
+  renderGameRows($("#llSearch")?.value||""); renderHero();
+  Promise.resolve(Bridge.launchGame(g.id,g.currentExe,mins)).then(r=>{
+    if(r&&r.ok===false){ LL.liveId=null; LL.presented.delete(g.id);
+      renderGameRows($("#llSearch")?.value||""); renderHero(); if(r.error) toast(r.error,"error"); }
+  }).catch(()=>{});
 }
 
 function wireLauncher(){
   $("#llRefresh").onclick=()=>{
     Bridge.scanGames().then(g=>{ GAMES=g; if(!GAMES.find(x=>x.id===selectedGameId))selectedGameId=GAMES[0]?.id; renderGameRows($("#llSearch").value); renderHero(); loadCovers(); }); };
   $("#llSearch").oninput=e=>renderGameRows(e.target.value);
-  $("#kioskExit").onclick=()=>navigate("download");
+  $("#llFilter").onclick=e=>{ const b=e.target.closest("button[data-f]"); if(!b) return;
+    LL.filter=b.dataset.f; $$("#llFilter button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+    renderGameRows($("#llSearch").value); };
+  llWireExit();
+  Bridge.on("game:closed",()=>{ if(!LL.liveId) return; LL.liveId=null;
+    if(currentScreen==="launcher"){ renderGameRows($("#llSearch")?.value||""); renderHero(); } });
 }
 
 /* ============================================================
@@ -3818,11 +4193,10 @@ function showTimesUp(p){
   const msg=t("times_up");
   const kill=(mode==="kill");
   let n=Math.max(0, parseInt((p&&p.delay!=null)?p.delay:CONFIG.launcher.killDelay,10)||0);
-  const ov=el(`<div class="timesup" id="timesup">
+  const ov=el(`<div class="timesup" id="timesup" role="alert">
     <div class="tu-inner">
-      <div class="tu-flash"></div>
       <h1 class="tu-text">${msg}</h1>
-      ${kill?`<div class="tu-sub"><span id="tuCountdown">${n}</span>s · <span data-t="closing_in">${t("closing_in")}</span></div>`:""}
+      ${kill?`<div class="tu-sub"><span class="tu-n" id="tuCountdown">${n}</span><span><span data-t="ll_sec">${t("ll_sec")}</span> · <span data-t="closing_in">${t("closing_in")}</span></span></div>`:""}
     </div></div>`);
   document.body.appendChild(ov);
   if(!kill){ setTimeout(()=>{ if($("#timesup")===ov) closeTimerOverlay(); },6000); return; }

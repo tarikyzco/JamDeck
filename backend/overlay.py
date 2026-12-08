@@ -32,40 +32,98 @@ def _parent_watcher(parent_pid):
     return lambda: k32.WaitForSingleObject(handle, 0) != 0  # 0 = süreç bitti
 
 
-def run_overlay(minutes_str, accent_color="#00f2ff", parent_pid=None):
+# Tabela görünümü: vurgu rengi düz plaka, üstünde siyah/beyaz (kontrastı yüksek olan) sıkışık rakam.
+INK_DARK, INK_LIGHT = "#111312", "#ffffff"
+DONE_BG, DONE_FG = "#f2f4f1", "#111312"     # süre dolunca plaka "mürekkebe" döner (sahnedeki gibi)
+LOW_BG, LOW_FG = "#b3241b", "#ffffff"       # son 10 sn: kırmızı plaka (yanıp sönme yok)
+# Barlow Condensed tk'da yoksa Windows'un sıkışık DIN benzeri Bahnschrift'ine, o da yoksa Segoe UI'ye düş
+FONT_CANDIDATES = ("Barlow Condensed", "Bahnschrift SemiBold Condensed", "Bahnschrift", "Segoe UI Semibold", "Segoe UI")
+
+
+def _rel_lum(hex_color):
+    c = str(hex_color or "").strip().lstrip("#")
+    if len(c) == 3:
+        c = "".join(ch * 2 for ch in c)
+    try:
+        rgb = [int(c[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+    except ValueError:
+        rgb = [0, 0, 0]
+    lin = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def _contrast(a, b):
+    la, lb = _rel_lum(a), _rel_lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def _ink_on(bg):
+    """Vurgu zemini üstündeki yazı: siyah/beyazdan kontrastı yüksek olan (index.html inkOn ile aynı)."""
+    return INK_LIGHT if _contrast(bg, INK_LIGHT) > _contrast(bg, INK_DARK) else INK_DARK
+
+
+def _valid_hex(c, fallback="#ff5a1f"):
+    c = str(c or "").strip()
+    body = c.lstrip("#")
+    if len(body) in (3, 6) and all(ch in "0123456789abcdefABCDEF" for ch in body):
+        return "#" + body
+    return fallback
+
+
+def _pick_font(root):
+    try:
+        from tkinter import font as tkfont
+        fams = set(tkfont.families(root))
+    except Exception:
+        fams = set()
+    for f in FONT_CANDIDATES:
+        if f in fams:
+            return f
+    return "Segoe UI"
+
+
+def run_overlay(minutes_str, accent_color="#ff5a1f", parent_pid=None):
     parent_alive = _parent_watcher(parent_pid)
     try:
         minutes = float(minutes_str)
     except Exception:
         minutes = 5
+    accent_color = _valid_hex(accent_color)
+    accent_ink = _ink_on(accent_color)
 
     root = tk.Tk()
     root.overrideredirect(True)
     root.attributes("-topmost", True)
-    
-    # Semi-transparent dark background
-    root.configure(bg='#111111')
+    family = _pick_font(root)
+
+    # düz vurgu plakası (gölge/parıltı/çerçeve yok)
+    root.configure(bg=accent_color)
     try:
-        root.attributes("-alpha", 0.90)
+        root.attributes("-alpha", 0.95)
     except Exception:
         pass
 
     sw = root.winfo_screenwidth()
     sh = root.winfo_screenheight()
-    w = 120
-    h = 36
+    w = 132
+    h = 44
     x = (sw - w) // 2
     root.geometry(f"{w}x{h}+{x}+0") # Snapped to top edge
 
-    # Thin colored border
-    border = tk.Frame(root, bg=accent_color, bd=2)
+    # eski adlar korunur (border/inner): artık ikisi de düz plaka
+    border = tk.Frame(root, bg=accent_color, bd=0)
     border.pack(expand=True, fill="both")
-    
-    inner = tk.Frame(border, bg="#111111")
+
+    inner = tk.Frame(border, bg=accent_color)
     inner.pack(expand=True, fill="both")
 
-    label = tk.Label(inner, text="", font=("Segoe UI", 20, "bold"), fg=accent_color, bg="#111111")
+    label = tk.Label(inner, text="", font=(family, 24, "bold"), fg=accent_ink, bg=accent_color)
     label.pack(expand=True, fill="both")
+
+    def paint(bg, fg):
+        for wdg in (root, border, inner):
+            wdg.config(bg=bg)
+        label.config(bg=bg, fg=fg)
 
     # Hover effect
     is_time_up = False
@@ -76,7 +134,7 @@ def run_overlay(minutes_str, accent_color="#00f2ff", parent_pid=None):
 
     def on_leave(e):
         if is_time_up: return
-        try: root.attributes("-alpha", 0.90)
+        try: root.attributes("-alpha", 0.95)
         except: pass
 
     root.bind("<Enter>", on_enter)
@@ -107,29 +165,20 @@ def run_overlay(minutes_str, accent_color="#00f2ff", parent_pid=None):
         if rem <= 0:
             nonlocal is_time_up
             is_time_up = True
-            # TIME IS UP: Big red neon text in the center
+            # SÜRE BİTTİ: ortada büyük plaka; sahnedeki gibi mürekkep zemine döner (parıltı/yanıp sönme yok)
             try:
-                root.attributes("-alpha", 0.95)
+                root.attributes("-alpha", 1.0)   # tam opak: alttaki oyun yazıya karışmasın
             except: pass
-            
+
             gw = 800
             gh = 200
             gx = (sw - gw) // 2
             gy = (sh - gh) // 2
             root.geometry(f"{gw}x{gh}+{gx}+{gy}")
-            
-            border.config(bg="#ff1744", bd=4)
-            inner.config(bg="#050000")
-            label.config(text="SÜRE BİTTİ!", font=("Segoe UI", 72, "bold"), fg="#ff1744", bg="#050000")
-            
-            # Flash neon
-            def flash_neon():
-                current_color = label.cget("fg")
-                next_color = "#ffffff" if current_color == "#ff1744" else "#ff1744"
-                label.config(fg=next_color)
-                root.after(150, flash_neon)
-            flash_neon()
-            
+
+            paint(DONE_BG, DONE_FG)
+            label.config(text="Süre bitti", font=(family, 80, "bold"))
+
             # Esc çalışsın diye odak al; api.py kapatamazsa kendiliğinden kapan
             root.focus_force()
             root.after(int(TIMEUP_AUTOCLOSE_SEC * 1000), root.destroy)
@@ -138,15 +187,12 @@ def run_overlay(minutes_str, accent_color="#00f2ff", parent_pid=None):
         m = rem // 60
         s = rem % 60
         
-        # Flash red if under 10 seconds
+        # son 10 saniye: kırmızı plaka (sabit; renk tek başına değil, sayı zaten okunuyor)
         if rem <= 10:
-            color = "#ff1744" if rem % 2 == 0 else accent_color
-            label.config(fg=color)
-            border.config(bg=color)
+            paint(LOW_BG, LOW_FG)
         else:
-            label.config(fg=accent_color)
-            border.config(bg=accent_color)
-            
+            paint(accent_color, accent_ink)
+
         label.config(text=f"{m:02d}:{s:02d}")
         root.after(200, update)
 

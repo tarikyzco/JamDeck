@@ -58,27 +58,35 @@ const inkCr = await page.evaluate(()=>{ const cs=getComputedStyle(document.docum
   return { i, cr: contrastRatio(a,i), other: contrastRatio(a, i==='#ffffff'?'#111312':'#ffffff') }; });
 step('--accent-ink is the higher-contrast ink', inkCr.cr >= inkCr.other && inkCr.cr >= 4.5, JSON.stringify(inkCr));
 
-// 7. custom color: change bg -> bg AND bg2 derive, preset=custom
+// 7. custom color (Tabela: yalnız vurgu + ikincil vurgu): accent değişir -> preset=custom, --accent canlı
 await page.evaluate(()=>{
-  const inp=document.querySelector('[data-col="bg"]'); inp.value='#220011'; inp.dispatchEvent(new Event('input',{bubbles:true}));
+  const inp=document.querySelector('[data-col="accent"]'); inp.value='#5b34e6'; inp.dispatchEvent(new Event('input',{bubbles:true}));
 });
 await page.waitForTimeout(150);
-const cfgColors = await page.evaluate(()=>({bg:CONFIG.theme.colors.bg, bg2:CONFIG.theme.colors.bg2, preset:CONFIG.theme.preset}));
-step('custom bg sets bg + bg2 + preset=custom', cfgColors.bg==='#220011' && cfgColors.bg2==='#220011' && cfgColors.preset==='custom', JSON.stringify(cfgColors));
+const cfgColors = await page.evaluate(()=>({accent:CONFIG.theme.colors.accent, preset:CONFIG.theme.preset,
+  css:getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()}));
+step('custom accent sets accent + preset=custom + --accent', cfgColors.accent==='#5b34e6' && cfgColors.preset==='custom' && cfgColors.css==='#5b34e6', JSON.stringify(cfgColors));
 
-// 8. radius + glow sliders update CSS vars
-await page.evaluate(()=>{ const r=document.querySelector('#suRadius'); r.value=8; r.dispatchEvent(new Event('input',{bubbles:true})); });
-await page.waitForTimeout(120);
-// Tabela: köşe 3px sabittir; köşe ayarı config'e yazılır ama arayüz yuvarlaklığını DEĞİŞTİRMEZ
-const radiusVar = await page.evaluate(()=>({ cfg: CONFIG.theme.radius,
-  legacy: document.documentElement.style.getPropertyValue('--legacy-radius').trim(),
-  r: getComputedStyle(document.documentElement).getPropertyValue('--r').trim(),
-  btn: getComputedStyle(document.querySelector('.btn')).borderTopLeftRadius }));
-step('radius slider stored but UI stays 3px (Tabela)', radiusVar.cfg === 8 && radiusVar.legacy === '8px' && radiusVar.r === '3px' && radiusVar.btn === '3px', JSON.stringify(radiusVar));
-await page.evaluate(()=>{ const g=document.querySelector('#suGlow'); g.value=2; g.dispatchEvent(new Event('input',{bubbles:true})); });
-await page.waitForTimeout(120);
-const glowVar = await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--glow-a').trim());
-step('glow slider updates --glow-a', glowVar === '60%', glowVar);
+// 8. Tabela'da etkisiz ayarlar (köşe, parıltı, zemin/yüzey/metin rengi, ad/slogan boyutu, arka plan görseli):
+//    kontrolleri yok; eski config değerleri hata vermeden okunur ve arayüz köşesi 3px kalır
+const legacyCtl = await page.evaluate(()=>['#suRadius','#suGlow','#suNameSize','#suTagSize','#dzBg','[data-col="bg"]','[data-col="surface"]','[data-col="text"]']
+  .filter(sel=>document.querySelector(sel)));
+step('ineffective setting controls removed', legacyCtl.length === 0, JSON.stringify(legacyCtl));
+const radiusVar = await page.evaluate(()=>{ CONFIG.theme.radius=8; CONFIG.theme.glow=2; CONFIG.jam.nameSize=30; applyConfig(CONFIG);
+  return { cfg: CONFIG.theme.radius, legacy: document.documentElement.style.getPropertyValue('--legacy-radius').trim(),
+    r: getComputedStyle(document.documentElement).getPropertyValue('--r').trim(),
+    btn: getComputedStyle(document.querySelector('.btn')).borderTopLeftRadius }; });
+step('legacy radius/glow in config load, UI stays 3px (Tabela)', radiusVar.cfg === 8 && radiusVar.legacy === '8px' && radiusVar.r === '3px' && radiusVar.btn === '3px', JSON.stringify(radiusVar));
+
+// 8b. görünüm segmenti: açık/koyu CONFIG.theme.uiMode'a yazılır ve data-mode'u değiştirir
+await page.click('[data-su-mode="light"]');
+await page.waitForTimeout(150);
+const modeL = await page.evaluate(()=>({m:document.documentElement.dataset.mode, ui:CONFIG.theme.uiMode,
+  pressed:document.querySelector('[data-su-mode="light"]').getAttribute('aria-pressed')}));
+step('mode segment switches to light', modeL.m==='light' && modeL.ui==='light' && modeL.pressed==='true', JSON.stringify(modeL));
+await page.click('[data-su-mode="dark"]');
+await page.waitForTimeout(150);
+step('mode segment switches back to dark', await page.evaluate(()=>document.documentElement.dataset.mode==='dark'));
 
 // 9. language switch TR/EN
 // dil seçici artık 7 dilli açılır liste (eskiden TR/EN butonları)

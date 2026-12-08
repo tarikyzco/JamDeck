@@ -473,6 +473,12 @@ def _make_handler(get_state):
                 if path == "/config.json":
                     body = json.dumps(get_state()).encode("utf-8")
                     self.wfile.write(self._send(body, "application/json; charset=utf-8"))
+                elif path.startswith("/fonts/"):
+                    try:
+                        from backend.fonts import send_font
+                    except ImportError:
+                        from fonts import send_font
+                    send_font(self, path)
                 elif path in ("/", "/index.html"):
                     self.wfile.write(self._send(PAGE.encode("utf-8"), "text/html; charset=utf-8"))
                 else:

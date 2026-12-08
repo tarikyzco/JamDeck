@@ -20,7 +20,8 @@ const log = [];
 function step(name, ok, extra='') { log.push(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? ' — ' + extra : ''}`); }
 
 // 1. shell rendered
-step('shell renders (sidebar present)', !!(await page.$('.sidebar')));
+// Tabela: kabuk artık üst bant (header#sidebar.topbar); id geri uyum için korunur
+step('shell renders (top band present)', !!(await page.$('header#sidebar.topbar')));
 step('default logo placeholder', ((await page.$eval('.logo-ph', el => el.textContent).catch(()=>''))).includes('GAME JAM'));
 
 // 2. navigate to setup
@@ -41,8 +42,8 @@ step('effect thumbnail canvas sized', thumbSize.w > 0 && thumbSize.h > 0, JSON.s
 // 5. change jam name -> sidebar brand updates live
 await page.fill('#suName', 'NeonJam 2027');
 await page.waitForTimeout(150);
-const brandName = await page.$eval('.sidebar .jam-name', el => el.textContent).catch(()=>'');
-step('jam name updates sidebar brand', brandName === 'NeonJam 2027', `brand="${brandName}"`);
+const brandName = await page.$eval('#sidebar .jam-name', el => el.textContent).catch(()=>'');
+step('jam name updates top band brand', brandName === 'NeonJam 2027', `brand="${brandName}"`);
 
 // 6. pick a preset -> accent + accent-ink vars change
 const accentBefore = await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
@@ -52,6 +53,10 @@ const accentAfter = await page.evaluate(()=>getComputedStyle(document.documentEl
 step('preset switch changes --accent', accentBefore !== accentAfter, `${accentBefore} -> ${accentAfter}`);
 const ink = await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--accent-ink').trim());
 step('--accent-ink applied', ink.length > 0, ink);
+// Tabela: vurgu üstü yazı WCAG kontrastıyla seçilir (siyah/beyazdan yüksek olanı), preset değeri değil
+const inkCr = await page.evaluate(()=>{ const cs=getComputedStyle(document.documentElement); const a=cs.getPropertyValue('--accent').trim(), i=cs.getPropertyValue('--accent-ink').trim();
+  return { i, cr: contrastRatio(a,i), other: contrastRatio(a, i==='#ffffff'?'#111312':'#ffffff') }; });
+step('--accent-ink is the higher-contrast ink', inkCr.cr >= inkCr.other && inkCr.cr >= 4.5, JSON.stringify(inkCr));
 
 // 7. custom color: change bg -> bg AND bg2 derive, preset=custom
 await page.evaluate(()=>{
@@ -64,8 +69,12 @@ step('custom bg sets bg + bg2 + preset=custom', cfgColors.bg==='#220011' && cfgC
 // 8. radius + glow sliders update CSS vars
 await page.evaluate(()=>{ const r=document.querySelector('#suRadius'); r.value=8; r.dispatchEvent(new Event('input',{bubbles:true})); });
 await page.waitForTimeout(120);
-const radiusVar = await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--radius').trim());
-step('radius slider updates --radius', radiusVar === '8px', radiusVar);
+// Tabela: köşe 3px sabittir; köşe ayarı config'e yazılır ama arayüz yuvarlaklığını DEĞİŞTİRMEZ
+const radiusVar = await page.evaluate(()=>({ cfg: CONFIG.theme.radius,
+  legacy: document.documentElement.style.getPropertyValue('--legacy-radius').trim(),
+  r: getComputedStyle(document.documentElement).getPropertyValue('--r').trim(),
+  btn: getComputedStyle(document.querySelector('.btn')).borderTopLeftRadius }));
+step('radius slider stored but UI stays 3px (Tabela)', radiusVar.cfg === 8 && radiusVar.legacy === '8px' && radiusVar.r === '3px' && radiusVar.btn === '3px', JSON.stringify(radiusVar));
 await page.evaluate(()=>{ const g=document.querySelector('#suGlow'); g.value=2; g.dispatchEvent(new Event('input',{bubbles:true})); });
 await page.waitForTimeout(120);
 const glowVar = await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--glow-a').trim());

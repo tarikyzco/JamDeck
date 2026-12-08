@@ -14,297 +14,589 @@
 -->
 <style>
 /* ============================================================
-   JamDeck V2 — Base CSS (Faz 5 yeniden tasarım)
-   Her renk var(--…) üzerinden gelir; sabit hex YOK (tema preset
-   verisi JS'teki THEME_PRESETS sözlüğünde yaşar).
-   --accent-ink: accent dolgu üstündeki metin rengi.
-   --glow-a (0–60%): parıltı şiddeti; --glow bundan türetilir.
+   JamDeck — TABELA tasarım sistemi · TEMEL (token + bileşen + kabuk)
+   Kaynak: tasarim/yeniden/tabela/stil.css (havalimanı yönlendirme tabelası).
+   Kurallar: düzenleyicinin vurgusu DÜZ PANEL ZEMİNİDİR (yazı rengi değil);
+   rakamlar Barlow Condensed; piktogram = siyah kare içinde çizgi ikon;
+   2px düz cetvel çizgisi; gölge / degrade / cam / parıltı YOK; köşe 3px.
+   Hareket: yalnız transform / opacity / renk, ≤200ms, reduced-motion'da kapalı.
+
+   DOSYA DÜZENİ (sonraki ajanlar için):
+     1. @font-face            4. Taban (gövde, seçim, kaydırma, odak)
+     2. Tokenlar (açık/koyu)  5. Ortak bileşenler
+     3. Uyumluluk katmanı     6. Uygulama kabuğu (üst bant, ana alan)
+     7. EKRAN blokları (açılış/kapanış işaretli; bkz. 7. bölüm başı)
+   Her ekran ajanı YALNIZ kendi bloğunu değiştirir; ortak bir şey gerekiyorsa
+   bu dosyanın üst kısmına (5. bölüme) ekler.
    ============================================================ */
 
-/* ─────────────────────────── TEMA DEĞİŞKENLERİ ─────────────────────────── */
+/* ─────────────────────────── 1 · FONTLAR (yerel, çevrimdışı) ─────────────────────────── */
+@font-face{font-family:"Barlow"; src:url("fonts/barlow-400.woff2") format("woff2"); font-weight:400; font-style:normal; font-display:swap}
+@font-face{font-family:"Barlow"; src:url("fonts/barlow-500.woff2") format("woff2"); font-weight:500; font-style:normal; font-display:swap}
+@font-face{font-family:"Barlow"; src:url("fonts/barlow-600.woff2") format("woff2"); font-weight:600; font-style:normal; font-display:swap}
+@font-face{font-family:"Barlow Condensed"; src:url("fonts/barlowc-600.woff2") format("woff2"); font-weight:600; font-style:normal; font-display:swap}
+@font-face{font-family:"Barlow Condensed"; src:url("fonts/barlowc-700.woff2") format("woff2"); font-weight:700; font-style:normal; font-display:swap}
+
+/* ─────────────────────────── 2 · TOKENLAR ─────────────────────────── */
 :root{
-  /* Studio (varsayılan koyu tema) */
-  --bg:#000000; --bg-2:#0a0a0a;
-  --surface:#0a0a0a; --surface-2:#171717; --border:#262626;
-  --accent:#ededed; --accent-2:#3b82f6; --accent-ink:#0a0a0a;
-  --text:#ededed; --text-muted:#a1a1a1;
-  --success:#22c55e; --warning:#f59e0b; --error:#ef4444;
-  --radius:8px; --radius-sm:4px;
-  --glow-a:0%;
-  --glow:0 0 22px color-mix(in srgb, var(--accent) var(--glow-a), transparent);
-  --shadow:0 6px 24px color-mix(in srgb, var(--bg) 55%, transparent);
-  --font-display:system-ui,-apple-system,"Segoe UI",sans-serif;
-  --font-body:system-ui,-apple-system,"Segoe UI",sans-serif;
-  --font-mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;
-  /* oy grupları (sonuç çubukları) */
-  --g-jury:var(--accent); --g-aud:var(--accent-2); --g-team:var(--success);
-  /* marka yazı boyutları + fontları (Kurulum'dan ayarlanır) */
-  --name-size:14px; --tag-size:11px;
-  --name-font:var(--font-display); --tag-font:var(--font-body);
+  /* düzenleyici girdisi — applyTheme() yazar (inline). Buradakiler yalnız ilk boyama. */
+  --accent:#ff5a1f;      --accent-ink:#111312;    /* vurgu panel zemini + üstündeki yazı (WCAG ile seçilir) */
+  --accent-2:#1f7a8c;    --accent-2-ink:#ffffff;  /* ikincil panel (ör. sunucu şeridi) */
+  --accent-text:#111312; --accent-2-text:#111312; /* vurgu YAZI olarak gerekirse: zeminde ≥4.5:1 olacak kadar koyulaştırılmış */
+  --band-edge:transparent;                        /* vurgu zemine çok yakınsa bandın alt çizgisi (JS) */
+
+  /* nötrler — mod belirler, düzenleyici değiştirmez */
+  --bg:#eef0ee;       /* sayfa */
+  --surface:#ffffff;  /* girdi, modal, tablo zemini */
+  --ink:#111312;      /* metin, cetvel, birincil düğme dolgusu */
+  --ink-2:#474c49;    /* ikincil metin (≥7:1) */
+  --hair:#c5c9c5;     /* 1px satır ayırıcı */
+  --field:#7c827e;    /* girdi kenarı, kaydırma çubuğu (≥3:1) */
+  --tint:color-mix(in srgb, var(--ink) 6%, transparent);   /* hover zemini */
+  --tint-2:color-mix(in srgb, var(--ink) 12%, transparent);/* basılı / çubuk izi */
+  --ok:#17703a; --warn:#8a5a00; --crit:#b3241b;           /* durum — vurgudan bağımsız */
+  --pict:#111312; --pict-ink:#ffffff;                      /* piktogram karesi */
+
+  /* yazı */
+  --font-text:"Barlow","Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --font-num:"Barlow Condensed","Barlow","Segoe UI","Yu Gothic UI",sans-serif;   /* rakam, numara, skor */
+  --font-code:ui-monospace,"Cascadia Mono",Consolas,monospace;                   /* yalnız kod/adres/kod-çipi */
+  --fs-xs:12px; --fs-sm:13px; --fs-body:15px; --fs-lg:17px; --fs-h3:20px; --fs-h2:24px; --fs-h1:28px;
+
+  /* ölçü */
+  --r:3px; --r-pict:2px;
+  --rule:2px solid var(--ink); --hairline:1px solid var(--hair);
+  --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:20px; --sp-6:24px; --sp-8:32px;
+  --ctl-h:40px; --ctl-h-sm:32px; --ctl-h-lg:56px; --field-h:36px;
+  --band-h:64px;
+
+  /* hareket */
+  --ease:cubic-bezier(.16,1,.3,1); --dur:.16s;
+  color-scheme:light;
 }
-:root[data-mode="light"]{
-  --shadow:0 6px 20px color-mix(in srgb, var(--text) 10%, transparent);
+html[data-mode="dark"]{
+  --bg:#0d0e0d; --surface:#181a19; --ink:#f2f4f1; --ink-2:#a8ada9; --hair:#353936; --field:#7d837f;
+  --ok:#5fd08a; --warn:#e0a640; --crit:#ff8478; --pict:#f2f4f1; --pict-ink:#0d0e0d;
+  color-scheme:dark;
 }
 
-/* ─────────────────────────────── TABAN ─────────────────────────────── */
-*{box-sizing:border-box; margin:0; padding:0}
+/* ─────────────────────────── 3 · UYUMLULUK KATMANI (GEÇİCİ) ───────────────────────────
+   Eski (v3) değişken adları → Tabela tokenları. Ekran blokları hâlâ bu adları kullanıyor;
+   her ekran yeniden kurulurken kendi bloğundan bu adları temizler. YENİ KODDA KULLANMAYIN.
+   Hepsi kalkınca bu bölüm silinir.                                                         */
+:root{
+  --text:var(--ink); --text-muted:var(--ink-2);
+  --bg-2:color-mix(in srgb, var(--ink) 4%, var(--bg));
+  --surface-2:color-mix(in srgb, var(--ink) 6%, var(--surface));
+  --border:var(--hair);
+  --success:var(--ok); --warning:var(--warn); --error:var(--crit);
+  --radius:var(--r); --radius-sm:var(--r);          /* eski "köşe" ayarı artık buraya yazılmaz */
+  --glow:0 0 0 transparent; --shadow:0 0 0 transparent;   /* parıltı/gölge yok */
+  --glow-a:0%;                                       /* Kurulum'daki parıltı kaydırıcısı yazar; kullanılmıyor */
+  --font-display:var(--font-text); --font-body:var(--font-text); --font-mono:var(--font-code);
+  /* oy grupları (sonuç çubukları) */
+  --g-jury:var(--accent); --g-aud:var(--accent-2); --g-team:var(--ok);
+  /* marka yazısı (Kurulum'dan) — bant yalnız fontu kullanır, boyutu değil */
+  --name-size:14px; --tag-size:11px; --name-font:var(--font-text); --tag-font:var(--font-text);
+}
+
+/* ─────────────────────────── 4 · TABAN ─────────────────────────── */
+*,*::before,*::after{box-sizing:border-box}
+*{margin:0; padding:0}
 html,body{height:100%}
 body{
-  background:var(--bg); color:var(--text);
-  font:14px/1.5 var(--font-body); overflow:hidden;
-  -webkit-font-smoothing:antialiased;
-  transition:background .25s ease, color .25s ease;
+  background:var(--bg); color:var(--ink);
+  font:400 var(--fs-body)/1.4 var(--font-text); overflow:hidden;
+  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
+  transition:background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
-button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
-input,select,textarea{font-family:inherit}
-::selection{background:color-mix(in srgb, var(--accent) 30%, transparent)}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-::-webkit-scrollbar{width:10px; height:10px}
-::-webkit-scrollbar-thumb{background:var(--surface-2); border-radius:8px; border:2px solid var(--bg)}
+button{font:inherit; cursor:pointer; border:none; background:none; color:inherit}
+input,select,textarea{font:inherit; color:inherit}
+h1,h2,h3{font-family:var(--font-text); font-weight:600; letter-spacing:-.01em; text-wrap:balance; line-height:1.15}
+a{color:inherit; text-underline-offset:3px}
+img{max-width:100%}
+::selection{background:var(--ink); color:var(--bg)}
+:focus-visible{outline:3px solid var(--ink); outline-offset:2px}
+.band :focus-visible,.on-accent :focus-visible{outline-color:var(--accent-ink)}
+.on-accent2 :focus-visible{outline-color:var(--accent-2-ink)}
+*{scrollbar-width:thin; scrollbar-color:var(--field) transparent}
+::-webkit-scrollbar{width:12px; height:12px}
+::-webkit-scrollbar-thumb{background:var(--field); border:3px solid var(--bg); border-radius:0}
 ::-webkit-scrollbar-track{background:transparent}
-h1,h2,h3{font-family:var(--font-display)}
-.mono{font-family:var(--font-mono)}
-.muted{color:var(--text-muted)}
+::placeholder{color:var(--ink-2); opacity:1}
+#bg-canvas,.bg-veil{display:none}   /* yönetim ekranlarında arka plan efekti yok (Tabela) */
 
-/* ───────────────────────────── APP KABUĞU ───────────────────────────── */
-#bg-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
-.bg-veil{
-  position:fixed;inset:0;z-index:1;pointer-events:none;
-  background:
-    radial-gradient(900px 500px at 80% -10%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 70%),
-    radial-gradient(700px 500px at -10% 100%, color-mix(in srgb, var(--accent-2) 8%, transparent), transparent 70%);
-}
-#app{position:relative;z-index:2;height:100vh;display:flex}
+/* yardımcılar */
+.mono{font-family:var(--font-code)}
+.muted{color:var(--ink-2)}
+.num{font-family:var(--font-num); font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.01em; line-height:.82}
+.tab-num{font-variant-numeric:tabular-nums}
+.sr,.sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap}
+.band{background:var(--accent); color:var(--accent-ink)}           /* vurgu paneli */
+.on-accent{background:var(--accent); color:var(--accent-ink)}
+.on-accent2{background:var(--accent-2); color:var(--accent-2-ink)}
+.rule-top{border-top:var(--rule)} .rule-bottom{border-bottom:var(--rule)}
 
-/* ────────────────────────────── SIDEBAR ────────────────────────────── */
-.sidebar{
-  position:relative; width:240px; flex:0 0 240px; height:100%;
-  display:flex; flex-direction:column; gap:4px; padding:18px 14px 14px;
-  background:color-mix(in srgb, var(--surface) 72%, transparent);
-  backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
-  border-right:1px solid var(--border); z-index:30;
-}
-.brand{display:flex; flex-direction:column; gap:10px; padding:4px 6px 16px}
-.logo-ph{
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
-  border:1.5px dashed color-mix(in srgb, var(--text-muted) 45%, transparent);
-  border-radius:var(--radius-sm); padding:14px 8px;
-  font-family:var(--font-display); font-weight:800; letter-spacing:.14em;
-  color:var(--text-muted); text-align:center; line-height:1.15; font-size:17px;
-}
-.brand-logo-img{width:100%;max-height:220px;object-fit:contain;display:block}
-.brand .jam-name{
-  text-align:center; font-family:var(--name-font); font-weight:700;
-  font-size:var(--name-size); letter-spacing:.06em; color:var(--text);
-}
-.brand .jam-tag{
-  text-align:center; font-family:var(--tag-font); font-size:var(--tag-size); color:var(--text-muted);
-  letter-spacing:.16em; text-transform:uppercase;
-}
-.nav{display:flex; flex-direction:column; gap:3px; flex:1}
-.nav-item{
-  display:flex; align-items:center; gap:11px; padding:9px 12px;
-  border-radius:var(--radius-sm); border:1px solid transparent;
-  color:var(--text-muted); font-weight:600; font-size:13.5px;
-  cursor:pointer; user-select:none; background:none; width:100%; text-align:left;
-  font-family:var(--font-body); transition:background .16s, color .16s, border-color .16s;
-}
-.nav-item svg{width:18px;height:18px;flex:0 0 18px}
-.nav-item:hover{background:color-mix(in srgb, var(--text) 5%, transparent); color:var(--text)}
-.nav-item.active{
-  background:color-mix(in srgb, var(--accent) 12%, transparent);
-  border-color:color-mix(in srgb, var(--accent) 28%, transparent);
-  color:var(--accent);
-}
-.nav-sep{flex:1}
-.sidebar-foot{display:flex; flex-direction:column; gap:10px; padding-top:10px; border-top:1px solid var(--border)}
-.sidebar-foot .row{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 4px}
-.sidebar-foot .foot-logo{height:40px;width:auto;align-self:center;margin-bottom:2px;opacity:.95}
-.version{font:10.5px var(--font-mono); color:var(--text-muted); text-align:center; letter-spacing:.06em}
+/* ─────────────────────────── 5 · ORTAK BİLEŞENLER ─────────────────────────── */
 
-/* ─────────────────────────────── MAIN ─────────────────────────────── */
-.main{position:relative; z-index:1; flex:1; min-width:0; height:100vh; overflow-y:auto}
-.screen{display:none; padding:26px 28px 40px; max-width:1380px; margin:0 auto}
-.screen.active{display:block; animation:screenIn .22s ease}
-@keyframes screenIn{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
-.page-head{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:18px; flex-wrap:wrap}
-.page-head h1{font-size:24px; font-weight:800; letter-spacing:-.01em}
-.page-head p{color:var(--text-muted); font-size:13px; margin-top:3px}
-.page-head .head-actions{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+/* ── 5.1 piktogram: siyah kare içinde çizgi ikon ──  <span class="pict">${icon("clock")}</span>  (.lg 40 · .xl 64) */
+.pict{display:inline-grid; place-items:center; width:28px; height:28px; flex:none;
+  background:var(--pict); color:var(--pict-ink); border-radius:var(--r-pict)}
+.pict svg{width:18px; height:18px; stroke-width:2}
+.pict.lg{width:40px; height:40px} .pict.lg svg{width:26px; height:26px}
+.pict.xl{width:64px; height:64px} .pict.xl svg{width:40px; height:40px}
+.band .pict,.on-accent .pict{background:#111312; color:#fff}
+.on-accent2 .pict{background:var(--accent-2-ink); color:var(--accent-2)}
 
-/* ─────────────────────────────── KART ─────────────────────────────── */
-.card{
-  background:color-mix(in srgb, var(--surface) 82%, transparent);
-  backdrop-filter:blur(10px);
-  border:1px solid var(--border); border-radius:var(--radius);
-  padding:16px 18px;
-  box-shadow:var(--shadow);
-}
-.card.featured{
-  border-color:color-mix(in srgb, var(--accent) 35%, var(--border));
-  box-shadow:var(--glow), var(--shadow);
-}
-.card-head{display:flex; align-items:center; gap:9px; margin-bottom:13px}
-.card-head svg{width:15px;height:15px;color:var(--accent);flex:0 0 15px}
-.card-title{font-size:13px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:var(--text)}
-.card-head .spacer{flex:1}
-
-/* ────────────────────────────── BUTONLAR ────────────────────────────── */
+/* ── 5.2 düğme ──
+   .btn (=ikincil, çerçeveli) · .btn-primary|.primary (mürekkep dolgu) · .btn-ghost|.plain (çerçevesiz)
+   .btn-danger|.danger · boyut .btn-sm|.sm  .btn-lg|.lg · disabled · .loading (+ <span class="btn-spinner">)  */
 .btn{
   display:inline-flex; align-items:center; justify-content:center; gap:8px;
-  padding:8px 15px; border-radius:var(--radius-sm); border:1px solid transparent;
-  font:600 13px var(--font-body); color:var(--text); cursor:pointer; user-select:none;
-  background:transparent; white-space:nowrap;
-  transition:transform .15s, box-shadow .2s, background .16s, border-color .16s, opacity .16s, filter .16s;
+  min-height:var(--ctl-h); padding:0 16px; border:2px solid var(--ink); border-radius:var(--r);
+  background:transparent; color:var(--ink); font:600 var(--fs-body)/1.1 var(--font-text);
+  cursor:pointer; user-select:none; white-space:nowrap; text-decoration:none;
+  transition:background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease), transform .1s var(--ease);
 }
-.btn svg{width:16px;height:16px}
-.btn:active{transform:translateY(1px) scale(.99)}
-.btn:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-.btn-primary{
-  background:var(--accent);
-  color:var(--accent-ink); box-shadow:var(--glow); font-weight:700;
-}
-.btn-primary:hover{filter:brightness(1.08)}
-.btn-secondary{background:var(--surface-2); border-color:var(--border)}
-.btn-secondary:hover{border-color:color-mix(in srgb, var(--accent) 40%, var(--border)); color:var(--accent)}
-.btn-danger{background:color-mix(in srgb, var(--error) 14%, transparent); border-color:color-mix(in srgb, var(--error) 40%, transparent); color:var(--error)}
-.btn-danger:hover{background:color-mix(in srgb, var(--error) 24%, transparent)}
-.btn-ghost{color:var(--text-muted)}
-.btn-ghost:hover{background:color-mix(in srgb, var(--text) 6%, transparent); color:var(--text)}
-.btn-lg{padding:12px 22px; font-size:14.5px; border-radius:calc(var(--radius-sm) + 3px)}
-.btn-lg svg{width:19px;height:19px}
-.btn-sm{padding:5px 10px; font-size:12px}
-.btn-sm svg{width:14px;height:14px}
-.btn[disabled],.btn:disabled{opacity:.45; cursor:not-allowed; box-shadow:none; pointer-events:none}
+.btn svg{width:18px; height:18px; flex:none}
+.btn:hover{background:var(--tint-2)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible{outline:3px solid var(--ink); outline-offset:2px}
+/* .btn-secondary = varsayılan .btn görünümü (ek kural yok) */
+.btn-primary,.btn.primary{background:var(--ink); color:var(--bg); border-color:var(--ink)}
+.btn-primary:hover,.btn.primary:hover{background:color-mix(in srgb, var(--ink) 84%, var(--bg))}
+.btn-ghost,.btn.plain{border-color:transparent; padding:0 10px}
+.btn-ghost:hover,.btn.plain:hover{background:var(--tint-2)}
+.btn-danger,.btn.danger{border-color:var(--crit); color:var(--crit)}
+.btn-danger:hover,.btn.danger:hover{background:color-mix(in srgb, var(--crit) 12%, transparent)}
+.btn-lg,.btn.lg{min-height:var(--ctl-h-lg); padding:0 26px; font-size:19px}
+.btn-lg svg,.btn.lg svg{width:22px; height:22px}
+.btn-sm,.btn.sm{min-height:var(--ctl-h-sm); padding:0 10px; font-size:14px; border-width:1.5px; gap:6px}
+.btn-sm svg,.btn.sm svg{width:16px; height:16px}
+.btn-ghost.btn-sm{padding:0 8px}
+.btn-dashed{width:100%; border-width:1.5px}          /* eski "kesik çizgili ekle" düğmesi: düz çerçeve */
+.btn[disabled],.btn:disabled{opacity:.45; cursor:not-allowed; pointer-events:none; transform:none}
 .btn.loading{pointer-events:none}
 .btn.loading .btn-spinner{display:inline-block}
-.btn-spinner{display:none;width:14px;height:14px;flex:0 0 14px;border-radius:50%;
-  border:2px solid color-mix(in srgb,currentColor 30%,transparent);
-  border-top-color:currentColor;animation:spin .7s linear infinite}
+.btn-spinner{display:none; width:16px; height:16px; flex:0 0 16px; border-radius:50%;
+  border:2px solid color-mix(in srgb, currentColor 30%, transparent); border-top-color:currentColor;
+  animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
-.links-loading{display:flex;align-items:center;gap:10px;padding:16px 4px;color:var(--text-muted);font-size:12.5px}
-.links-loading::before{content:"";width:16px;height:16px;flex:0 0 16px;border-radius:50%;border:2px solid color-mix(in srgb,var(--text-muted) 30%,transparent);border-top-color:var(--accent);animation:spin .7s linear infinite}
-.btn-dashed{border:1.5px dashed var(--border); color:var(--text-muted); width:100%; justify-content:center}
-.btn-dashed:hover{border-color:var(--accent); color:var(--accent)}
+/* vurgu paneli üstünde */
+.band .btn,.on-accent .btn{border-color:var(--accent-ink); color:var(--accent-ink)}
+.band .btn:hover,.on-accent .btn:hover{background:color-mix(in srgb, var(--accent-ink) 14%, transparent)}
+.band .btn-primary,.band .btn.primary,.on-accent .btn-primary,.on-accent .btn.primary{background:var(--accent-ink); color:var(--accent)}
+.on-accent2 .btn{border-color:var(--accent-2-ink); color:var(--accent-2-ink)}
+.on-accent2 .btn:hover{background:color-mix(in srgb, var(--accent-2-ink) 16%, transparent)}
+/* ikon düğmesi (yalnız ikon; aria-label zorunlu) */
+.iconbtn{display:inline-grid; place-items:center; width:36px; height:36px; flex:none; border-radius:var(--r);
+  color:inherit; cursor:pointer; transition:background-color var(--dur) var(--ease)}
+.iconbtn svg{width:20px; height:20px}
+.iconbtn:hover{background:color-mix(in srgb, currentColor 14%, transparent)}
+.iconbtn:focus-visible{outline:3px solid currentColor; outline-offset:1px}
 
-/* ───────────────────────────── ÇİP / ROZET ───────────────────────────── */
-.chip{
-  display:inline-flex; align-items:center; gap:6px; padding:3px 10px;
-  border-radius:999px; font:600 11.5px var(--font-body);
-  background:var(--surface-2); border:1px solid var(--border); color:var(--text-muted);
-}
-.chip svg{width:13px;height:13px}
-.chip .dot{width:7px; height:7px; border-radius:50%; background:var(--text-muted); flex:0 0 7px}
-.chip-accent{background:color-mix(in srgb, var(--accent) 13%, transparent); border-color:color-mix(in srgb, var(--accent) 35%, transparent); color:var(--accent)}
-.chip-accent .dot{background:var(--accent)}
-.chip-ok{background:color-mix(in srgb, var(--success) 13%, transparent); border-color:color-mix(in srgb, var(--success) 35%, transparent); color:var(--success)}
-.chip-ok .dot{background:var(--success)}
-.chip-warn{background:color-mix(in srgb, var(--warning) 13%, transparent); border-color:color-mix(in srgb, var(--warning) 35%, transparent); color:var(--warning)}
-.chip-warn .dot{background:var(--warning)}
-.chip-err{background:color-mix(in srgb, var(--error) 13%, transparent); border-color:color-mix(in srgb, var(--error) 35%, transparent); color:var(--error)}
-.chip-err .dot{background:var(--error)}
-.chip .mono{font-size:11px}
+/* ── 5.3 rozet / durum etiketi ──
+   .chip (nötr çerçeve) · .chip-ok / .chip-warn / .chip-err (anlam) · .chip-accent (şimdi/seçili: vurgu dolgu)
+   içinde isteğe bağlı <span class="dot"></span>                                                           */
+.chip{display:inline-flex; align-items:center; gap:6px; min-height:26px; padding:2px 9px;
+  border:1.5px solid var(--hair); border-radius:var(--r); background:transparent;
+  font:500 var(--fs-sm)/1.2 var(--font-text); color:var(--ink-2); white-space:nowrap}
+.chip b{color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums}
+.chip svg{width:14px; height:14px; flex:none}
+.chip .dot{width:8px; height:8px; border-radius:50%; background:currentColor; flex:0 0 8px}
+.chip-ok{border-color:var(--ok); color:var(--ok)}
+.chip-warn{border-color:var(--warn); color:var(--warn)}
+.chip-err{border-color:var(--crit); color:var(--crit)}
+.chip-ok b,.chip-warn b,.chip-err b{color:inherit}
+.chip-accent{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.chip-accent b{color:inherit}
+.chip .mono{font-size:12px}
 
-/* ───────────────────────────── FORM ÖĞELERİ ───────────────────────────── */
-.field{display:flex; flex-direction:column; gap:5px}
-.field>label,.field-label{font:600 11.5px var(--font-body); letter-spacing:.05em; text-transform:uppercase; color:var(--text-muted)}
+/* ── 5.4 form ──
+   sarmalayıcı: <div class="field"><label>Etiket</label><input class="input"></div>
+   .input · .select · textarea.input · input[type=number].input · .input-wrap + .input-eye             */
+.field{display:flex; flex-direction:column; gap:6px; min-width:0}
+.field>label,.field-label{font:500 var(--fs-sm)/1.25 var(--font-text); color:var(--ink-2); letter-spacing:0; text-transform:none}
 .input,.select{
-  width:100%; padding:9px 12px; border-radius:var(--radius-sm);
-  background:color-mix(in srgb, var(--bg-2) 80%, transparent);
-  border:1px solid var(--border); color:var(--text);
-  font:13.5px var(--font-body); transition:border-color .16s, box-shadow .16s;
+  width:100%; min-height:var(--field-h); padding:6px 10px; border-radius:var(--r);
+  background:var(--surface); border:1.5px solid var(--field); color:var(--ink);
+  font:400 var(--fs-body)/1.3 var(--font-text); min-width:0;
+  transition:border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
-.input::placeholder{color:color-mix(in srgb, var(--text-muted) 65%, transparent)}
-/* number input'un tarayıcı varsayılanı mini ok butonları tasarıma uymuyor — her yerde gizli
-   (yazma + klavye yukarı/aşağı okları aynen çalışır) */
+.input:hover,.select:hover{border-color:var(--ink)}
+.input:focus,.select:focus{outline:none; border-color:var(--ink); box-shadow:inset 0 0 0 1px var(--ink)}
+.input:focus-visible,.select:focus-visible{outline:none}
+.input:disabled,.select:disabled{opacity:.55; cursor:not-allowed; background:transparent}
+.input[aria-invalid="true"],.input.invalid{border-color:var(--crit); box-shadow:inset 0 0 0 1px var(--crit)}
+textarea.input{min-height:80px; padding:8px 10px; line-height:1.45; resize:vertical}
+.input.mono{font-family:var(--font-code); font-size:14px}
+input[type=number].input{font-variant-numeric:tabular-nums}
 input[type=number]::-webkit-outer-spin-button,
 input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none; margin:0}
 input[type=number]{-moz-appearance:textfield; appearance:textfield}
-.input:focus,.select:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent)}
-.input.mono{font-family:var(--font-mono); font-size:12.5px}
-.select{appearance:none; cursor:pointer;
-  background-image:linear-gradient(45deg, transparent 49%, var(--text-muted) 50%),linear-gradient(-45deg, transparent 49%, var(--text-muted) 50%);
-  background-size:5px 5px; background-position:calc(100% - 17px) 55%, calc(100% - 12px) 55%; background-repeat:no-repeat; padding-right:32px;
-}
-.select option{background:var(--surface);color:var(--text)}
-/* dil seçici — kompakt, otomatik genişlik */
-.select-lang{width:auto; min-width:130px; padding-top:7px; padding-bottom:7px; font-size:13px; font-weight:600}
-.side-lang{flex:1; min-width:0; font-size:12.5px; padding-top:6px; padding-bottom:6px}
+.select{appearance:none; cursor:pointer; padding-right:32px;
+  background-image:linear-gradient(45deg, transparent 49%, var(--ink) 50%),linear-gradient(-45deg, transparent 49%, var(--ink) 50%);
+  background-size:6px 6px; background-position:calc(100% - 18px) 52%, calc(100% - 12px) 52%; background-repeat:no-repeat}
+.select option{background:var(--surface); color:var(--ink)}
+.select-lang{width:auto; min-width:130px; font-weight:500}
 .input-wrap{position:relative; display:flex; align-items:center}
-.input-wrap .input{padding-right:38px}
-.input-eye{
-  position:absolute; right:6px; background:none; border:none; cursor:pointer;
-  color:var(--text-muted); font-size:15px; padding:4px 6px; border-radius:6px;
+.input-wrap .input{padding-right:42px}
+.input-eye{position:absolute; right:4px; width:32px; height:28px; display:grid; place-items:center;
+  border-radius:var(--r); color:var(--ink-2); cursor:pointer}
+.input-eye svg{width:18px; height:18px; display:block}
+.input-eye:hover{color:var(--ink); background:var(--tint)}
+/* vurgu paneli üstünde girdi */
+.band .input,.band .select,.on-accent .input,.on-accent .select{background-color:transparent; border-color:var(--accent-ink); color:var(--accent-ink)}
+.band .select,.on-accent .select{background-image:linear-gradient(45deg, transparent 49%, var(--accent-ink) 50%),linear-gradient(-45deg, transparent 49%, var(--accent-ink) 50%)}
+.band .select option{background:var(--surface); color:var(--ink)}
+
+/* kaydırıcı (range): düz iz + dikdörtgen tutamak */
+input[type=range]{appearance:none; -webkit-appearance:none; width:100%; height:24px; background:transparent; cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px; background:var(--tint-2); border:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none; width:12px; height:22px; margin-top:-9px;
+  border-radius:2px; background:var(--ink); border:2px solid var(--bg)}
+input[type=range]:focus-visible{outline:none}
+input[type=range]:focus-visible::-webkit-slider-thumb{outline:3px solid var(--ink); outline-offset:1px}
+input[type=range]::-moz-range-track{height:4px; background:var(--tint-2)}
+input[type=range]::-moz-range-thumb{width:10px; height:20px; border-radius:2px; background:var(--ink); border:2px solid var(--bg)}
+input[type=range]:disabled{opacity:.45; cursor:not-allowed}
+
+/* anahtar: <input type="checkbox" class="sw"> */
+.sw{appearance:none; -webkit-appearance:none; position:relative; width:42px; height:24px; flex:0 0 42px;
+  border:2px solid var(--ink); border-radius:12px; background:transparent; cursor:pointer;
+  transition:background-color var(--dur) var(--ease)}
+.sw::before{content:""; position:absolute; top:3px; left:3px; width:14px; height:14px; border-radius:50%;
+  background:var(--ink); transition:transform var(--dur) var(--ease), background-color var(--dur) var(--ease)}
+.sw:checked{background:var(--ink)}
+.sw:checked::before{transform:translateX(18px); background:var(--bg)}
+.sw:hover:not(:checked){background:var(--tint)}
+.sw:focus-visible{outline:3px solid var(--ink); outline-offset:2px}
+.sw:disabled{opacity:.45; cursor:not-allowed}
+
+/* onay kutusu: <input type="checkbox" class="cb"> */
+.cb{appearance:none; -webkit-appearance:none; width:20px; height:20px; flex:0 0 20px; margin:0;
+  border:2px solid var(--ink); border-radius:2px; background:var(--surface); cursor:pointer;
+  display:inline-grid; place-content:center; transition:background-color var(--dur) var(--ease)}
+.cb::before{content:""; width:5px; height:10px; margin-top:-2px; border:solid var(--bg); border-width:0 2.5px 2.5px 0;
+  transform:rotate(45deg) scale(0); transition:transform var(--dur) var(--ease)}
+.cb:checked{background:var(--ink)}
+.cb:checked::before{transform:rotate(45deg) scale(1)}
+.cb:hover:not(:checked){background:var(--tint)}
+.cb:focus-visible{outline:3px solid var(--ink); outline-offset:2px}
+.cb:disabled{opacity:.45; cursor:not-allowed}
+
+/* renk seçici kare */
+input[type=color]{appearance:none; -webkit-appearance:none; width:36px; height:36px; flex:0 0 36px; padding:2px;
+  border:1.5px solid var(--field); border-radius:var(--r); background:var(--surface); cursor:pointer}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:none; border-radius:1px}
+input[type="datetime-local"]{color-scheme:inherit}
+
+/* ── 5.5 segment / sekme ──  <div class="seg"><button class="active">…</button>…</div>
+   seçili: .active ya da aria-pressed="true" · boyut .seg-sm / .seg-lg                                */
+.seg{display:inline-flex; border:2px solid var(--ink); border-radius:var(--r); overflow:hidden; background:transparent; padding:0; gap:0}
+.seg button{display:inline-flex; align-items:center; justify-content:center; min-height:32px; padding:0 12px;
+  border:0; border-radius:0; background:transparent; color:var(--ink); cursor:pointer;
+  font:600 var(--fs-body)/1.1 var(--font-text); white-space:nowrap;
+  transition:background-color var(--dur) var(--ease), color var(--dur) var(--ease)}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button:hover{background:var(--tint-2); color:var(--ink)}
+.seg button.active,.seg button[aria-pressed="true"]{background:var(--ink); color:var(--bg)}
+.seg button:focus-visible{outline:3px solid var(--ink); outline-offset:-5px}
+.seg button.active:focus-visible,.seg button[aria-pressed="true"]:focus-visible{outline-color:var(--bg)}
+.seg button:disabled{opacity:.45; cursor:not-allowed}
+.seg.seg-sm button{min-height:28px; padding:0 9px; font-size:14px}
+.seg.seg-lg button{min-height:48px; padding:0 22px; font-size:18px}
+.band .seg,.on-accent .seg{border-color:var(--accent-ink)}
+.band .seg button,.on-accent .seg button{color:var(--accent-ink)}
+.band .seg button+button,.on-accent .seg button+button{border-left-color:var(--accent-ink)}
+.band .seg button.active,.on-accent .seg button.active,
+.band .seg button[aria-pressed="true"],.on-accent .seg button[aria-pressed="true"]{background:var(--accent-ink); color:var(--accent)}
+
+/* ── 5.6 ilerleme çubuğu ──  <div class="progress"><div class="fill" style="width:40%"></div></div> · .indeterminate */
+.progress{height:10px; background:var(--tint-2); overflow:hidden; position:relative; border-radius:0}
+.progress .fill{height:100%; width:0; background:var(--ink); transition:width .2s var(--ease)}
+.progress.indeterminate .fill{width:35%; animation:indet 1.2s var(--ease) infinite}
+@keyframes indet{from{transform:translateX(-100%)} to{transform:translateX(290%)}}
+.band .progress,.on-accent .progress{background:color-mix(in srgb, var(--accent-ink) 20%, transparent)}
+.band .progress .fill,.on-accent .progress .fill{background:var(--accent-ink)}
+
+/* ── 5.7 konsol (günlük) ── */
+.console{background:var(--surface); border:1.5px solid var(--hair); border-radius:var(--r);
+  font:13px/1.65 var(--font-code); padding:10px 12px; height:170px; overflow-y:auto; color:var(--ink-2)}
+.console .ln{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--ink-2)}
+.console .ln .t{opacity:.7; margin-right:10px}
+.console .ln .log-tag{color:var(--ink); font-weight:600}
+.console .ln-ok{color:var(--ok)}
+.console .ln-warn{color:var(--warn)}
+.console .ln-err{color:var(--crit)}
+
+/* ── 5.8 bölüm (eski .card) ──
+   Tabela'da kutu yok: başlık + altında 2px cetvel. <div class="card"><div class="card-head"><span class="card-title">…  */
+.card{background:transparent; border:0; border-radius:0; padding:0; box-shadow:none; min-width:0}
+/* .card.featured: artık ayrı görünüm yok (eski parıltılı kart) */
+.card-head{display:flex; align-items:center; gap:12px; min-height:40px; padding-bottom:8px; margin-bottom:12px; border-bottom:var(--rule)}
+.card-head>svg{display:none}                     /* ikon + başlık kalıbı yok (anti-referans 7) */
+.card-title{font:600 var(--fs-h3)/1.15 var(--font-text); letter-spacing:-.01em; text-transform:none; color:var(--ink)}
+.card-head .spacer{flex:1}
+.page-head{display:flex; align-items:flex-end; justify-content:space-between; gap:16px; margin-bottom:20px; flex-wrap:wrap}
+.page-head h1{font-size:var(--fs-h1); font-weight:600; letter-spacing:-.015em}
+.page-head p{color:var(--ink-2); font-size:var(--fs-body); margin-top:4px; max-width:75ch}
+.page-head .head-actions{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+
+/* ── 5.9 tablo / cetvelli satır listesi ──
+   <table class="t">…</table>  (.sik = sık satır)   ·   <ul class="ruled"><li>…</li></ul>                   */
+table.t{width:100%; border-collapse:collapse}
+table.t th{text-align:left; font:500 var(--fs-sm)/1.2 var(--font-text); color:var(--ink-2); padding:8px 8px 6px; white-space:nowrap; border-bottom:var(--hairline)}
+table.t td{padding:4px 8px; border-top:var(--hairline); vertical-align:middle; height:44px}
+table.t tr:first-child td{border-top:0}
+table.t th:first-child,table.t td:first-child{padding-left:0}
+table.t th:last-child,table.t td:last-child{padding-right:0}
+table.t .r{text-align:right}
+table.t.sik td{height:36px}
+table.t tbody tr:hover td{background:var(--tint)}
+table.t tr.off td{color:var(--ink-2)}
+table.t tr.current td{background:var(--accent); color:var(--accent-ink)}
+.ruled{list-style:none; border-top:var(--rule)}
+.ruled>*{display:flex; align-items:center; gap:12px; min-height:44px; padding:6px 0; border-bottom:var(--hairline)}
+.ruled>.current{background:var(--accent); color:var(--accent-ink); border-bottom-color:transparent; padding-left:8px; padding-right:8px}
+
+/* ── 5.10 boş durum ──  <div class="empty-state">${icon("x")}<div class="es-title">…</div><div>…</div></div> */
+.empty-state{display:flex; flex-direction:column; align-items:center; gap:10px; padding:56px 20px; color:var(--ink-2); text-align:center; max-width:60ch; margin:0 auto}
+.empty-state>svg{width:52px; height:52px; padding:10px; background:var(--pict); color:var(--pict-ink); border-radius:var(--r-pict); stroke-width:2}
+.empty-state .es-title{font-size:var(--fs-h3); font-weight:600; color:var(--ink)}
+.empty-state[hidden]{display:none}
+
+/* ── 5.11 yükleniyor ──
+   .links-loading (satır içi metin + dönen halka) · <span class="wait"><i></i><i></i><i></i></span> (tabela kareleri) */
+.links-loading{display:flex; align-items:center; gap:10px; padding:16px 0; color:var(--ink-2); font-size:var(--fs-sm)}
+.links-loading::before{content:""; width:16px; height:16px; flex:0 0 16px; border-radius:50%;
+  border:2px solid var(--tint-2); border-top-color:var(--ink); animation:spin .7s linear infinite}
+.wait{display:inline-flex; gap:5px; vertical-align:middle}
+.wait i{width:10px; height:10px; background:currentColor; animation:waitBlink 1.2s var(--ease) infinite}
+.wait i:nth-child(2){animation-delay:.16s} .wait i:nth-child(3){animation-delay:.32s}
+@keyframes waitBlink{0%,60%,100%{opacity:.2} 30%{opacity:1}}
+
+/* ── 5.12 ipucu (tooltip) ──  data-tooltip="…" (yalnız ikon düğmelerinde; title yerine) */
+[data-tooltip]{position:relative}
+[data-tooltip]::after{content:attr(data-tooltip); position:absolute; top:calc(100% + 6px); left:50%; z-index:80;
+  transform:translate(-50%,-2px); opacity:0; pointer-events:none; white-space:nowrap;
+  padding:5px 8px; border-radius:var(--r); background:var(--ink); color:var(--bg); font:500 var(--fs-sm)/1.2 var(--font-text);
+  transition:opacity var(--dur) var(--ease), transform var(--dur) var(--ease)}
+[data-tooltip]:hover::after,[data-tooltip]:focus-visible::after{opacity:1; transform:translate(-50%,0); transition-delay:.25s}
+
+/* ── 5.13 bildirim (toast) ──  toast(msg, "success"|"error"|"warning"|"info") — konum: bandın hemen altı, sağ */
+.toast-stack{position:fixed; right:20px; top:calc(var(--band-h) + 12px); z-index:60; display:flex; flex-direction:column; gap:6px; align-items:flex-end; pointer-events:none}
+body.kiosk-mode .toast-stack{top:16px}
+.toast{display:flex; align-items:center; gap:10px; min-height:44px; padding:8px 14px 8px 8px; max-width:420px;
+  background:var(--ink); color:var(--bg); border-radius:var(--r); border:0;
+  font:500 var(--fs-body)/1.3 var(--font-text); pointer-events:auto;
+  animation:toastIn var(--dur) var(--ease)}
+.toast .toast-ic{display:grid; place-items:center; width:28px; height:28px; flex:none; border-radius:var(--r-pict); background:var(--bg); color:var(--ink)}
+.toast .toast-ic svg{width:18px; height:18px; stroke-width:2.2}
+.toast.ok .toast-ic{color:var(--ok)}
+.toast.err{background:var(--crit); color:#fff}
+.toast.err .toast-ic{background:#fff; color:var(--crit)}
+html[data-mode="dark"] .toast.err{color:#0d0e0d} html[data-mode="dark"] .toast.err .toast-ic{background:#0d0e0d}
+.toast.warn .toast-ic{color:var(--warn)}
+.toast.out{animation:toastOut var(--dur) var(--ease) forwards}
+.toast-stack .toast:nth-last-child(n+4){display:none}     /* en çok 3 bildirim */
+@keyframes toastIn{from{opacity:0; transform:translateY(-6px)} to{opacity:1; transform:none}}
+@keyframes toastOut{to{opacity:0; transform:translateY(-6px)}}
+
+/* ── 5.14 modal / onay penceresi ──  modal({title, body, confirmLabel, danger, onConfirm}) */
+.modal-backdrop{position:fixed; inset:0; z-index:50; display:grid; place-items:center;
+  background:color-mix(in srgb, #0d0e0d 60%, transparent);
+  opacity:0; pointer-events:none; transition:opacity var(--dur) var(--ease)}
+.modal-backdrop.show{opacity:1; pointer-events:auto}
+.modal{width:min(460px, calc(100vw - 48px)); max-height:calc(100vh - 48px); overflow:auto;
+  background:var(--surface); color:var(--ink); border:2px solid var(--ink); border-radius:var(--r); padding:22px 24px 20px;
+  transform:translateY(8px); transition:transform var(--dur) var(--ease)}
+.modal-backdrop.show .modal{transform:none}
+.modal h3{font-size:var(--fs-h3); font-weight:600; margin-bottom:8px; padding-bottom:10px; border-bottom:var(--rule)}
+.modal p{font-size:var(--fs-body); color:var(--ink-2); margin-bottom:20px; line-height:1.45; max-width:65ch}
+.modal .modal-actions{display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap}
+/* QR modalı: zemin her zaman beyaz (tarama güvenilirliği) */
+.qr-modal{width:auto; max-width:min(560px, calc(100vw - 48px)); display:flex; flex-direction:column; align-items:center; gap:12px}
+.qr-modal h3{margin-bottom:0; align-self:stretch; text-align:center}
+.qr-box{background:#fff; padding:12px; border-radius:var(--r); line-height:0}
+.qr-box canvas{display:block; max-width:min(440px, 70vw); height:auto; image-rendering:pixelated}
+.qr-url{font:13px var(--font-code); color:var(--ink-2); word-break:break-all; text-align:center}
+.qr-hint{font-size:var(--fs-sm); color:var(--ink-2); margin:0; text-align:center}
+.qr-modal .modal-actions{justify-content:center; width:100%}
+
+/* ── 5.15 güncelleme bildirimi (kabuk) — vurgu bandıyla dikkat çeker, parıltı yok ── */
+.upd-modal{width:min(480px,calc(100vw - 48px)); padding:0; overflow:hidden}
+.upd-modal .upd-head{display:flex; align-items:center; gap:14px; padding:18px 22px}
+.upd-modal .upd-head h3{margin:0; padding:0; border:0; font-size:22px; color:inherit}
+.upd-modal .upd-ver{margin-left:auto; font:700 32px/.85 var(--font-num); font-variant-numeric:tabular-nums}
+.upd-modal .upd-body{padding:16px 22px 20px}
+.upd-modal .upd-notes{font-size:var(--fs-sm); color:var(--ink-2); white-space:pre-line; text-align:left;
+  max-height:170px; overflow:auto; border-top:var(--hairline); border-bottom:var(--hairline); padding:10px 0; margin-bottom:12px; line-height:1.5}
+.upd-modal .upd-hint{font-size:var(--fs-sm); color:var(--ink-2); margin-bottom:14px}
+.upd-modal .upd-bar{height:10px; overflow:hidden; margin:4px 0 16px; background:var(--tint-2)}
+.upd-modal .upd-bar i{display:block; height:100%; width:0%; background:var(--ink); transition:width .2s var(--ease)}
+.upd-modal .modal-actions{justify-content:flex-end; gap:10px}
+.upd-modal .modal-actions .btn{min-width:130px}
+/* .upd-pulse: nabız animasyonu kaldırıldı; sınıf JS'te zararsız */
+
+/* ── 5.16 logo yer tutucu (logo yüklenmemişse; ekranlar kendi tipografik çözümüne geçecek) ── */
+.logo-ph{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px;
+  border:0; padding:10px 8px; color:var(--ink-2); text-align:center;
+  font:700 18px/1.05 var(--font-num); letter-spacing:.02em}
+
+/* ortak animasyon adları (birden çok ekran kullanır) */
+@keyframes fadeUp{from{opacity:0; transform:translateY(8px)}}
+
+/* ─────────────────────────── 6 · UYGULAMA KABUĞU ─────────────────────────── */
+#app{position:relative; z-index:2; height:100vh; display:flex; flex-direction:column; min-width:0}
+
+/* üst bant (id="sidebar" geriye uyumluluk için korunur) */
+.topbar{flex:0 0 var(--band-h); height:var(--band-h); display:flex; align-items:stretch; gap:24px;
+  padding:0 16px 0 24px; min-width:0; position:relative; z-index:30;
+  background:var(--accent); color:var(--accent-ink); box-shadow:inset 0 -2px 0 var(--band-edge);
+  transition:background-color var(--dur) var(--ease), color var(--dur) var(--ease)}
+.topbar .brand{display:flex; align-items:center; gap:12px; min-width:0; flex:0 1 auto; max-width:280px}
+.topbar .brand-logo-img{height:40px; width:auto; max-width:104px; object-fit:contain; display:block; flex:none}
+.topbar .brand-t{min-width:0}
+.topbar .jam-name{display:block; font:600 19px/1.1 var(--name-font); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.topbar .jam-tag{display:block; font:400 13px/1.25 var(--tag-font); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.topbar .jam-tag:empty{display:none}
+/* sekmeler */
+.topbar .nav{display:flex; align-items:flex-end; gap:2px; min-width:0; flex:0 1 auto; overflow-x:auto; scrollbar-width:none}
+.topbar .nav::-webkit-scrollbar{display:none}
+.nav-item{display:flex; align-items:center; height:46px; padding:0 15px; flex:none;
+  border-radius:var(--r) var(--r) 0 0; color:inherit; background:transparent;
+  font:600 16px/1 var(--font-text); white-space:nowrap; cursor:pointer; user-select:none;
+  transition:background-color var(--dur) var(--ease), color var(--dur) var(--ease)}
+.nav-item svg{display:none}
+.nav-item:hover{background:color-mix(in srgb, var(--accent-ink) 14%, transparent)}
+.nav-item.active{background:var(--bg); color:var(--ink)}
+.nav-item:focus-visible{outline:3px solid var(--accent-ink); outline-offset:-3px}
+.nav-item.active:focus-visible{outline-color:var(--ink)}
+/* sağ küme: oylama durumu · dil · mod · JamDeck imzası */
+.tb-right{margin-left:auto; display:flex; align-items:center; gap:12px; white-space:nowrap; flex:none}
+.tb-live{display:inline-flex; align-items:center; gap:8px; font-weight:500}
+.tb-live[hidden]{display:none}
+.tb-live i{width:10px; height:10px; border-radius:50%; background:currentColor; flex:none}
+.tb-live b{font:700 22px/.9 var(--font-num); font-variant-numeric:tabular-nums}
+.tb-lang.select{width:auto; min-width:0; min-height:32px; padding:2px 28px 2px 8px; font-size:14px; font-weight:500; background-position:calc(100% - 16px) 52%, calc(100% - 10px) 52%}
+.tb-mark{display:flex; align-items:center; gap:6px; padding-left:4px}
+.tb-mark img{height:28px; width:auto; display:block}
+.tb-mark .version{font:600 12px/1 var(--font-num); letter-spacing:.02em; opacity:.85}
+/* dar pencere: 1280–1440 arası sığsın (Almanca/Fransızca dahil) */
+@media (max-width:1500px){
+  .topbar{gap:16px; padding-left:18px}
+  .nav-item{padding:0 11px; font-size:15px}
+  .topbar .brand{max-width:220px}
+  .tb-mark .version{display:none}
 }
-.input-eye svg{width:16px;height:16px;display:block}
-.input-eye:hover{color:var(--accent)}
-/* slider */
-input[type=range]{appearance:none; -webkit-appearance:none; width:100%; height:18px; background:transparent; cursor:pointer}
-input[type=range]::-webkit-slider-runnable-track{height:5px; border-radius:4px; background:var(--surface-2); border:1px solid var(--border)}
-input[type=range]::-webkit-slider-thumb{
-  -webkit-appearance:none; width:15px; height:15px; border-radius:50%; margin-top:-6px;
-  background:var(--accent); border:2px solid color-mix(in srgb, var(--accent-ink) 60%, var(--accent));
-  box-shadow:0 0 8px color-mix(in srgb, var(--accent) 50%, transparent);
+@media (max-width:1320px){
+  .topbar .jam-tag{display:none}
+  .topbar .brand{max-width:200px; min-width:120px}
+  .nav-item{padding:0 9px}
+  .tb-right{gap:8px}
+  .tb-live>[data-t="tb_vote_open"]{display:none}   /* nokta + oy sayısı kalır; metin title'da */
 }
-input[type=range]::-moz-range-track{height:5px; border-radius:4px; background:var(--surface-2); border:1px solid var(--border)}
-input[type=range]::-moz-range-thumb{width:13px; height:13px; border-radius:50%; background:var(--accent); border:none}
-/* switch */
-.sw{appearance:none; -webkit-appearance:none; width:36px; height:20px; flex:0 0 36px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); position:relative; cursor:pointer; transition:background .18s, border-color .18s}
-.sw::before{content:""; position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:var(--text-muted); transition:transform .18s, background .18s}
-.sw:checked{background:color-mix(in srgb, var(--accent) 30%, var(--surface-2)); border-color:var(--accent)}
-.sw:checked::before{transform:translateX(16px); background:var(--accent)}
-.sw:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-/* checkbox */
-.cb{appearance:none; -webkit-appearance:none; width:17px; height:17px; flex:0 0 17px; border-radius:5px; border:1.5px solid var(--border); background:var(--bg-2); cursor:pointer; display:inline-grid; place-content:center; transition:background .15s, border-color .15s}
-.cb::before{content:"✓"; font-size:11px; font-weight:900; color:var(--accent-ink); transform:scale(0); transition:transform .15s}
-.cb:checked{background:var(--accent); border-color:var(--accent)}
-.cb:checked::before{transform:scale(1)}
-/* renk seçici */
+
+/* ana alan + ekran geçişi */
+.main{position:relative; z-index:1; flex:1; min-width:0; min-height:0; overflow-y:auto}
+.screen{display:none; padding:24px 28px 40px; max-width:1440px; margin:0 auto}
+.screen.active{display:block; animation:screenIn .18s var(--ease)}
+@keyframes screenIn{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
+
+/* tam ekran sahneler (Sunum, QR, Sayaç sahnesi, Sonuç sahnesi, Tören): bant gizli */
+body.kiosk-mode #sidebar{display:none}
+.kiosk-exit{position:fixed; top:14px; right:16px; z-index:40; width:40px; height:40px; display:grid; place-items:center;
+  border:2px solid currentColor; border-radius:var(--r); background:var(--bg); color:var(--ink);
+  font-size:0; line-height:0; cursor:pointer; opacity:.6;
+  transition:opacity var(--dur) var(--ease), background-color var(--dur) var(--ease), color var(--dur) var(--ease)}
+.kiosk-exit::before,.kiosk-exit::after{content:""; position:absolute; width:18px; height:2.5px; background:currentColor; transform:rotate(45deg)}
+.kiosk-exit::after{transform:rotate(-45deg)}
+.kiosk-exit:hover,.kiosk-exit:focus-visible{opacity:1; background:var(--ink); color:var(--bg)}
+
+/* hareket azaltma: tüm geçişler kapalı (sayaç sahnesi bloğu kendi istisnasını taşır) */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms !important; transition-duration:.05ms !important}
+}
+
+/* ═════════════════════════════════════════════════════════════════════
+   7 · EKRAN BLOKLARI — her ekran yalnız kendi bloğunu değiştirir (paralel çalışma).
+   İçerik: v3 CSS'i olduğu gibi taşındı; renkler uyumluluk katmanından Tabela tokenlarına bağlı.
+   Ekranı yeniden kuran ajan bu bloktaki eski adları (--text, --surface-2, --radius, --glow…)
+   temizler ve vurgu YAZI rengi gerekiyorsa var(--accent-text) kullanır.
+   ═════════════════════════════════════════════════════════════════════ */
+
+/* ═══ EKRAN: setup ═══ */
+/* Kurulum (#screen-setup): tema/renk/marka/efekt/klasör/davranış/güncelleme */
+/* ─────────────────────────── EKRAN 6 · KURULUM ─────────────────────────── */
+.setup-stack{display:flex; flex-direction:column; gap:14px}
+.setup-pair{display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start}
+.setup-pair .col{display:flex; flex-direction:column; gap:14px; min-width:0}
+.theme-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(146px,1fr)); gap:10px}
+.theme-card{
+  border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:7px; cursor:pointer;
+  background:color-mix(in srgb, var(--bg-2) 60%, transparent);
+  display:flex; flex-direction:column; gap:7px; transition:border-color .15s, transform .15s, box-shadow .2s;
+  width:100%; text-align:left;
+}
+.theme-card:hover{transform:translateY(-2px); border-color:color-mix(in srgb, var(--accent) 45%, var(--border))}
+.theme-card.selected{border-color:var(--accent); box-shadow:var(--glow)}
+.theme-prev{height:54px; border-radius:7px; position:relative; overflow:hidden; border:1px solid color-mix(in srgb, var(--border) 70%, transparent)}
+.theme-prev .tp-surface{position:absolute; left:8px; right:8px; bottom:8px; height:22px; border-radius:5px}
+.theme-prev .tp-dots{position:absolute; top:8px; left:8px; display:flex; gap:4px}
+.theme-prev .tp-dots i{width:9px; height:9px; border-radius:50%; display:block}
+.theme-meta{display:flex; align-items:center; justify-content:space-between; padding:0 3px 2px}
+.theme-meta b{font-size:12px}
+.theme-meta span{font:600 9px var(--font-body); letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted)}
+.tweak-row{display:grid; grid-template-columns:130px 1fr 52px; align-items:center; gap:12px; padding:7px 0}
+.tweak-row>label{font:600 12px var(--font-body); color:var(--text-muted)}
+.tweak-row .val{font:600 11.5px var(--font-mono); color:var(--accent-text); text-align:right}
+.color-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:8px}
+.fx-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); gap:9px}
+.fx-card{
+  border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:6px; cursor:pointer;
+  display:flex; flex-direction:column; gap:6px; background:color-mix(in srgb, var(--bg-2) 60%, transparent);
+  transition:border-color .15s, transform .15s, box-shadow .2s; width:100%;
+}
+.fx-card:hover{transform:translateY(-2px); border-color:color-mix(in srgb, var(--accent) 45%, var(--border))}
+.fx-card.selected{border-color:var(--accent); box-shadow:var(--glow)}
+.fx-card b{font-size:11px; font-weight:700; text-align:center; padding-bottom:2px; color:var(--text-muted)}
+.fx-card.selected b{color:var(--accent-text)}
+.fx-prev{height:48px; border-radius:6px; background:var(--bg-2); border:1px solid color-mix(in srgb, var(--border) 70%, transparent); position:relative; overflow:hidden}
+.fx-prev canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
+.dropzone{
+  border:1.5px dashed color-mix(in srgb, var(--text-muted) 45%, transparent); border-radius:var(--radius-sm);
+  padding:18px 14px; display:flex; flex-direction:column; align-items:center; gap:5px; text-align:center;
+  color:var(--text-muted); cursor:pointer; transition:border-color .15s, background .15s;
+}
+.dropzone:hover{border-color:var(--accent); background:color-mix(in srgb, var(--accent) 5%, transparent); color:var(--accent-text)}
+.dropzone svg{width:19px;height:19px}
+.dropzone b{font-size:12px}
+.dropzone span{font:10.5px var(--font-mono)}
+.dropzone .dz-thumb{width:100%; height:72px; border-radius:7px; object-fit:cover}
+.setup-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid color-mix(in srgb, var(--border) 60%, transparent)}
+.setup-row:last-child{border-bottom:none}
+.setup-row .lbl{display:flex; flex-direction:column; gap:1px; min-width:0}
+.setup-row .lbl b{font-size:12.5px}
+.setup-row .lbl span{font-size:11px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.setup-row .ctrl{display:flex; align-items:center; gap:8px; flex:0 0 auto}
+.setup-row .ctrl .input,.setup-row .ctrl .select{width:auto; min-width:120px}
+.setup-row .ctrl .input.narrow{width:70px; min-width:70px; text-align:center}
+.setup-bar{display:flex; align-items:center; gap:10px; padding:14px 0 6px; flex-wrap:wrap}
+
+/* renk seçici (eskiden ortak form bölümündeydi; yalnız Kurulum kullanıyor) */
 .colorpick{display:flex; align-items:center; gap:9px}
-.colorpick input[type=color]{
-  appearance:none; -webkit-appearance:none; width:34px; height:34px; flex:0 0 34px; border:1px solid var(--border);
-  border-radius:var(--radius-sm); background:none; cursor:pointer; padding:2px;
-}
-.colorpick input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
-.colorpick input[type=color]::-webkit-color-swatch{border:none; border-radius:6px}
 .colorpick .cp-meta{display:flex; flex-direction:column; gap:1px}
 .colorpick .cp-name{font-size:12px; font-weight:700}
 .colorpick .cp-val{font:10.5px var(--font-mono); color:var(--text-muted)}
-
-/* ──────────────────────────── SEGMENT / SEKME ──────────────────────────── */
-.seg{display:inline-flex; gap:3px; padding:3px; background:color-mix(in srgb, var(--bg-2) 80%, transparent); border:1px solid var(--border); border-radius:calc(var(--radius-sm) + 3px)}
-.seg button{
-  border:none; background:transparent; color:var(--text-muted); cursor:pointer;
-  padding:6px 14px; border-radius:var(--radius-sm); font:600 12.5px var(--font-body);
-  transition:background .15s, color .15s;
+@media (max-width:1240px){
+  .setup-pair{grid-template-columns:1fr}
 }
-.seg button:hover{color:var(--text)}
-.seg button.active{background:color-mix(in srgb, var(--accent) 16%, transparent); color:var(--accent)}
-.seg.seg-sm button{padding:4px 10px; font-size:11.5px}
+/* ═══ /EKRAN: setup ═══ */
 
-/* ──────────────────────────── İLERLEME / KONSOL ──────────────────────────── */
-.progress{height:9px; border-radius:999px; background:var(--surface-2); border:1px solid var(--border); overflow:hidden; position:relative}
-.progress .fill{
-  height:100%; border-radius:999px; width:0;
-  background:linear-gradient(90deg, var(--accent-2), var(--accent));
-  box-shadow:0 0 12px color-mix(in srgb, var(--accent) var(--glow-a), transparent);
-  transition:width .3s ease;
-}
-.progress.indeterminate .fill{width:35%; animation:indet 1.2s ease-in-out infinite}
-@keyframes indet{0%{margin-left:-35%}100%{margin-left:100%}}
-.console{
-  background:color-mix(in srgb, var(--bg-2) 92%, transparent);
-  border:1px solid var(--border); border-radius:var(--radius-sm);
-  font:12px/1.7 var(--font-mono); padding:12px 14px; height:170px; overflow-y:auto;
-}
-.console .ln{white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text-muted); animation:logIn .2s ease}
-@keyframes logIn{from{opacity:0;transform:translateX(-4px)}to{opacity:1;transform:none}}
-.console .ln .t{opacity:.5; margin-right:10px}
-.console .ln .log-tag{color:var(--accent);font-weight:600}
-.console .ln-ok{color:var(--success)}
-.console .ln-warn{color:var(--warning)}
-.console .ln-err{color:var(--error)}
-
+/* ═══ EKRAN: download ═══ */
+/* İndir + Hazırla (#screen-download, eski "Ana") */
 /* ─────────────────────────── EKRAN 1 · ANA ─────────────────────────── */
 .home-grid{display:grid; grid-template-columns:minmax(330px,1.05fr) 1.6fr; gap:14px; align-items:start}
 .home-grid .col{display:flex; flex-direction:column; gap:14px; min-width:0}
@@ -325,7 +617,7 @@ input[type=range]::-moz-range-thumb{width:13px; height:13px; border-radius:50%; 
 .stage.done{color:var(--success); border-color:color-mix(in srgb, var(--success) 35%, transparent)}
 .stage.done .dot{background:var(--success)}
 .stage.active{
-  color:var(--accent); background:color-mix(in srgb, var(--accent) 12%, transparent);
+  color:var(--accent-text); background:color-mix(in srgb, var(--accent) 12%, transparent);
   border-color:color-mix(in srgb, var(--accent) 40%, transparent); box-shadow:var(--glow);
 }
 .stage.active .dot{background:var(--accent); animation:pulse 1.2s ease infinite}
@@ -336,8 +628,17 @@ input[type=range]::-moz-range-thumb{width:13px; height:13px; border-radius:50%; 
 .path-chip .mono{font-size:11.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 #homeConsole{height:240px}
 
+@media (max-width:1500px){
+  .home-grid{grid-template-columns:1fr 1.4fr}
+}
+@media (max-width:1240px){
+  .home-grid{grid-template-columns:1fr}
+}
+/* ═══ /EKRAN: download ═══ */
+
+/* ═══ EKRAN: launcher ═══ */
+/* Sunum (#screen-launcher, tam ekran) + süre bitti katmanı (.timesup) */
 /* ─────────────────────── EKRAN 2 · SUNUM — gerçek tam ekran sahne ─────────────────────── */
-body.kiosk-mode .sidebar{display:none}
 #screen-launcher{max-width:none; padding:0; height:100vh; overflow:hidden}
 #screen-launcher.active{display:flex; flex-direction:column}
 /* sadece BÜYÜK logo — isim/slogan yok; hero sütununun üstünde durur,
@@ -351,16 +652,6 @@ body.kiosk-mode .sidebar{display:none}
   filter:drop-shadow(0 10px 32px color-mix(in srgb, var(--bg) 75%, transparent));
 }
 .present-brand .logo-ph{padding:26px 44px; font-size:30px; letter-spacing:.18em; line-height:1.15}
-.kiosk-exit{
-  position:fixed; top:14px; right:16px; z-index:40;
-  width:40px; height:40px; border-radius:50%; display:grid; place-items:center;
-  background:color-mix(in srgb, var(--surface) 45%, transparent);
-  border:1px solid color-mix(in srgb, var(--border) 70%, transparent);
-  backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px);
-  color:var(--text-muted); font-size:16px; line-height:1; cursor:pointer;
-  opacity:.55; transition:opacity .18s, color .18s, transform .25s;
-}
-.kiosk-exit:hover{opacity:1; color:var(--error); transform:rotate(90deg)}
 .present-stage{flex:1; min-height:0; display:grid; grid-template-columns:minmax(280px,330px) 1fr}
 .present-list{
   display:flex; flex-direction:column; gap:10px; min-height:0;
@@ -385,7 +676,7 @@ body.kiosk-mode .sidebar{display:none}
   width:46px; height:35px; flex:0 0 46px; border-radius:6px; border:1px solid var(--border);
   background-color:var(--surface-2); background-size:cover; background-position:center;
   display:grid; place-items:center; font-family:var(--font-display); font-weight:800;
-  color:var(--accent); font-size:14px;
+  color:var(--accent-text); font-size:14px;
 }
 .game-row .meta{display:flex; flex-direction:column; min-width:0}
 .game-row .team{font:600 9.5px var(--font-body); letter-spacing:.09em; text-transform:uppercase; color:var(--text-muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -422,11 +713,48 @@ body.kiosk-mode .sidebar{display:none}
 .duration-box{display:flex; align-items:center; gap:7px; margin-left:auto}
 .duration-box .input{width:62px; text-align:center; font-family:var(--font-mono)}
 .duration-box label{font:600 11px var(--font-body); color:var(--text-muted); text-transform:uppercase; letter-spacing:.06em}
-.empty-state{display:flex; flex-direction:column; align-items:center; gap:10px; padding:60px 20px; color:var(--text-muted); text-align:center}
-.empty-state svg{width:40px;height:40px;opacity:.5}
-.empty-state .es-title{font-size:15px;font-weight:600;color:var(--text)}
-.empty-state[hidden]{display:none}
 
+
+/* ─────────────────────────── SÜRE BİTTİ KATMANI ─────────────────────────── */
+.timesup{position:fixed; inset:0; z-index:190; display:grid; place-items:center; opacity:1;
+  background:color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter:blur(10px);
+  animation:tuOverlayIn .25s ease}
+@keyframes tuOverlayIn{from{opacity:0}}
+.tu-inner{position:relative; text-align:center; display:flex; flex-direction:column; align-items:center; gap:18px}
+.tu-flash{position:absolute; inset:-40vmax; background:radial-gradient(circle, color-mix(in srgb, var(--error) 35%, transparent), transparent 60%);
+  opacity:.15; animation:tuFlash .5s ease-out}
+@keyframes tuFlash{0%{opacity:.9; transform:scale(.5)}100%{opacity:.15; transform:scale(1)}}
+.tu-text{font-family:var(--font-display); font-weight:800; font-size:clamp(60px,14vw,180px); letter-spacing:-.03em;
+  color:var(--error); text-shadow:0 0 60px color-mix(in srgb, var(--error) 60%, transparent); line-height:.9;
+  animation:tuPop .45s cubic-bezier(.2,1.4,.3,1)}
+@keyframes tuPop{from{transform:scale(.6); opacity:0}}
+.tu-sub{font-family:var(--font-mono); font-size:20px; color:var(--text-muted); animation:fadeUp .4s ease}
+.tu-sub span{color:var(--error); font-weight:700}
+
+@media (max-width:1240px){
+  .present-stage{grid-template-columns:260px 1fr}
+  .present-hero{padding:8px 32px 32px}
+  .hero{grid-template-columns:minmax(280px,380px) 1fr; gap:28px}
+  .present-brand img{max-height:130px}
+}
+/* ═══ /EKRAN: launcher ═══ */
+
+/* ═══ EKRAN: qr ═══ */
+/* QR sahnesi (#screen-qr, tam ekran) */
+/* ─────────────────────── QR SAHNESİ (tam ekran, projeksiyon) ─────────────────────── */
+#screen-qr{max-width:none; padding:0; height:100vh; overflow:hidden}
+#screen-qr.active{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:28px}
+.qr-stage-box{background:#fff; padding:18px; border-radius:18px; line-height:0;
+  box-shadow:var(--glow), 0 24px 60px color-mix(in srgb, var(--bg) 70%, transparent)}
+.qr-stage-box canvas{display:block; width:min(50vh, 56vw); height:auto; image-rendering:pixelated}
+.qr-stage-label{display:flex; align-items:center; gap:12px;
+  font-family:var(--font-display); font-weight:800; font-size:28px; letter-spacing:.08em; text-transform:uppercase}
+.qr-stage-label .dot{width:13px; height:13px; border-radius:50%}
+.qr-stage-url{font:12.5px var(--font-mono); color:var(--text-muted); word-break:break-all; text-align:center}
+/* ═══ /EKRAN: qr ═══ */
+
+/* ═══ EKRAN: voting ═══ */
+/* Oylama yönetimi (#screen-voting) */
 /* ─────────────────────────── EKRAN 3 · OYLAMA ─────────────────────────── */
 .vote-grid{display:grid; grid-template-columns:1.25fr 1fr; gap:14px; align-items:start}
 .vote-grid .col{display:flex; flex-direction:column; gap:14px; min-width:0}
@@ -435,28 +763,28 @@ body.kiosk-mode .sidebar{display:none}
 .cat-row.off{opacity:.5}
 .cat-row .input{flex:1; padding:6px 10px; font-size:13px}
 .cat-row input[type=range]{width:110px; flex:0 0 110px}
-.cat-row .coef{font:600 11.5px var(--font-mono); color:var(--accent); width:52px; text-align:right; flex:0 0 52px}
+.cat-row .coef{font:600 11.5px var(--font-mono); color:var(--accent-text); width:52px; text-align:right; flex:0 0 52px}
 /* katsayı elle de yazılabilir: tam sayı=ağırlık (1=×0.01, 100=×1.00), ondalık=katsayı */
 .coef-in{width:36px; background:transparent; border:none; padding:0 0 1px;
   border-bottom:1px dashed color-mix(in srgb, var(--accent) 45%, transparent);
-  color:var(--accent); font:600 11.5px var(--font-mono); text-align:left}
+  color:var(--accent-text); font:600 11.5px var(--font-mono); text-align:left}
 .coef-in:focus{outline:none; border-bottom:1px solid var(--accent)}
 .coef-in:disabled{opacity:.5; border-bottom-color:transparent}
 .coef{display:inline-flex; align-items:center; justify-content:flex-end; gap:1px}
 .cat-row .btn-sm{flex:0 0 auto}
-.cat-row .cat-mult-note{flex:0 0 172px; font:600 11px var(--font-body); color:var(--accent); text-align:right}
+.cat-row .cat-mult-note{flex:0 0 172px; font:600 11px var(--font-body); color:var(--accent-text); text-align:right}
 .cat-row .cat-mult-btn{font-size:11px; padding:4px 8px}
 .group-row{display:grid; grid-template-columns:auto 1fr; gap:6px 10px; padding:10px 0; border-bottom:1px solid color-mix(in srgb, var(--border) 60%, transparent)}
 .group-row:last-of-type{border-bottom:none; padding-bottom:2px}
 .group-row.off .g-controls{opacity:.45; pointer-events:none}
-.vg-lock-note{font-size:11.5px; color:var(--accent); background:color-mix(in srgb, var(--accent) 10%, transparent); border:1px solid color-mix(in srgb, var(--accent) 28%, transparent); border-radius:var(--radius-sm); padding:6px 10px; margin-bottom:8px; line-height:1.4}
+.vg-lock-note{font-size:11.5px; color:var(--accent-text); background:color-mix(in srgb, var(--accent) 10%, transparent); border:1px solid color-mix(in srgb, var(--accent) 28%, transparent); border-radius:var(--radius-sm); padding:6px 10px; margin-bottom:8px; line-height:1.4}
 .group-row .seg button:disabled,.group-row .g-extra input:disabled{opacity:.5; cursor:not-allowed}
 .group-row .g-head{display:flex; align-items:center; gap:9px; grid-column:1/-1}
 .group-row .g-name{font-weight:800; font-size:13px; display:flex; align-items:center; gap:7px}
 .group-row .g-name .dot{width:8px; height:8px; border-radius:50%}
 .group-row .g-controls{grid-column:1/-1; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
 .group-row input[type=range]{width:100px; flex:0 0 100px}
-.group-row .coef{font:600 11.5px var(--font-mono); color:var(--accent)}
+.group-row .coef{font:600 11.5px var(--font-mono); color:var(--accent-text)}
 .group-row .g-extra{display:flex; align-items:center; gap:7px}
 .group-row .g-extra .input{width:84px; padding:5px 9px; font-size:12px}
 .group-row .g-extra:has(.vg-names){flex-wrap:wrap}
@@ -476,7 +804,7 @@ body.kiosk-mode .sidebar{display:none}
 .code-chip{
   font-family:var(--font-mono); font-size:13px; font-weight:700; letter-spacing:.12em;
   padding:5px 9px; border-radius:7px; background:var(--surface-2);
-  border:1px solid var(--border); color:var(--accent);
+  border:1px solid var(--border); color:var(--accent-text);
   cursor:pointer; transition:border-color .15s, transform .12s;
 }
 .code-chip:hover{border-color:color-mix(in srgb, var(--accent) 50%, var(--border))}
@@ -507,8 +835,15 @@ body.kiosk-mode .sidebar{display:none}
 .vc-pulse{width:10px; height:10px; border-radius:50%; background:var(--success); flex-shrink:0; animation:vcpulse 1.6s infinite}
 @keyframes vcpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb, var(--success) 55%, transparent)}70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
 .vc-label{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.08em; color:var(--text-muted)}
-.vc-name{font-weight:800; color:var(--accent); font-size:14px; margin-left:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.vc-name{font-weight:800; color:var(--accent-text); font-size:14px; margin-left:2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 
+@media (max-width:1240px){
+  .vote-grid{grid-template-columns:1fr}
+}
+/* ═══ /EKRAN: voting ═══ */
+
+/* ═══ EKRAN: results ═══ */
+/* Sonuçlar (#screen-results) + sonuç sahnesi (#screen-resultstage) + tören (#screen-ceremony) + spoiler kapısı */
 /* ─────────────────────────── EKRAN 4 · SONUÇLAR ─────────────────────────── */
 .stage-card{
   position:relative; overflow:hidden; padding:28px 30px 26px;
@@ -540,17 +875,17 @@ body.kiosk-mode .sidebar{display:none}
 .score-badge{
   font:800 15px var(--font-mono); padding:4px 13px; border-radius:999px;
   background:color-mix(in srgb, var(--accent) 14%, transparent);
-  border:1px solid color-mix(in srgb, var(--accent) 40%, transparent); color:var(--accent);
+  border:1px solid color-mix(in srgb, var(--accent) 40%, transparent); color:var(--accent-text);
 }
 .score-badge small{font-size:10px; opacity:.7; font-weight:600}
 .pod.first{
   order:2; padding-top:24px; padding-bottom:34px;
-  border-color:color-mix(in srgb, var(--accent) 45%, var(--border));
-  box-shadow:var(--glow);
-  background:linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, transparent), transparent 60%), color-mix(in srgb, var(--surface-2) 85%, transparent);
+  /* TEMEL geçişi: parıltı/degrade yerine kazanan düzenleyicinin vurgu panelinde durur (Tabela) */
+  border-color:var(--accent); background:var(--accent); color:var(--accent-ink);
 }
 .pod.first .medal{font-size:34px}
 .pod.first .p-name{font-size:21px}
+.pod.first .p-name,.pod.first .p-team{color:var(--accent-ink)}
 .pod.first .score-badge{font-size:18px; box-shadow:var(--glow)}
 .pod.second{order:1}
 .pod.third{order:3}
@@ -570,7 +905,7 @@ body.kiosk-mode .sidebar{display:none}
   border:1px solid var(--border); border-radius:var(--radius-sm); padding:9px 14px;
 }
 .rank-row .rk{font:800 17px var(--font-mono); color:var(--text-muted); text-align:center}
-.rank-row:first-child .rk{color:var(--accent)}
+.rank-row:first-child .rk{color:var(--accent-text)}
 .rank-row .r-meta{min-width:0}
 .rank-row .r-name{font-weight:800; font-size:14.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--text)}
 .rank-row .r-team{font:600 10px var(--font-body); letter-spacing:.1em; text-transform:uppercase; color:var(--text-muted)}
@@ -619,7 +954,7 @@ body.kiosk-mode .sidebar{display:none}
 .cer-reveal{display:flex; flex-direction:column; align-items:center; gap:16px; text-align:center; max-width:min(760px,84vw)}
 .cer-reveal .cer-badge{display:flex; align-items:center; justify-content:center; gap:14px}
 .cer-reveal .cer-medal{font-size:clamp(46px,9vw,104px); line-height:1; filter:drop-shadow(0 6px 18px color-mix(in srgb,var(--bg) 70%,transparent))}
-.cer-reveal .cer-rank{font:900 clamp(54px,11vw,140px)/.85 var(--font-mono); letter-spacing:-.04em; color:var(--accent)}
+.cer-reveal .cer-rank{font:900 clamp(54px,11vw,140px)/.85 var(--font-mono); letter-spacing:-.04em; color:var(--accent-text)}
 .cer-reveal .cer-rank small{font-size:.42em; opacity:.7; font-weight:800}
 .cer-reveal .cer-cover{
   width:min(460px,68vw); aspect-ratio:16/9; border-radius:16px; border:1px solid var(--border);
@@ -632,7 +967,7 @@ body.kiosk-mode .sidebar{display:none}
 .cer-reveal .cer-team{font:700 13px var(--font-body); letter-spacing:.18em; text-transform:uppercase; color:var(--text-muted)}
 .cer-reveal .cer-name{font-family:var(--font-display); font-weight:900; font-size:clamp(28px,5.4vw,58px); line-height:1.04; letter-spacing:-.01em}
 .cer-reveal .cer-score{font:800 clamp(18px,2.6vw,26px) var(--font-mono); padding:7px 22px; border-radius:999px;
-  background:color-mix(in srgb,var(--accent) 16%,transparent); border:1px solid color-mix(in srgb,var(--accent) 42%,transparent); color:var(--accent)}
+  background:color-mix(in srgb,var(--accent) 16%,transparent); border:1px solid color-mix(in srgb,var(--accent) 42%,transparent); color:var(--accent-text)}
 .cer-reveal .cer-score small{font-size:.62em; opacity:.7}
 /* açıklanmış dereceler — sağ kenar mini liste */
 .cer-mini{position:absolute; right:28px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:7px; width:min(290px,25vw); max-height:88vh; overflow:hidden}
@@ -641,7 +976,7 @@ body.kiosk-mode .sidebar{display:none}
   border-radius:var(--radius-sm); background:color-mix(in srgb,var(--surface-2) 78%,transparent); border:1px solid var(--border); animation:cerMiniIn .4s ease both}
 .cer-mini .cm-rk{font:800 16px var(--font-mono); color:var(--text-muted); text-align:center}
 .cer-mini .cm-name{font-weight:700; font-size:12.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.cer-mini .cm-sc{font:700 12px var(--font-mono); color:var(--accent)}
+.cer-mini .cm-sc{font:700 12px var(--font-mono); color:var(--accent-text)}
 /* alt kontrol çubuğu */
 .cer-controls{display:flex; align-items:center; justify-content:center; gap:16px; padding:18px; z-index:2}
 .cer-count{font:700 14px var(--font-mono); color:var(--text-muted); min-width:64px; text-align:center}
@@ -682,204 +1017,17 @@ body.kiosk-mode .sidebar{display:none}
   .cer-intro .hint{animation:none}
 }
 
-/* ─────────────────────────── EKRAN 5 · KILAVUZ ─────────────────────────── */
-.guide-grid{display:grid; grid-template-columns:1fr 300px; gap:14px; align-items:start}
-.guide-hero h2{font-size:25px; font-weight:800; letter-spacing:-.015em; line-height:1.25; margin-bottom:6px}
-.guide-hero h2 em{font-style:normal; color:var(--accent)}
-.guide-hero>p{color:var(--text-muted); font-size:13px; margin-bottom:16px}
-.build-tiles{display:grid; grid-template-columns:1fr 1fr; gap:12px}
-.build-tile{
-  display:flex; flex-direction:column; gap:6px; padding:16px;
-  border-radius:calc(var(--radius) - 4px); border:1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
-  background:color-mix(in srgb, var(--accent) 6%, transparent);
-}
-.build-tile .ic{font-size:24px}
-.build-tile b{font-size:15px; font-family:var(--font-display)}
-.build-tile span{font-size:12px; color:var(--text-muted)}
-.guide-tips{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:14px}
-.tip{display:flex; flex-direction:column; gap:6px; padding:13px 14px}
-.tip .ic{font-size:18px}
-.tip b{font-size:12.5px}
-.tip span{font-size:11.5px; color:var(--text-muted); line-height:1.45}
-.poster-col{display:flex; flex-direction:column; gap:10px; align-items:stretch}
-.poster{
-  aspect-ratio:9/16; border-radius:calc(var(--radius) - 4px); border:1px solid var(--border);
-  background:
-    radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
-    linear-gradient(var(--bg-2), var(--bg));
-  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:22px; text-align:center;
-}
-.poster .p-logo{
-  width:54px; height:54px; border-radius:12px; border:1.5px dashed color-mix(in srgb, var(--text-muted) 45%, transparent);
-  display:grid; place-items:center; font:800 8px var(--font-display); color:var(--text-muted); line-height:1.2; letter-spacing:.08em;
-  overflow:hidden;
-}
-.poster .p-logo img{width:100%;height:100%;object-fit:contain}
-.poster .p-logo-img{max-height:84px;max-width:78%;object-fit:contain}
-.poster h3{font-size:20px; font-weight:800; line-height:1.2; letter-spacing:-.01em}
-.poster h3 em{font-style:normal; color:var(--accent)}
-.poster .p-rule{width:44px; height:3px; border-radius:2px; background:linear-gradient(90deg, var(--accent), var(--accent-2))}
-.poster ul{list-style:none; display:flex; flex-direction:column; gap:7px; font-size:11px; color:var(--text-muted)}
-.poster .p-foot{font:9.5px var(--font-mono); color:var(--text-muted); letter-spacing:.1em; margin-top:4px}
-.poster-note{font:10.5px var(--font-mono); color:var(--text-muted); text-align:center}
 
-/* ─────────────────────────── EKRAN 6 · KURULUM ─────────────────────────── */
-.setup-stack{display:flex; flex-direction:column; gap:14px}
-.setup-pair{display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:start}
-.setup-pair .col{display:flex; flex-direction:column; gap:14px; min-width:0}
-.theme-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(146px,1fr)); gap:10px}
-.theme-card{
-  border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:7px; cursor:pointer;
-  background:color-mix(in srgb, var(--bg-2) 60%, transparent);
-  display:flex; flex-direction:column; gap:7px; transition:border-color .15s, transform .15s, box-shadow .2s;
-  width:100%; text-align:left;
-}
-.theme-card:hover{transform:translateY(-2px); border-color:color-mix(in srgb, var(--accent) 45%, var(--border))}
-.theme-card.selected{border-color:var(--accent); box-shadow:var(--glow)}
-.theme-prev{height:54px; border-radius:7px; position:relative; overflow:hidden; border:1px solid color-mix(in srgb, var(--border) 70%, transparent)}
-.theme-prev .tp-surface{position:absolute; left:8px; right:8px; bottom:8px; height:22px; border-radius:5px}
-.theme-prev .tp-dots{position:absolute; top:8px; left:8px; display:flex; gap:4px}
-.theme-prev .tp-dots i{width:9px; height:9px; border-radius:50%; display:block}
-.theme-meta{display:flex; align-items:center; justify-content:space-between; padding:0 3px 2px}
-.theme-meta b{font-size:12px}
-.theme-meta span{font:600 9px var(--font-body); letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted)}
-.tweak-row{display:grid; grid-template-columns:130px 1fr 52px; align-items:center; gap:12px; padding:7px 0}
-.tweak-row>label{font:600 12px var(--font-body); color:var(--text-muted)}
-.tweak-row .val{font:600 11.5px var(--font-mono); color:var(--accent); text-align:right}
-.color-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-bottom:8px}
-.fx-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(108px,1fr)); gap:9px}
-.fx-card{
-  border:1.5px solid var(--border); border-radius:var(--radius-sm); padding:6px; cursor:pointer;
-  display:flex; flex-direction:column; gap:6px; background:color-mix(in srgb, var(--bg-2) 60%, transparent);
-  transition:border-color .15s, transform .15s, box-shadow .2s; width:100%;
-}
-.fx-card:hover{transform:translateY(-2px); border-color:color-mix(in srgb, var(--accent) 45%, var(--border))}
-.fx-card.selected{border-color:var(--accent); box-shadow:var(--glow)}
-.fx-card b{font-size:11px; font-weight:700; text-align:center; padding-bottom:2px; color:var(--text-muted)}
-.fx-card.selected b{color:var(--accent)}
-.fx-prev{height:48px; border-radius:6px; background:var(--bg-2); border:1px solid color-mix(in srgb, var(--border) 70%, transparent); position:relative; overflow:hidden}
-.fx-prev canvas{position:absolute; inset:0; width:100%; height:100%; display:block}
-.dropzone{
-  border:1.5px dashed color-mix(in srgb, var(--text-muted) 45%, transparent); border-radius:var(--radius-sm);
-  padding:18px 14px; display:flex; flex-direction:column; align-items:center; gap:5px; text-align:center;
-  color:var(--text-muted); cursor:pointer; transition:border-color .15s, background .15s;
-}
-.dropzone:hover{border-color:var(--accent); background:color-mix(in srgb, var(--accent) 5%, transparent); color:var(--accent)}
-.dropzone svg{width:19px;height:19px}
-.dropzone b{font-size:12px}
-.dropzone span{font:10.5px var(--font-mono)}
-.dropzone .dz-thumb{width:100%; height:72px; border-radius:7px; object-fit:cover}
-.setup-row{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 0; border-bottom:1px solid color-mix(in srgb, var(--border) 60%, transparent)}
-.setup-row:last-child{border-bottom:none}
-.setup-row .lbl{display:flex; flex-direction:column; gap:1px; min-width:0}
-.setup-row .lbl b{font-size:12.5px}
-.setup-row .lbl span{font-size:11px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
-.setup-row .ctrl{display:flex; align-items:center; gap:8px; flex:0 0 auto}
-.setup-row .ctrl .input,.setup-row .ctrl .select{width:auto; min-width:120px}
-.setup-row .ctrl .input.narrow{width:70px; min-width:70px; text-align:center}
-.setup-bar{display:flex; align-items:center; gap:10px; padding:14px 0 6px; flex-wrap:wrap}
-
-/* ─────────────────────── QR SAHNESİ (tam ekran, projeksiyon) ─────────────────────── */
-#screen-qr{max-width:none; padding:0; height:100vh; overflow:hidden}
-#screen-qr.active{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; padding:28px}
-.seg.seg-lg button{padding:10px 24px; font-size:15px; font-weight:700}
-.qr-stage-box{background:#fff; padding:18px; border-radius:18px; line-height:0;
-  box-shadow:var(--glow), 0 24px 60px color-mix(in srgb, var(--bg) 70%, transparent)}
-.qr-stage-box canvas{display:block; width:min(50vh, 56vw); height:auto; image-rendering:pixelated}
-.qr-stage-label{display:flex; align-items:center; gap:12px;
-  font-family:var(--font-display); font-weight:800; font-size:28px; letter-spacing:.08em; text-transform:uppercase}
-.qr-stage-label .dot{width:13px; height:13px; border-radius:50%}
-.qr-stage-url{font:12.5px var(--font-mono); color:var(--text-muted); word-break:break-all; text-align:center}
-
-/* ─────────────────────────── TOAST & MODAL ─────────────────────────── */
-.toast-stack{position:fixed; right:18px; top:18px; z-index:60; display:flex; flex-direction:column; gap:8px}
-.toast{
-  display:flex; align-items:center; gap:10px; padding:11px 15px; min-width:230px; max-width:380px;
-  background:color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter:blur(12px);
-  border:1px solid var(--border); border-left:3px solid var(--accent);
-  border-radius:var(--radius-sm); font-size:12.5px; font-weight:600;
-  box-shadow:0 10px 30px color-mix(in srgb, var(--bg) 70%, transparent);
-  animation:toastIn .22s ease;
-}
-.toast.ok{border-left-color:var(--success)} .toast.err{border-left-color:var(--error)} .toast.warn{border-left-color:var(--warning)}
-.toast.out{animation:toastOut .22s ease forwards}
-@keyframes toastIn{from{opacity:0; transform:translateY(-8px)} to{opacity:1; transform:none}}
-@keyframes toastOut{to{opacity:0; transform:translateY(-8px)}}
-.modal-backdrop{
-  position:fixed; inset:0; z-index:50; display:grid; place-items:center;
-  background:color-mix(in srgb, var(--bg) 65%, transparent); backdrop-filter:blur(4px);
-  opacity:0; pointer-events:none; transition:opacity .2s;
-}
-.modal-backdrop.show{opacity:1; pointer-events:auto}
-.modal{
-  width:min(420px, calc(100vw - 48px)); background:var(--surface);
-  border:1px solid var(--border); border-radius:var(--radius); padding:22px;
-  box-shadow:0 20px 60px color-mix(in srgb, var(--bg) 80%, transparent);
-  transform:scale(.95); transition:transform .22s cubic-bezier(.2,1.2,.4,1);
-}
-.modal-backdrop.show .modal{transform:none}
-.modal h3{font-size:16px; margin-bottom:6px}
-.modal p{font-size:13px; color:var(--text-muted); margin-bottom:18px}
-.modal .modal-actions{display:flex; justify-content:flex-end; gap:9px}
-/* QR modalı: zemin her zaman beyaz (tarama güvenilirliği) */
-.qr-modal{width:auto; max-width:min(560px, calc(100vw - 48px)); display:flex; flex-direction:column; align-items:center; gap:12px}
-.qr-modal h3{margin-bottom:0}
-.qr-box{background:#fff; padding:12px; border-radius:14px; line-height:0}
-.qr-box canvas{display:block; max-width:min(440px, 70vw); height:auto; image-rendering:pixelated}
-.qr-url{font-size:12px; color:var(--text-muted); word-break:break-all; text-align:center}
-.qr-hint{font-size:12.5px; color:var(--text-muted); margin:0; text-align:center}
-.qr-modal .modal-actions{justify-content:center; width:100%}
-
-/* ── EKRAN-ORTASI GÜNCELLEME BİLDİRİMİ (dikkat çekici) ── */
-.upd-modal{width:min(450px,calc(100vw - 48px)); text-align:center; padding:30px 26px;
-  border:1px solid color-mix(in srgb,var(--accent) 50%,var(--border));
-  box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 30%,transparent), 0 26px 90px color-mix(in srgb,var(--bg) 82%,transparent), var(--glow)}
-.upd-modal .upd-emoji{font-size:48px; line-height:1; animation:updFloat 2.4s ease-in-out infinite}
-@keyframes updFloat{50%{transform:translateY(-8px)}}
-.upd-modal h3{font-size:21px; margin:10px 0 6px}
-.upd-modal .upd-ver{display:inline-block; font:800 14px var(--font-mono); color:var(--accent-ink);
-  background:linear-gradient(90deg,var(--accent),var(--accent-2)); padding:4px 15px; border-radius:999px; margin-bottom:14px}
-.upd-modal .upd-notes{font-size:12.5px; color:var(--text-muted); white-space:pre-line; text-align:left;
-  max-height:170px; overflow:auto; background:color-mix(in srgb,var(--surface-2) 60%,transparent);
-  border:1px solid var(--border); border-radius:var(--radius-sm); padding:11px 13px; margin-bottom:10px; line-height:1.5}
-.upd-modal .upd-hint{font-size:11.5px; color:var(--text-muted); margin-bottom:16px}
-.upd-modal .upd-bar{height:10px; border:1px solid var(--border); border-radius:99px; overflow:hidden; margin:4px 0 16px; background:var(--bg-2)}
-.upd-modal .upd-bar i{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--accent),var(--accent-2)); transition:width .25s ease}
-.upd-modal .modal-actions{justify-content:center; gap:12px}
-.upd-modal .modal-actions .btn{min-width:130px}
-.upd-pulse{animation:updPulse 1.3s ease-in-out infinite}
-@keyframes updPulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)} 50%{box-shadow:0 0 0 12px transparent}}
-
-/* ─────────────────────────── SÜRE BİTTİ KATMANI ─────────────────────────── */
-.timesup{position:fixed; inset:0; z-index:190; display:grid; place-items:center; opacity:1;
-  background:color-mix(in srgb, var(--bg) 80%, transparent); backdrop-filter:blur(10px);
-  animation:tuOverlayIn .25s ease}
-@keyframes tuOverlayIn{from{opacity:0}}
-.tu-inner{position:relative; text-align:center; display:flex; flex-direction:column; align-items:center; gap:18px}
-.tu-flash{position:absolute; inset:-40vmax; background:radial-gradient(circle, color-mix(in srgb, var(--error) 35%, transparent), transparent 60%);
-  opacity:.15; animation:tuFlash .5s ease-out}
-@keyframes tuFlash{0%{opacity:.9; transform:scale(.5)}100%{opacity:.15; transform:scale(1)}}
-.tu-text{font-family:var(--font-display); font-weight:800; font-size:clamp(60px,14vw,180px); letter-spacing:-.03em;
-  color:var(--error); text-shadow:0 0 60px color-mix(in srgb, var(--error) 60%, transparent); line-height:.9;
-  animation:tuPop .45s cubic-bezier(.2,1.4,.3,1)}
-@keyframes tuPop{from{transform:scale(.6); opacity:0}}
-.tu-sub{font-family:var(--font-mono); font-size:20px; color:var(--text-muted); animation:fadeUp .4s ease}
-@keyframes fadeUp{from{opacity:0; transform:translateY(10px)}}
-.tu-sub span{color:var(--error); font-weight:700}
-
-/* ─────────────────────────── KILAVUZ DÜZENLEME ─────────────────────────── */
-.gedit{width:100%; margin-top:8px}
-textarea.gedit{resize:vertical; min-height:38px; font:inherit; line-height:1.5}
-.guide-hero .gedit:first-child{margin-top:0}
-.tip .gedit{margin-top:6px}
-#guideEditBtn.active{color:var(--accent); border-color:var(--accent)}
-
-/* ─────────────────────────── SAYAÇ (GERİ SAYIM) ─────────────────────────── */
-#screen-countdownstage{max-width:none; padding:0; height:100vh; overflow:hidden}
 /* sonuç tam-ekran sahnesi (sahneye yansıt) — uzun liste için kaydırılabilir */
 #screen-resultstage{max-width:none; padding:0; height:100vh; overflow:auto}
 #screen-resultstage.active{display:flex; justify-content:center}
 .res-stage-full{width:100%; max-width:1080px; margin:auto; padding:54px 28px}
+/* ═══ /EKRAN: results ═══ */
+
+/* ═══ EKRAN: countdown ═══ */
+/* Sayaç ayarları (#screen-countdown) + sayaç sahnesi (#screen-countdownstage) */
+/* ─────────────────────────── SAYAÇ (GERİ SAYIM) ─────────────────────────── */
+#screen-countdownstage{max-width:none; padding:0; height:100vh; overflow:hidden}
 .cd-stage{position:relative; height:100vh; display:flex; flex-direction:column;
   align-items:center; justify-content:space-between; padding:4vh 4vw; overflow:hidden}
 .cd-stage-bg{position:absolute; inset:0; z-index:0; background-size:cover; background-position:center;
@@ -913,7 +1061,7 @@ textarea.gedit{resize:vertical; min-height:38px; font:inherit; line-height:1.5}
 @keyframes cdFlash{50%{opacity:.12}}
 .cd-stage.done .cd-digits{color:var(--error)}
 /* stiller — :is(.cd-digits,.cd-mini) hem sahnede hem stil seçici kartında geçerli */
-.cd-style-neon :is(.cd-digits,.cd-mini){color:var(--accent);
+.cd-style-neon :is(.cd-digits,.cd-mini){color:var(--accent-text);
   text-shadow:0 0 14px color-mix(in srgb, var(--accent) 75%, transparent),
               0 0 60px color-mix(in srgb, var(--accent) 40%, transparent)}
 .cd-style-minimal :is(.cd-digits,.cd-mini){font-family:var(--font-body); font-weight:200; letter-spacing:.02em}
@@ -951,7 +1099,7 @@ textarea.gedit{resize:vertical; min-height:38px; font:inherit; line-height:1.5}
 .cd-px.sep{width:.5em}
 .cd-px i{border-radius:18%}
 .cd-px i.on{background:currentColor; box-shadow:0 0 .03em currentColor}
-.cd-style-pixel :is(.cd-digits,.cd-mini){color:var(--accent); gap:.12em}
+.cd-style-pixel :is(.cd-digits,.cd-mini){color:var(--accent-text); gap:.12em}
 .cd-style-pixel.cd-stage::before{content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
   background:repeating-linear-gradient(0deg, transparent 0 3px, rgba(0,0,0,.12) 3px 6px)}
 /* GLITCH: RGB ayrışması + aralıklı arıza sıçramaları */
@@ -1004,26 +1152,69 @@ input[type="datetime-local"]{color-scheme:dark}
 .cd-style-card b{font-size:12px; color:var(--text-muted); font-weight:600}
 .cd-status{display:flex; align-items:center; gap:10px; flex-wrap:wrap}
 
-/* ─────────────────────────── DAR EKRAN (1366) ─────────────────────────── */
-@media (max-width:1500px){
-  .home-grid{grid-template-columns:1fr 1.4fr}
-}
-@media (max-width:1240px){
-  .vote-grid,.home-grid,.setup-pair{grid-template-columns:1fr}
-  .guide-grid{grid-template-columns:1fr 260px}
-  .present-stage{grid-template-columns:260px 1fr}
-  .present-hero{padding:8px 32px 32px}
-  .hero{grid-template-columns:minmax(280px,380px) 1fr; gap:28px}
-  .present-brand img{max-height:130px}
-}
-@media (prefers-reduced-motion:reduce){
-  *{animation-duration:.001ms !important; transition-duration:.05ms !important}
-}
+
 /* sayaç sahnesi ölçerek boyutlanır/yerleşir: geçiş OLMAMALI. "Hareketi azalt" (Windows'ta
    animasyonlar kapalı) yukarıdaki kuralla her şeye kısa geçiş veriyordu → ölçüm eski boyutu
    okuyup saati yanlış boyut/konuma koyuyordu. HP bar dolumu kendi geçişini korur. */
 .cd-fx{position:absolute; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; display:block}
 .cd-stage :is(.cd-bottom,.cd-digit-wrap,.cd-digits,.cd-ghost,.cd-d,.cd-sep,.cd-phase){transition:none !important}
+/* ═══ /EKRAN: countdown ═══ */
+
+/* ═══ EKRAN: guide ═══ */
+/* Kılavuz (#screen-guide) + kılavuz düzenleme */
+/* ─────────────────────────── EKRAN 5 · KILAVUZ ─────────────────────────── */
+.guide-grid{display:grid; grid-template-columns:1fr 300px; gap:14px; align-items:start}
+.guide-hero h2{font-size:25px; font-weight:800; letter-spacing:-.015em; line-height:1.25; margin-bottom:6px}
+.guide-hero h2 em{font-style:normal; color:var(--accent-text)}
+.guide-hero>p{color:var(--text-muted); font-size:13px; margin-bottom:16px}
+.build-tiles{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+.build-tile{
+  display:flex; flex-direction:column; gap:6px; padding:16px;
+  border-radius:calc(var(--radius) - 4px); border:1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+  background:color-mix(in srgb, var(--accent) 6%, transparent);
+}
+.build-tile .ic{font-size:24px}
+.build-tile b{font-size:15px; font-family:var(--font-display)}
+.build-tile span{font-size:12px; color:var(--text-muted)}
+.guide-tips{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:14px}
+.tip{display:flex; flex-direction:column; gap:6px; padding:13px 14px}
+.tip .ic{font-size:18px}
+.tip b{font-size:12.5px}
+.tip span{font-size:11.5px; color:var(--text-muted); line-height:1.45}
+.poster-col{display:flex; flex-direction:column; gap:10px; align-items:stretch}
+.poster{
+  aspect-ratio:9/16; border-radius:calc(var(--radius) - 4px); border:1px solid var(--border);
+  background:
+    radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
+    linear-gradient(var(--bg-2), var(--bg));
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; padding:22px; text-align:center;
+}
+.poster .p-logo{
+  width:54px; height:54px; border-radius:12px; border:1.5px dashed color-mix(in srgb, var(--text-muted) 45%, transparent);
+  display:grid; place-items:center; font:800 8px var(--font-display); color:var(--text-muted); line-height:1.2; letter-spacing:.08em;
+  overflow:hidden;
+}
+.poster .p-logo img{width:100%;height:100%;object-fit:contain}
+.poster .p-logo-img{max-height:84px;max-width:78%;object-fit:contain}
+.poster h3{font-size:20px; font-weight:800; line-height:1.2; letter-spacing:-.01em}
+.poster h3 em{font-style:normal; color:var(--accent-text)}
+.poster .p-rule{width:44px; height:3px; border-radius:2px; background:linear-gradient(90deg, var(--accent), var(--accent-2))}
+.poster ul{list-style:none; display:flex; flex-direction:column; gap:7px; font-size:11px; color:var(--text-muted)}
+.poster .p-foot{font:9.5px var(--font-mono); color:var(--text-muted); letter-spacing:.1em; margin-top:4px}
+.poster-note{font:10.5px var(--font-mono); color:var(--text-muted); text-align:center}
+
+
+/* ─────────────────────────── KILAVUZ DÜZENLEME ─────────────────────────── */
+.gedit{width:100%; margin-top:8px}
+textarea.gedit{resize:vertical; min-height:38px; font:inherit; line-height:1.5}
+.guide-hero .gedit:first-child{margin-top:0}
+.tip .gedit{margin-top:6px}
+#guideEditBtn.active{color:var(--accent-text); border-color:var(--accent)}
+
+@media (max-width:1240px){
+  .guide-grid{grid-template-columns:1fr 260px}
+}
+/* ═══ /EKRAN: guide ═══ */
 </style>
 </head>
 <body>
@@ -1217,27 +1408,63 @@ const COLOR_VAR_MAP = {
   success:"--success", warning:"--warning", error:"--error"
 };
 
-/* Apply a theme object {colors, radius, glow, mode} to :root */
+/* ---------- TABELA renk yardımcıları (WCAG 2.x göreli parlaklık / kontrast) ---------- */
+const TABELA_NEUTRALS = {   /* CSS'teki :root / html[data-mode=dark] nötrleriyle AYNI tutulmalı */
+  light:{ bg:"#eef0ee", ink:"#111312" },
+  dark: { bg:"#0d0e0d", ink:"#f2f4f1" }
+};
+const INK_DARK="#111312", INK_LIGHT="#ffffff";
+function normHex(hex){
+  let c=String(hex||"").trim().replace("#","");
+  if(c.length===3) c=c.split("").map(x=>x+x).join("");
+  return /^[0-9a-fA-F]{6}/.test(c) ? "#"+c.slice(0,6).toLowerCase() : null;
+}
+function relLum(hex){
+  const c=normHex(hex)||"#000000";
+  const ch=[1,3,5].map(i=>parseInt(c.substr(i,2),16)/255).map(x=>x<=0.03928?x/12.92:Math.pow((x+0.055)/1.055,2.4));
+  return 0.2126*ch[0]+0.7152*ch[1]+0.0722*ch[2];
+}
+function contrastRatio(a,b){ const A=relLum(a),B=relLum(b); return (Math.max(A,B)+0.05)/(Math.min(A,B)+0.05); }
+/* vurgu zemini üstündeki yazı: siyah/beyazdan kontrastı YÜKSEK olan (eşik değil, karşılaştırma) */
+function inkOn(hex){ return contrastRatio(hex,INK_LIGHT) > contrastRatio(hex,INK_DARK) ? INK_LIGHT : INK_DARK; }
+function mixHex(a,b,t){ const A=hexToRgb(a),B=hexToRgb(b),h=v=>Math.round(v).toString(16).padStart(2,"0");
+  return "#"+h(A.r+(B.r-A.r)*t)+h(A.g+(B.g-A.g)*t)+h(A.b+(B.b-A.b)*t); }
+/* vurgu YAZI olarak kullanılacaksa: zeminde ≥4.5:1 olana dek mürekkebe doğru karıştır */
+function textSafe(hex,mode){
+  const n=TABELA_NEUTRALS[mode]||TABELA_NEUTRALS.dark;
+  for(let t=0;t<=1.0001;t+=0.1){ const c=mixHex(hex,n.ink,t); if(contrastRatio(c,n.bg)>=4.5) return c; }
+  return n.ink;
+}
+
+/* Apply a theme object {colors, radius, glow, mode} to :root
+   TABELA: düzenleyiciden YALNIZ vurgu (accent) + ikincil vurgu (accent2) + mod alınır.
+   Zemin/yüzey/metin/durum renkleri tasarım sisteminin nötrleridir (CSS :root); preset'in
+   bg/surface/text/border/success… değerleri config'te saklanır ama ekrana yazılmaz.
+   Köşe (radius) ve parıltı (glow) yönle çelişir: değerleri --legacy-radius / --glow-a'ya
+   yazılır, hiçbir kural okumaz (ayar dosyası bozulmaz, Kurulum'da kaydırıcı çalışmaya devam eder). */
 function applyTheme(theme){
   const root = document.documentElement;
   const colors = theme.colors || {};
-  for(const k in COLOR_VAR_MAP){
-    if(colors[k]) root.style.setProperty(COLOR_VAR_MAP[k], colors[k]);
-  }
-  // accent üstü metin rengi: preset vermiyorsa accent parlaklığından türet
-  if(!colors.accentInk && colors.accent){
-    root.style.setProperty("--accent-ink", modeForBg(colors.accent)==="light" ? "#10131c" : "#ffffff");
-  }
-  if(theme.radius != null){
-    root.style.setProperty("--radius", theme.radius + "px");
-    root.style.setProperty("--radius-sm", Math.max(2, Math.round(theme.radius*0.55)) + "px");
-  }
-  // glow config'te 0–2 float olarak saklanır; --glow-a yüzdesine eşlenir (1.0 → 30%)
-  if(theme.glow != null){
-    root.style.setProperty("--glow-a", Math.round(theme.glow*30) + "%");
-  }
-  const mode = theme.mode || (theme.preset && THEME_PRESETS[theme.preset] && THEME_PRESETS[theme.preset].mode) || "dark";
+  const ov = (typeof CONFIG!=="undefined" && CONFIG && CONFIG.theme && CONFIG.theme.uiMode) || null;
+  const mode = (ov==="light"||ov==="dark") ? ov
+    : (theme.mode || (theme.preset && THEME_PRESETS[theme.preset] && THEME_PRESETS[theme.preset].mode) || "dark");
   root.setAttribute("data-mode", mode);
+  const accent = normHex(colors.accent) || "#ff5a1f";
+  const accent2 = normHex(colors.accent2) || "#1f7a8c";
+  root.style.setProperty("--accent", accent);
+  root.style.setProperty("--accent-2", accent2);
+  // preset'in accentInk'i yok sayılır: kontrast her zaman hesapla seçilir (projektörde okunurluk)
+  root.style.setProperty("--accent-ink", inkOn(accent));
+  root.style.setProperty("--accent-2-ink", inkOn(accent2));
+  root.style.setProperty("--accent-text", textSafe(accent, mode));
+  root.style.setProperty("--accent-2-text", textSafe(accent2, mode));
+  // vurgu sayfa zeminine çok yakınsa bandın altına cetvel çiz (ör. koyu modda neredeyse siyah vurgu)
+  const nb=(TABELA_NEUTRALS[mode]||TABELA_NEUTRALS.dark);
+  root.style.setProperty("--band-edge", contrastRatio(accent, nb.bg) < 1.6 ? nb.ink : "transparent");
+  if(theme.radius != null) root.style.setProperty("--legacy-radius", theme.radius + "px");
+  // glow config'te 0–2 float; --glow-a'ya yazılır (geri uyum) ama Tabela'da hiçbir kural kullanmaz
+  if(theme.glow != null) root.style.setProperty("--glow-a", Math.round(theme.glow*30) + "%");
+  if(window.__onThemeApplied) window.__onThemeApplied(mode);
 }
 
 /* Merge a preset into a theme config block (preserving radius/glow) */
@@ -1277,8 +1504,8 @@ function applyConfig(config){
   applyTheme(t);
   document.documentElement.style.setProperty("--name-size", (config.jam.nameSize||14)+"px");
   document.documentElement.style.setProperty("--tag-size", (config.jam.taglineSize||11)+"px");
-  document.documentElement.style.setProperty("--name-font", config.jam.nameFont||"var(--font-display)");
-  document.documentElement.style.setProperty("--tag-font", config.jam.taglineFont||"var(--font-body)");
+  document.documentElement.style.setProperty("--name-font", config.jam.nameFont||"var(--font-text)");
+  document.documentElement.style.setProperty("--tag-font", config.jam.taglineFont||"var(--font-text)");
   return t;
 }
 /* ===== src/strings.js ===== */
@@ -2394,6 +2621,9 @@ function makeBridge(){
 ICONS.trophy = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8m-4-4v4"/><path d="M7 4h10v4a5 5 0 0 1-10 0Z"/><path d="M7 5H4v2a3 3 0 0 0 3 3"/><path d="M17 5h3v2a3 3 0 0 1-3 3"/></svg>`;
 ICONS.copy = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`;
 ICONS.qr = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v0M21 17v4h-4M14 21v0"/></svg>`;
+/* kabuk: açık/koyu mod düğmesi (Tabela) */
+ICONS.sun = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>`;
+ICONS.moon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 1 1 9.5 3.5a7 7 0 0 0 11 11Z"/></svg>`;
 
 /* ============================================================
    QR KOD ÜRETECİ — saf JS, harici kütüphane yok.
@@ -3117,9 +3347,11 @@ function escHtml(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/
 
 /* ---------- TOASTS ---------- */
 function toast(msg,type="success"){
-  let stack=$(".toast-stack"); if(!stack){ stack=el(`<div class="toast-stack"></div>`); document.body.appendChild(stack); }
+  let stack=$(".toast-stack"); if(!stack){ stack=el(`<div class="toast-stack" role="status" aria-live="polite"></div>`); document.body.appendChild(stack); }
   const cls = type==="success"?"ok":type==="error"?"err":type==="warning"?"warn":"";
-  const tt=el(`<div class="toast ${cls}"><span>${msg}</span></div>`);
+  // Tabela: durum piktogramı (ikon sistemi; emoji/glyph yok). info → ikon yok
+  const ic = type==="success"?"check":(type==="error"||type==="warning")?"alert":"";
+  const tt=el(`<div class="toast ${cls}">${ic?`<span class="toast-ic">${icon(ic)}</span>`:""}<span>${msg}</span></div>`);
   stack.appendChild(tt);
   setTimeout(()=>{ tt.classList.add("out"); setTimeout(()=>tt.remove(),240); },2600);
 }
@@ -3150,17 +3382,19 @@ function showUpdateOverlay(r){
   if(_updOv) return;                       // zaten açık
   const notes=(r&&r.notes)?String(r.notes).slice(0,400):"";
   const ver=String((r&&r.latest)||"").replace(/^v/,"");
-  const bd=el(`<div class="modal-backdrop"><div class="modal upd-modal" role="dialog" aria-modal="true">
-    <div class="upd-emoji">🚀</div>
-    <h3>${t("upd_new_title")}</h3>
-    <div class="upd-ver">v${ver}</div>
+  // Tabela: vurgu bandı başlık + piktogram (emoji/parıltı yok); id'ler ve akış aynı
+  const bd=el(`<div class="modal-backdrop"><div class="modal upd-modal" role="dialog" aria-modal="true" aria-labelledby="updOvTitle">
+    <div class="upd-head band"><span class="pict lg">${icon("download")}</span>
+      <h3 id="updOvTitle">${t("upd_new_title")}</h3>
+      <div class="upd-ver">v${escHtml(ver)}</div></div>
+    <div class="upd-body">
     ${notes?`<div class="upd-notes">${notes.replace(/</g,"&lt;")}</div>`:""}
     <div class="upd-hint" id="updOvHint">${t("upd_auto_hint")}</div>
     <div class="upd-bar" id="updOvBarWrap" style="display:none"><i id="updOvBar"></i></div>
     <div class="modal-actions">
       <button class="btn btn-ghost" id="updOvLater">${t("upd_later")}</button>
       <button class="btn btn-primary upd-pulse" id="updOvGo">${t("upd_install")}</button>
-    </div></div></div>`);
+    </div></div></div></div>`);
   document.body.appendChild(bd);
   requestAnimationFrame(()=>bd.classList.add("show"));
   _updOv={bd, applied:false};
@@ -3196,49 +3430,84 @@ function wireUpdateOverlay(){
 }
 
 /* ============================================================
-   SIDEBAR
+   UYGULAMA KABUĞU — ÜST TABELA BANDI (eski sol kenar çubuğu)
+   Vurgu renkli bant: solda jam kimliği, ortada sekmeler, sağda oylama durumu ·
+   dil · açık/koyu mod · JamDeck imzası. Geri uyumluluk: id="sidebar", .brand,
+   .jam-name/.jam-tag, .nav-item[data-nav], #sideLang, #sideVersion korunur.
    ============================================================ */
+/* sıra = jam günü akışı (Kurulum → İndir → Sunum → Oylama → Sonuçlar → Sayaç → Kılavuz) */
 const NAV = [
+  {id:"setup",    icon:"settings", key:"nav_setup"},
   {id:"download", icon:"download", key:"nav_download"},
   {id:"launcher", icon:"play",     key:"nav_launch"},
-  {id:"countdown",icon:"clock",    key:"nav_countdown"},
   {id:"voting",   icon:"sliders",  key:"nav_voting"},
   {id:"results",  icon:"trophy",   key:"nav_results"},
+  {id:"countdown",icon:"clock",    key:"nav_countdown"},
   {id:"guide",    icon:"id",       key:"nav_guide"}
 ];
+const JAMDECK_MASCOT="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAYAAADDPmHLAABHeUlEQVR4nO29CbRmR3Ue+tWZ/ulOParplpDQ1BICbKEIxCSZgAPGjkOwMV5+2CS2I4PBdsLK4AQvwC/rxRaObZyVOHaGFy+8HBMwPAQ4NvgZaMACowE0IFpollqtHu/Q9x/PUJW19646p84/3Ht7kCwtueCq7/3/c+rUqdq1h28PpfDsbeoc92fOcX9/2/62Pfd20dPWLr300sbKykoSBAHv3F27duH4cfrtOP9Of/CfXtuFXfQfbu5aalEU6SeffLKP52B7NhJABKBot9vvM0a/p8iLHEpF/CLlfwyMmf2yprxUFQBCALeNRqMfKm9+DjWazGdbowUy/X5/AcB556jP8ywhPJ0EQM/R+BtuzzYCCHHhhTEefRQXXHCBCYPA5EWRG2P4PYwxtPe9JZS9zp/zZ+4LvgowyMMwjIwxgyNHjhA3eM419SwYX+B2Zrvd/mie59ekaZp94hOf3P393//6pdFoZIIgUNMJoGr03fjfWmuTJIm645vfXPmBN77xljAMpw6Ar7f/ai2bNggCKKX4Z9qzFN3pfUXX8/3QJkCgAuDQeq/3Lk8i/Y2Inmc6B6BJKXdmURQXaF28gH5fmJ/HvPycDREr+k+z0dgG4AeN1iJfHLFssCxaT2EYjvaIMMrhj3ckRBMEwRM33HDDew4cODCNAJ428fBMJQCekFartTfLskvo9zzPkWVZy06MLnQRGmNUURSyu7y5pum3TH7DVhQFWQBY765T/0+XPKbnEDtYPnDgQI6/4fZMJQDixXlRFD+mlPptowuEtMiW5SqlAtqtzH7p//SZowHjOC9/AUViga6bYhaEYcj37r98v3r/+98fxnEslMeixHECEhUsLqwuIf3QffSZEwlWpExc5353PzT2MAzV+np36eabP/UGS9xKKcUPo+/CMFw5cuTIrc9Fq6RGmI1G491RFBaBwsiKAlkRwHz2M58x1LIsMyTLT/fHNe39/nS2++67z7RaTdNIYhPFkYmiyMRxZFqNxLSbja/beQielol+prYoCJQuVKANgl27dgXXXnttuTP37dvH10xTwrbSyp2Maif7u1vkOe9YDziAx2aslPfvKS+xSuCURs8hkbV2ag1pmmldFFABWSrcV5ErhFEU9+3aBJbwi+ckARBzVVZ7fsV1r8DNn7554hqR//UFOT2iMHz9NAuAmyc+Sho4C8bsnkUEUhQFv5zRld1qDIIsy2jBnxb94BlNAH6jXeJ2qtWivS83X/BZa2amXewRlK871OCFLQ266sMRJY2bVvmKK67AV77yZV58x9WMMQEppffee++Lfu7nfu4PwjAMgiDoZVn2LwGsPxU6wTOcAHS1+1RQTl5t8cfarN1/WrOmhIEzBzrdIdce6hGPIwK7hHNzc3j1q18z8WR5vNoD4B1OXAB4vyWAc96e2QTAK1CHYs5U5pfNavib9WO2svgzrIvaJT7+WBIB7XYNXZQmC3dDpm5MZun6Ot2Sh2TwAKtPpSXwzCYAov6irv9sVcbPvK4EabZ4/cTtAi3bm06baCoiUAjC6n76LGKXVkAmLf0SkW0YqKd2jZ7ZBDClzYRexz4/XU6htkhUG/Yx5YNpt0zr58SxAfr9DM1mE8snhOg1ibunGK1/ZhOAM4LOwWKfrnWg/J1+Gs8pr3UMwlcoN3jWoce7OHl8gB07lrB+SsAlMg6ICJ7K9pQDDU/Z4E5zYrZKNGrMvj/TVt690eJ7jyB/Fv3Q5U7HfTo8dc9oArAo6/SFO1tlcBy8McIhzmbhKyfSFsdWXmbKxc9SjUE/LbsJzsF7PmsJYFo72505qx91lovv+rCdn+6dZRSTWAMi92jxn+L1fxYRwAZzupFsnrWovsNmWpv63QZ9zfhig01f/45MQvJOkokYRjZ2oAxkeeras4cAbJtmxE3D47cq62e1WSbkVp877fqNvguCCEnSxvx8h3/4kip26TlqBUxp0xwtW2Xdp+8nqGMHm1kFW+p/DDwitI98A1848DH84R/+MZYWF3Bi+RgjgAXB3k8xB3jWEMBGE7uZCHDf167zFsKMLdyEPmDRw7MZY9nV2N/E5skNdeiJB3Db7QfKz59q5e/pIAB6A3UWosnFAla9TWsb2Nkb7sjTlf+ubcGun2i+csh9k3InvMwtdBwnCIKQI5R0kcNordgPoLV6thKAC944k8Z2kNZa7CFqZyBnq8Xf2ImmTmdBz2RnOhOTXb8cY1Q6tarIIfJ0FoXWKiy0vtUY849hDG2CDMCK6wnPAgIo4/mKolhK09QgSZAgRZoCSZLMvDGlC3g3xISDZ3meXqAU++mnAcA29m9Ko0klGM2tu5Ph9j5CWlzcoPLDNc+BKTje/D6HgwL33rXM+AY9+4Uv2YZOR5bAhZbZ9yTP37fPETc1TwcBqLE+c631TUbrtwdBkKu8iAqEiELaAYVAnFUQRDnOEoWjiFv2l0jodUiBchMkMH3xeWEJVJli30z0YOrBo+d68aXT6ld6514/s/EMEggiYsqTSOQUstt+ei/ntp0rAvAHSKRs8nw07sjbcsvJTVo26aTfl9S9Td24CtBHTkI//CQQRiRL5YuQvGwBoSwIL90HtWOxJDqJ46+ivXxKcYtT6RNbj8ngK0mN9yKWOYWh8gJ7z6nc3iqK5ttxvMe+85mKUuqQYinJnfyUEoD6wAc+UL7Pxz/+8fDee+/V2xaehzCMyjfNRiT3JMSi0AbD4ZAXN0CMAgNkRT03k5I+r7nmGrV9+3YMhgO87GUvm3i7Mgbfaem5hopDpH9yAOu/8NswiwvICFUzFAEcIA5D6NV1zH/0g2i97fugKRI8En9bGfSl6mKh0vnqcQlbaVbdq3MZYv9aWD47eurIdsj0YfS1o9HwfhspXL4tc8MgYE5SJsD4lGT/NoZ3TdhqNb/U7/d/2CrU+lwTAAnnYm5u7n0f+tBNP5llWW4MoiiQLK13vO3fPe/6a9+CLB+EcRLi/rszrK8WaDQinDy5gi99+atQQYY42I1HV/8Ih7ufIp3YBksYtNsd9dGPfhQXX3xx7aEkFnw0wIVwV5MgiFqmQmiSOcq9vUIaKhRBgLmsgMkLKOIOpGSHNq6QJ3USfasmm8H505ulsc6IAxCXMkZZ9M9AhaQQSkwiScacxgfM+SPgd4dBNp6+MClJPaNDz3sWlbvanAsCiOyPClV0QVaklztOS+AFoVqdzjwWFxawspIo2nkL8ylUqgEVIUCGWC0iZJbYBjhJ1ylrsqBkHhEmzjul0AiIhZcs2NrmquIA/NaxTGKBAiOixlwhKETT5hAbrTDSCtvbLSgijiiUFJwq9GpTLV/EhNlyGMjE+ngEliQxRwDVvy/vsQwuRhx0+P3pS4pd5RwI+9gopBmjAFNtuYNClpIQ1WESJekAQ5p0VjtnLeSZtNxFra6tr5KM0fbvSFuZTXbs0gJUEDZhCiAxMZpNoNECBsNtaATbgTBDEDRrc165UZ2LVBbQl5H8NYdSC7vWK+vovvO3kK50ARUjmj+Gfb8yx7uMDCnzQA4sF7zZSQzln/401v/62yh6PQSXX4DOe94CCs8OwhC9m/4Io69/B0UUQRUGYRIiiEPotICaa2LhN38eammusjJOUzmn20j5CyOF1bVV9Po5kqSJtbU1+3ZutweKzMXtzauxf/c/R6EHKLIRbnjtS7F3327oIsPizgi79wU49FCBYc+g3Unw3fuO4PavPRE2m7E60v3yy+7p/dqXIxWZOImCMIo+sb6+/mHHvc+UAFpRFP0jaN0Kokb+T37yQ6+YayXBaJhGTzwyCgb9Ap2FJh57/Al86D//a2Y+RW6wfJQyZxSLgG53gIdPHYYiwiQiGt5r15aIdWuD4MV3Mi/NMfryXRgeXUaGEPPfm2DpJ9rAegoWhyNaPA0kAdBu4djHvoHRo99AgCFar3slgl/8EZhUwwQh0r+8A8O/+Cuk4RyxMwQwIph1DiwtYv7f/iyCpUoIuf0/3SKZ/JxlvDIcFPqud96Ir//1FxFFMdbWRFcrrCfQKZ9xMIfYUCa86E+tZDe2LVBORI65+QhJqNCJC8wtakSNCBEyNMKuasULCFVzCSZ8TUGYQ055j/qgx735cVslAGWpRu/cuXOp1+39bpqliMIYr7r6R3HpxXswGCC4/07g1EqBXXtC/LdP/VMcuPV3ttj95gkVs6537qG03YCZazGnUYkBuhk0cz8F5ApGB1A5YIaaQAroxQgYxMBcQ54YhixS8jiCDufQWGrDECMlEiJukxYIlzogueWUT5cfMJW5+qbdmJQoNGEeBkePHsVxKVVSv9XmN1ILSGSqCCHrRy0sLixi27YAWZqg0wEW54H1pixjFAPFKEC3exxhECIbUA4SqdzIR1keIR+t+Nyb79nyXNubTsQn1jDECQBLw2HXqLAbdvsmGI0yhEkBE2Q4tboAZSK2AsIgQqHzMV3I8GavxDlbjjMnYVZz3zMfod3KAAONNCdbEjARKSkUXiliMGP+i5jeRIdItUbWGzJfVqRZBxpmmIk8zQuElsuwKKEMHtoC1J+hnZqTfGO5O9VTYDwQyGn6JRqsmCu63ERarEIXHirIaeT8+6nR/Xho5b9CY4TQNPDF27+J2x9sI08LtDoBWnPA6gnDYjbXBWJ9Ea659jo02wlekN+gwm/+XNjvZojjKMz0iRc/cOyTPxrHcay1Pl4Uxf+/GQE4LrbQarX2DwYDfUF06fYLXra/qbWJ2q2OGfYidTzvQxuN1bVT6I96yEZ99HurKAjTZtCnnuRSs7k3Wl61NQ5A/6dcGzIqc6f0kieNI2xD6OUGcMhSXFFgbr4JzMVQqoP06Akcevl7KQ2NCaiTHcHSS7ZRjI6Fbwk5VKwHEHc49uYPQiNGvrKG7b/0DzF/4w8AhFtMsQ6mAUuku1BZoygm3aaqaTBRv8BOTjd7mH/cxD1yy8Zzcv01P40f+aF/hN5wAJiLoJdfhLWV9XB+fhu+e+yP3vjAsU++kcxIpRTJ3auirYRlJknyKq3N/2YECwk++M9uxvx8iDSH+t2bvoRjh+9Aq7WEu478Gk72v4FAJUjzLi/g+OLLy23eSr/JmGLu2//lBbQjTYBc0w+xZmKXsRhO2sIhacA2P/KANW9T0EJEyHop0oMP8ddBASy8sIVkIYHJrEpCNagoQJ/uTXN073yQGWc4OAV9UhS30sEz4918/5E1XER72FIAEW0Eq/bTLYRy+izF3u84bauxhCwj2JlewCDXy9AYIM1CZFlfjCFtAqUMD34jAqDu2ehWUWRUnnEyLenVo0FfFXkLWpGJBuQpMApy9IYnMUhPTXZ0RpFSFuzw37SE9q0F4KBjqvVCBGBCZq8MFSQk0C34RMiyCmEikuiSlIFMwYTE9hXCVsyPyLRCQWl5Ke1OCyAwLkEElEMPC6AVIwpiBKMGaWin5TRkI9y38aZM+OTn9PwKUmWCnjFfVLRipXsYg16GKAjR7oRoNiOsLWsUeUZignU5YkLamHAzAjAOkh6l/UHEgpRQykBt25UgzyNm+61kiZXriG14978AzhwsJ2ODB202Cew5s960amjeJJOWYwJo0jtIV6VZOmmAfgDEgBlFUJmFgwpiS1X5lgAGUUMhDhRaIHkMVv7K0dCOY9uNUQ+EmnAHwhOAIrO1AaaMezz0YHxmp0Y24cybg7zvPPhprL/pATx/75VIWhky3cdadxWpzj0QqXrSNAJgG7HZbF6vNd6fpsP8777iJ3b/6Bvei2Gas7T9yH+6G0RAxB6/dt9vYnX9YWan3fQh2bWzcYfNX2TKZ86VWl4zgdQBhYpAbpQiiqFPxsAnDDQpb5GCGgE6tWaj8wGyTWPQiBWed14kC02qA2n+WZWTIEiDhGwT/yMsixxbIwywNMVVP9Wj6FkB06CDc+Lwt1TGXsUgY4WVnKujNGMrIlILCIOWu9hEEYmEbCoBcE9FUZwfBep19PtiZwkvf+k1WD0FdeJEgU99+0+haSepGE+sfAX9/PH6+07h9WYLaXU0yWQ50P2crr0BEfkYu433Ybh3pIDmiNg4FxhAQKYfMaPS0BC8vzTflN2LpKwy03K2He10+sdXRgOxHAiSZaVzhuI3HkK2weJPm5szaWJJ0b8Zmq0AjSYwGtIiD7Ey/BaGZgnrQ9Jf/BFtIAKUUhZFId9NGuVKBxlyqCjDYmcHRlnKgEYUNqEK8a+TSNjq60zTB6QUizhCV1ZWbH9ezL6HE0jxBtsXCbUoQBYqaNLGGT3UsvCsIZZpt3JfzUFnxJ63vUqnsvg1NzzpB6MMQ05PT0Seu1CzKS+30SxUatwUK8F6NE+HKkhJnO/sQKgCDiwlwG00SJHntIA93Hb0fTBqnUWXmK2afRCbKoG5FkUhz4sgHwUI6PJgGd85+R/RHxJyVaCfPSmTvfXxzmSbl1xyCa6//ga2HDqdOWzbtq3mKp2Qm461Fhrpchdm0GMxEHYCqHYTEQlqW+BDFPW6p89vdTezKICsBYdOxmhE5JewUAAJHNLIZ7WaF5BW1I6D/6zqFLqnlW0j83hSz5B56zR34L3v+By2Le1BkeX4q/99GP3uNxAnDRw9eZwJI2ePKPk+8jfrAg8QJEZ9bGgGGm9nphkpPQFGaRdPdD+FwYDvPyeNXLXk+Hn9616H3/v93x8bxOy4PtkpBuHSHJ73n94F3RshaDUwuuUOHL75rxA22siKAtvnDVoJ6QT1yVb+Dq7sS/ud7PDjK2CzipSsIYk98VkKL7KsoxTx3grVeIDDrKvu3Rfl/Vtpk7BywHMQhRGawS40sIvirjAaHcJgSPEYtNsDhEFMBhHPVaTxnQJEANI2JAA3VtIrMlKkyHtaGIyGp1+9xHflTO5C+Zby48mVm2YZ++7DMU9Z/Ra3pQzv9m1vv77s+1hvgEO//yW05hV0FmC+WaBtI9HM+OQrqxL4mrlbTRXiiRM5wdyye6xlyAxhGvueBQv7zT7Hd2yeqRJI6CG1NO+jMxeg0QErvHFISh+hlMStQnY1u7FpoO25iPMtcQBC9GjxaXHmOjtx4//1O+iujXjgf/aVD+PE6mObxtP5Fv2sqzhEOgwRk9k3o2aP0wfKIBBnAtH2LjTVWYMajIR4kgDNIEDYoJ2SCmLHJeWqmVf8rydcnJ+VfqWYAVIto5CBPi4mTG7jMEDBBFFfulnvVQOCvIUvzdkZ902fK/k0DBL88A2/gsX5fTCI8d171mBMHxSJdXLtMIZpH2ERYVissUhlcUZYh62zeFocIIojNDtA1i3Y7n/Dq38eaY/9J/j63X/CBLDVUKlZSFnty3qV1fqYSvBn7DOL0RNiZ7IcSb6OeCXEkDD2nTFUQ7JuhXHY2oG2OeWS18b2w6JFa+SkmNq4vYBMxH6PVGH0sY6sTxCjHesG4eI1GT8F3Zx1j3vHQAJj7X3CshpRC3/nyrdj1/YX4NSpEb7wZ7dhNEz5HdeLLgo9QlBEjMfwzifrMGRYpBZvuDEB2J2SWJ9+d61g2umva0Qx0R0FIthM1rMwZyor39RraZ5uo8Ujx8WbXop423sRNhJWftb+y2ewevAJxJ0mL/aOxQJxXHGscjECYLWrkKeKghpBblSFEAmZp5lGdN48znvfT0ElMbJRhoXrLrf3ScWP+jvVYxvk9Ziyqn83aP632kMC3Rf9Yg39/gr6zedhNOqikcQIWMuPMRh2GBUUrsyer8lObdtYBNj7HrlvgD/9g1WcWF5Bp9XEdX9vJ+ImHbRAu6ouVcdl/Eyt23ufUtmcYjdvlajEfJJFbb74Iv5xrffZb6L3tcNQOuRgjKUFIIFEJzs8gu/XAZZXDYY9Kt8Sc+xiwP4AgokLqHaC7T/7/QgpmsiNn4jEBq2U4smORU1xcbtYwDTTfnm4iXlxc0OK3v4LX4f5znb2ENLGo1DBVmMe6SjB8slVDAdDDNMe0lw4QGEovjIXhxYLrtm7aWMCsONLhwW6aznSQYFmorG0RyGMqea1QRhXqzUN59465j3l+Vu4ZuIGVekEBOmqkLx8OStEOqApoQWjFXe6hMwPs1bSIcjhFQENW8eH0LI8M1AUMUSLdmoAs9jmxSNxwVzSeq5KXKLkago6FxFCAHxRKERhC0EMtCg0agM4mHwX1EcUNfFjr/8dXHjBlUjzAovbQ2Z09Kz/9Qe3YXX1PoShwcrwcWiTVo4jBrCIABrc16y2iTdQhkP0E4aE0ikkDcUoEwLDUbX0LNIyyyyXLeTR+d+z0kfhV9aXULvOK9rgV+6YWieIZ81NXsCOHs6sChQGeYE+DBo0VppWkmQs6hWM3c0FRRRzTH6AkQFGRBnaIJprIqQgkTRHY/c8VCNmouLULo97+HC11BGW5z/2aBdHD/exsNTBwfvuxU03/XJZ5/DgwW/Zd5r08DgHUJ6n0KaPbq+PQX+IVqeFpBlg0KN5ThFGGkkUI85bSOkdLIZtFEcAbVpvcksBIXmRIh9J0AG7kyxXaTQCZBQLQMke08qnb6GRZcF58STXBvXQ8GlJnf5nvtVR+9uzx+hq0gNGpMylwhVOHJNAFUUIogp4Z46M5r+7/QLDvCCvMbJ0hKv+5y9g4br9HHaGJELQissgD/fMac6rcu4yjV4vQ6NpsH5qDd+47Uv1d3RE7X3QTNqYa+9glt9I2ryLCYMh/0tGsYmBxrCbcwCuUKFEDVlvgBep5CAnc3YEwGFRnMVCO4UwZoUolrDFn/qRX8exI0+y8nHzX/42Hn/ybtmBs/2WtQX78be9DZdedhkGg0FZOHFaZuz4zh8v6eJPuvtVon2Jw4RIIjLdAuRKI6dYAJudlLHsph1N/nTNO5+uC7mMW4LoedsR7VyoPXfa7+NjdezI1f6RLKCg5uMoCEF142c/rUQGvfDyG/AvbvwouusjXvjlI4Tpp6zLff7m72I0SlGYHHmeMYhG3gnS+klZJIIW05beSbAL4QpnQQDM4lne0cIJJ6Aqt3kX+J5L/j5wMcda4tZ7/hRPHP02ewaLItsQF3DK17vf8wt49atfVZs8Vx/YN61mlYfbqLl7stUuRvkp5OtkABk0FhbQDEN26lAgCAdfkvKoFFbXB+gjRYO0f1KjCAKlUvBZIaHkW0BtKsIkIhLRSe9BoWbE7dQMXcjxEtoA850FkFuyt0aP77M4IULKshzD4UDWhBS8gELJKPKKgx5q6rVzlW/UtgQEcT4f2cAUzpwozO+gF1RIB8CTj6UcUm12xximp2w9341NwwqANRwNS5NCIoTkokuQcJr0WTV7/8Kbr0V88XlQrQZMrjH8/J1Ij6+jiELehcThKCRM5RqLb3gx5vYscnQQcbh49yL3Q84mH8+f/Uip/M3zZkPA3fvQbnWLUtn4FtJlTZQIP5U6QSPSscSGj0Ny8lDMP8l4cbeL8mkJzTilkWIMq41ReiZVdHYcgChT0pGI/WscfniIKKHoGYNWK0FBQRI6wiUXvRhpcRLNpIMnDj+I48uHxSmyYS6+ROwSvEyJw2FSNw3rE7vJjh+/z07G3l/6+7Xrbn/lv0H3keNIOi2EuYR9EcxPYujq970FS695offudVNvYtdOrVtYcR/yyLFXjjYQWSUW5areJWAi/Ad/91dx1UU/jMFwFcNTLfzZxx5nMZvmIw7oIHObCMD592UQEnch2r7NmKqBD5uzgC0hgfSAMAbI4uuvZ/jT/3GMy5omTYUf+sd70F6IMeppvPOnfgNJM8eOHQl+7cP/Ev/zE7/BMo+g5PHGofYAHns4xd3f7LGCtGdfB5dfueQlXdQnelar3MUzvifzTrsQ8QLhMEdsCkRZzklJzKyVQkID6qVyPSmmxBUYPvR21fgcjSmopPQdPtSTFHAFdNdzRDaOj/QoyXi2PgV+zZCVvW2d8/GCvS/BYDTE4bSPBx48jvZcgixPsby6WhIOcREmQzceNmWtmccdSv8VDrMxF92YA5SmF8WUVSKZcj5ZIcwIIzAcmhxEROHgDJVeTFRPSJTECQiLq6jT/z2lWDu74OMBFP7ibjxMZ4+p6d8Jn5VJIbfuXAPtxQ6CdoN3VE6h4mGMRh4haouZx88l8GDa88ah6DHP6aHHerzriQjacwEWd8aYm4uxuI0UzXFrSf4ejfo8f0E0QhjnSBqUzMppKYhiYu9uPpiirYkn5pgQFekn1XJLulwtGGlq26I3sGDK1qSIsEeEVGiFlExDMlLaCg1D1G/Yc5YOOT/NVsR2Ee715lA/UoqbZNcOfKXDt+m3qAfY84QmwqurxHvx0MchLv/Ye0uOoCkIlJxPLOMV4u3zUxffEdk08TT+dxRJBm+jpfDgt3IceShHEhfoDnfil278Dcl5zDWefJRSuoAgzmGGF+L2Ww8iijWGgwDDYoBhL0dOu4zFvIedlhtJ2JcmRdBy6lI0CDgxq4RGNdaNvqywcjJfFDvTygBP5gQK3/rqCtrzASNeF79wHjvPb2Aw0HjdK96Fy/f9AOIoxhOPrOPgncfRaLSQ6QFufeJfs67gFkZyB+psdivLXpZZkT820RGqd0n2bNv4KjNd1s9q/rWOu7Fl0Qjw0J0Zbv/zIYJwgF17l3DjB/85102gaPm7vw6cOJKj1Ylw26334OBDDyGJCbkTy8F4Mr4cP0hRblIYFLTJOWFErIB8LDDBsf+zIQD3gqSdkxloY+aE25JiBDx6X58vHHY1OvMN7LmwxUEYF+69AkvNK3gIc3qEtYceQqPZQWZ6iI60kFpOSLY3sUuXMVMNf/OS/FtSDMcBI85KmpDkqJCjSW/jzL7HfBnymbP/pa8wMkhaCs12gM4SsLpGoVoKcUKJSn30Rxm7sCmtq5k0bcKIzIeky0u/ZOaFqoUHVj6Co+u3MJDViS/FVbvfCwMKznGOJklZq/s6zxIIqnyYbmpswSOKMLGnGrjTDUhEkI4wHI6wtlqg1QqhknWm0DQVe5x87FIAq4qJIWIijuKeU1XmOLt6f5MZN7N8sWpL/U305e72+izdzuWBJ7IoEqsXIM/E47hyIsep1SHyImLxSTLdTx8vx2WsP0HF6I4ew+rwHv4mba6Lp5AfZouqjbnSpyGVp28F2AiW8fAH3rHOmUIBmdpg0C04wzUdCs7faAZotWLMLRB1h+hRZRDCqT2a4mhgRswIGiYcQVj7rJNhzvrUkKegGf9IGGfrc7GKiogHvRyPHqTDzgVXOHjvo3jyiROUtydwLrP9MfWScyIojS1EGDYRBgQNy8QoQ+5t4RTs1/A40FbrHW0ZB3C7UcAmDw7lzBnFbO7e29bw3W+tsWPlhS9fxFUvX0I61Jjb0cH5l17AWSqDbA5f+uUEvROVCGCMQRucPDHC+inSDeQlrrhqCa12yN9P2Npb9SieaXXQ08If3MJZOW0Xn8ctqKzoOVSwgjhkSLmBFMtHoVphKc+5UTi6PJi7I5v/wZU/xvroYUr3xsn+N8tnMSGpJlQwss40F+7uPJOb51tvDQkskxdL9dPz2Ts907BVQD+jviCHjSaxOmERUSMElYoxseTmEe5N31BAI5uUZCqkhlOzmJpp95ApVYzVYrDPlvOiN8cGZtUPPp3yshNtTDGp5sfqMI4b0zgj8aQKakdcshIPZBJy6DuZcRMlf5zS2sDx3gGc7FdV42THE4HlVXxPDaX0wWZvqFPmYos6wOSfpcPN65OpPSRHUcB2LLmOs6bk69FCUkJmOgJOdZcrezjI0WiGaGQBojBg9It6ihOFuQW2OWcem2LOcQXxLbWxewWgEYAHDu61tf/JkiRCJQyFvqasdVrvsEHKoZSpE3ZOOoLdq46Q7E7mPKSgZaFej1NwI1GaQXEZFLdBLdw8bXNMee8tVwgRyLnum69ME6sU8lzIdj3yeIrv3N5lEeDEBqUjUULJK695M/ojSfxYe2Inbv9CDwUkmIEcIRyAGSksP3aKCYn998xWNbtDCVD53tcIRj+5IN6rl1k6Y7J1q3bmtDYRCCqcKqVsJJLzgxyjEfk2HMJYKYXNlsK+i2N+NwpJS1q0oK6jMkK17FkOm08ZCyArgC0vsQuteUhu4ASK4Uy3FpUfoCSEDSpOnxYBjGd5unks/eOsrcriPfKdLh68Z70kFqb4AEgaIX7hZ/4HOnb9PvMHR/GNj59AZylkLIEms2QtlM3CGLikd1E1rUE3xxVXN/Gi6+bFOzktfqz83TfvqqNYNlt8bTOKKqVqjGIkZ0z2mwKWj49w33cIr1dclo5dspaQSdYTSEeyv0mAWYsAM4t7cEKnleduQn013kxj5ZZrUEIu4fMszmzumwxr8vWq1KczJQCHQ1UKxaxN5KaLWLmwc3vyBZ38mWt2IK0uDzHKqT4+oYga7Y7AnppTzaR6CE+uDUplMZnQJJIppDC/mCCmlOQtNU+qMsAzlhuIOiMRqNt3q9b7mPZ33BBlNmmGHCon8l4IhXQiAvMIDxBFcIPYUNlN1oEmH4UU6OGVPRV9Q0AfKhwlcJH8z3U2ud/PkAN4bg6vo/HDlK2maSbeoz5oziuw7lEDNBKqGEb1AEM0KH6/JbuCJksUJXfKpiMI0pyFma+tjvC1z69ZsKWGjk5ZHtnRVE7lRS+fs1W6a/okN2fhDHoa3761N2ZMT7nBfs6uW50xuNOj9Bvxx0gUdbfAqVWyckTe84ZnTkTQs3fk/dijapRB5p8lABr59tY1uGDxB9n+b8V7RIFkLUlMQRZ2jtClA5wbM9CyqnHDwrcUZI5kEP58le/DJUOAr3z2GFptcoBoXHnNEv7hOy/imALWlt2wnRnjFtciheQ7OPRoDze95xBPICtYfIPlUs4raAdGk01Fmi/c38Tv/cX+Td+139X4f9756NaKglttntj60raYoXISYRFzJ4VsCORDIOlQ4qzH6lk8uPwDUuSsh8/JcKcA8kcxixS3kEvN78FFSz+B1BznRS9MjwNDlMcpuJaCZ5WcPRTsTBuruLsM21pGjceAplK1tVvJlU1gEXkNR33Z1QvbY/S74m/gyBc+UbPEQEuS49DBQGF+KcfiUiLhcFb8cVVVm8rNMQas+5BCotGcE3P0v/zfh6VI84yXVQHlPmjMb5PACu5y0ykUjpX2JOuWE5QoX0TqUdnYACEMNmsJG7CeyWp+nZJalZ0r+zYZF38qZ9GkyIpTyM0pu+hkHVA8YFwVrnNZ2jwJG5feGycABuY45tdQHRlLlfQgxm7dcjoAt9r/4632TE++UjCenIYVIG4UaLQo2gXIogpG5hi60tx0SReGTV6Sz0mDImYKiVMUt729hJbAacj2UAbCFgpgdVjgMx85UVYnG0cRlP2biJDgbVuwfPNmpyOJbACAoqhpTh+WGgp+aFb5LpOT5fITuUtnDRiDTHdx2Y534eLtQ66r2I72wagMAZqldi//pVAzIZRyhVg82DJzNpot24QA6F6O51IqGhBmX35RWFnM7zBLF7DconxJ++blOwvnENOHArEUvn3rOg49OGTl0I65BtTY4tryigwMaSzuDvGmn9rLHEQ4RuWqFcXaEyUBjTvAkScHuOuWExzY4pRMNb4OdqdefnWCbbtDO86NMj4t9k4dcdkZqSJy7y0phjQ2FmkVjC5WS322fXFVIoDed7ToS61LoYLEKocZm4YSY2F3N7ndTWpNReIGLkSfspsyrrngAKhZqWHczfbt2/cNh8PdWZZlWheXCSwZKIroIWcFFWJwL1Tb/M7hYI9B8YH+cVWEN6Cldpqgo4+NcPhhCgaoFlHoTtXsWGeBUl2efZe18NLrd3GYVUxvVLqTq6Rh54ihSSfcPad4haEN0Cxj9Yx0aq8liJbC6F9yfRMveHGCPBWnlbOAq/DtKrtX4gQk9Iu4JIE9998xQncNaFiwx8wkpClArdOVHDBEEUNUsqygmiRO7ArLYwCIb9HWNUxWUgOj/DjuP/FhzhAypjCj4qQYtqIn1UbhCIAgt7zf778vz/N3FUWhSQTY7wKDnGHcyntXjZZs2Sq8zYVqe06Jmp7giKMK4aIFjMkF6lvtfgSJm2n2/ZMpqThAktPxaHGdxWYVMh4GfWffjHL7if3NLYhdnvZpl9iDyY2FcO3aZKMCFH3N8Q9BgBEFwVjWKUTgll8YrTvtk/E61gA1VwAlr5+vJoszzXMUla9lZT93OKlNWVKrmYHju0q8hwIEubAxbUYY6ocEXpep5rr9agrXr/1R0FtwR0bPJecHSbiN6m5j29xlCCINyrB2mrmMO0YSUtqtBDw6P7sceTbkw48IGq7ACc86sJ+V+YB2ESpb3X7oxI41o2ieT60WuPf2U/K1BcEcKMQLY93S7F4YiuOFoqzf9PZ9GI0IkRSABhQRRMGaFI/AE0psG/juX3dxz191eWwckFNBizVx5oAgidcQvwWXge1LHIDTxDcyyMrPHGG43ksUs/rUYQv1GjJ89BTnMCiujkr8YAitA97wQahWofUfSpe0lXHMp7IaAQi1hchNgSt33Yj9O/4JTNzlungjyge3YcgS1EievZM4NnqQixEQrJvm9OACYRRjx9x+NMIdkpvOs2QXeZp26Pg7iRy38G672KKKUhpelMDeWo6vfOaEEBCzbxuLIBzT2sLVxBapwYWXt/HGt+9lVs0KkU0TBx/eIMRAn7fmDA5+o4uH7xuxOUc6QUmQnl1bK//i6T10bdQQn0iZG8OicYZXchxadmqTG5/jqJYY2HnEJXkscVEBCHIXg5xqkg4mEULaBIFScZwcHQ6HvziF9iYJwIV/U6OKQCQvM625AqXD1B3bj+ImVrp34y/ufwcDFTQwX7i89pLfw6U7fwSD0QrLKi/5qdzc9fh/x1Yq869OmnZhuWQb0Gp58fel8llqUlViBhX4ZO4mvDpJBE8nNm3sjcQNCC8ga4GQOwJpCKfnFHJbU7DcmW6VJvTgarf6R75WCKO30Na3Xid272X8NXEc0YqqWLXt46W2MCt5JrW5GJYbqCYriZTHElCWDtCwRjw9KPefMokD2HHGlMUaGRQjSkIQfxw7a0AcIoPRIQKqzF1GishskJuXcwVz0ajL9bT2b139dmzB530zBmSTOd3l5aFgdcignDRPcHMGM2U3H/j0MUQNEREc5Qx5ICmjbOXmsnjHj9CXInK4z7GoVlbsrPx1eIgjTweI2VVnLEIWv6oJLAtqibrELjziqDEFDw8xwOroHmS6x8mfNI655DKEdLgIpbdxxWTiCGIFkEQIQt7RuUcAU5VAO97q+9yMROmzR5yItltgkC4zq6HjXkZ6VZSQWo6esCfKWzO5RPZIwINEsDqgZsJlOVEbTW0SF+hYYJ14SmPUKiq8JyJKaMnw3W+NasSiXHC+42yWCcUNCdyoY/WVDBOuX1UVmVguf1PbDSLvawnYIUwT8QoV4frT4U5GCVQDdx/7bawOvmPnJcarLvjvmE92c9wAF0VmQrHcmK2jjXM0JzmAlWnE9qWAgpOvMXr5YXzugbexeUHOjyuuuBx33HGHvV7jZ376p3HXXXfxot95/Cbct/JfOYnx4h0/jO/Z+0+RZusV6uUtaJnOVML/ZkqqVWVhVHCnB6L4dOGtBvdnvXvkD3DmHEOxyhGDDW9zXfBFniJamhk+XXKieanJOwzPafXeetfEvJPnjihKE9HxI+fWtUpPlYFMB1rIIVtO3ITkCgaFhdGCp5Wr2COo8iicrRCAz0651n9I6c3CtoTlUam0Eyi0ZL402hmuvvrq8v6lpaVycbrpIf6htp6+hILXmb0KCugFPpSTULF3f/f7mHbNweTtskmpUVkbFbHZoBR7Ce8RMymBnG3voOSa7jKhxMlT/E99rb2y5S3GURK5VPkQ4rG+AC8QxPGxUsZZzlaYIWcC10ZM9q4ifWDE9YAkzqpqmzCAcRHgcVOu2llNMr18oQltkkIK1JLE1Z6tN7eIFLrMVoHuQOUUy06AhdMnvGkbl//V/AmjLeX/mMLkK5FlQIT7ouqsrPs/prAZ/56xtRVpWA1s3Fyrjdf/0E8V8+534yhxCza2xcZ1ugjrKxTjR2ndVlfj2EJb5EGBdrxNnuU5IScwsX2n7tD8inLonrwJA5gUAZV1Wdn1As9WmSfOdl9dXcEtt9zC2cNU1o3Ku/K9VnjyYKDRHR3CanoP2q3zvIxWqxTWZr02XxUrdfavx+8rUqgjj/6/HHI1xfIa2/O15peidY/jv2k3lyVBPHHgw85OpLj/eFRTekvt54IZ2Coehg9g4w4G2RHWv4il046PggW0QzojiJ5Pct63pqQCOhEIbbQqG1hC6TiCaBO35pgIqHYWh2ZR1k3ho3ySi+ZY9j333INXvarK7XfNKR7CLQI8vv45pI+v4Aeu+BRy3Z+QqRMhW+Nml7tmbKM5YKR+MrAH15Yni9Vz5UvRoDxcpXyez9Jdn368g2eVzDg4zImOkgacEuiVPeAyRvboWPmQ0McO7jn+ARzr3sIOHIKAd3dehWv3/hYyQ8cJ6xIZJLObvudNaTECwQq8olATsvE03MFlCJhlUaKI1NTiciHqN45zcsfzKl5U6QCT45whDezEVgRRgnJOZtbi3qoQ6fJRlcpR3YtK15N+K+7i6xt+meoqH7/iFr7h4URSfVoqczgjqJiLmVMGMrmdSamj+wW3LQz5kul38ezJ+cZCqWT757rLG4vKwrWaS2x2kzIYhi1oOn2Vx1dhMtXZB1smAMv2XWWpkuV5YPvY5ZOSuTYvE4rS5P3jFbbqjM59U7MUa7J4LL7L7dpSf5EbHAmXnNvU1E37jpY/cMh1VVW0zPIpt7zEDFSjlMhefy5c+UDmRHR63cDg5BEyocXxxLX8qJyboaIIClqR6e18daUUl7HboNjdc9+HZrwX11z5D/D8816Kxx4k/EKSTeSFHHAxW8z5bQIKrs0wOxaIOMdKqtfXb8qnk22COLhDXfOo1blJpcfL9fbTaVU67DYvcxQ8/UJ2Y6XsCWuuH8+prK/BpWVRGdZWYxvyXMK5GCgiVJCrpNCc5Mh1T8rEWafWRNSx/Yfd3IpiIekfOlE14Tml3MBWYwFROEIcJMiLQW0juPUkXYDse/L1E9u/dMc75FTV1RwPrTiHlDuX2VkalSZDY3zrW99KZzqfpghgNM8ugID/VcbDGbSJu/wVHWOz7gb/EjVeZr3SDu01ngHGi2Ll9lhI9JTkK1gFnH+Jggb6+WEcPPZ51tJz5gQO0KL4vxydZB8u2fFDcizOeFi6s/EJTEsN2vMJ5rfHfGKqijQO3veYPQ43wwNPfA7H1o9AhRrbGldhrrWf8RYZifDB8ngKxvxJ/xpx6AeNR0SSjQYuuZ6cd1RNkZm5+FN9ARUDEFYlSa4Sw1arhuFN/xZ0jenN0wWc5V4CJd5umJbQ4Lau62LMahvfk57zxhu/kupd8hmFAJH/P8Zy/yC+/vgH6i/qtZ3tq3HZrjcj59gvcR0LqujGbY+fMQb7LpnDRVctIIkVHjt0DB/7oy8jjmNkeRd3Hn0fCpByB1y95wNY6rzUejWlvoCIIkH83GwTgXDck2992IqiHBvI01JxcS4lt0Gb4guobClOCecSak75EUugNDOs92laK4MWnC7hhzY7hcwHgbzK3ZWcrbS+msromXuOhdds+zF2U3KNmiYoAxGdyaARznNWTxQuIA6XJtgQY+zk56DSMmoOOqVkTnG6kDNG4hKr59GIpUQcyWiNURYg7RskDY04ogKVdH5wA7ro2Vdu8aMKFgUaCVUFCSIkFFViTTq/d/cOXIOF8xBkt1Zw/hnqALWp5gW3tiRF1BQZsmJ9xoLXN4orbuAqXmb5useu3RjHav9NQ9dLm35S//MEQG0AfpXeca+iu9ERYcCHiEV4fO2LyIoVNJMlHB/chcVFIgg6HY3Yr0K/3+PTQhkNzU/iWPc2ICoQh23MJxeJiHDhbJz3J4Go9HrtOUkT66yRGEmESKncCg9N9AwiokL30Wk8H2nRw2uveztefvUbcOixLh66a1jmFVQKta8s2Gxh9/Z2g5aia6sEMG5zycsYDncjFhkFc7hy940ScBE0cGL9LjzZPTB2gJP8fv7838NC6xJkTNE5tnf228rVVUp5pdb7NVf9lR2nZpnQGu7jaYWlw8UucomxTVJn9biADrSOcccDv44T3bvLSz5988145ateiV6vj2azibf9+NvwpS9+iVPeV0f34nOPvJm5wULjErzpss8ioGhWe8CzGx0tdHtOYedeihBVOLEiwTIxBW8wO6e8STekIQozwBU7f5HnNz8S4ZY/p+ilOUQRFX62JeKmLpfbSO5Fy0CEDRd/kgC8RooK+wGc20PlaMc78PLn/1smhlayAwef/AiOdL/ML+JKmrvf9+96By7b/VY+TJIygFVINmzP2rVcFa/efHnuiNt56Eot0HEQj71NKt81MTFR7MX+WmYdwU4EQ7BSp5AimRaXtmHHjp3YsUO+b1HmitcqlzOVyJO4MVEArUVChbQDqqQmIpQSR7jwGDtxYuiAuEk1LgrmpCwgKgcrhEGavegYrlJIVWKuejcn9sr0MM/i4TfcxBdQWwcr5ss/RL7bCCAu4kBa8QqG2TL6o5NI9SnrpCAKNbXfB6OTGOUnYYJVFGYZWSYhXDQx9cxuZ5yVdFBbK98/UX03hbI9jKp0wFjRUQvKKhfKyUupd1hoSsCUXSaBMVLDeDgcyjE2lNY8q0VUstVaHxJVJ+O2kUcubI0VNY7ltzLdew1J8qRcP6vPc0g3KXUeHm3H6wprV4svBFCV563OPXZm4MyhT8yi232B4jx+KVIsjgsprx7JQct8oHmD05OiQOQaUS4NPCv67LumoJEyeaFkuxWmUJls3uOd48f+4RwbfrXw2abHeFUsxwb8OEPPbDQSzu1MrrJ/cnTFcXm6N5tcnhIrOoxo4t3sUXzu/rfidZd9BK1oNyN5zioQS8AtvmwiVzqvfGFvqI4gaxCzVYIrrmivYS+i26ROERTZL9xjBk69EQGIuSeHBdKid0e021fQShbQjMmQdUETATK9jn3bXofzFq+XjiJV5rBRiRhTJEj1OrNBZ4RNi/wqU7p8fcC9qLvJ3uMCU8pgy5LNW0eNI6gJs9EzmWxAinNKmbEr3b0//+53Y/v27bz7Ka39W3feyb2UARZ2XITHn0of4PiJIqfMJ1dT2bq3CxfTJ4CSq5xKOMvYk6sd7MUXlsE44+qRtQwqfcgihuWMWNFt9KY4gAIuDYGrDXBzOVPdbAUnBg8jzXvYHirMNeeQFz7kSPFpMaNYFVwqD04ou9ZGxdZq546x+HJxvAjOSjJ4u8SWoanMPLuHnEXkWzxjyl79D7+Ob2VW+ezYdXPnnXdOTFb5fK8/+VyOJJPAmcqSqYpEVfGKQj+evHK9zQBTxs9RcMmfTpOmU8HceETJrsYlomxzHMAAD4zoKDljwpSCJd2Am+EOZvPs17eHQ4g+YMunsjuzTPWpYuyFZ0/4/D1JXM2Kv8vtqlbs1vXrcY/yg4pIKhvBxdtVn1YGxZhyUS6Mkqoe/rJatu83mkg/fmAcZKLPpCq4/cxLVPHK/JV61Qw/dSWFp33vFGHrwhzmVCVMzgQq+LQQIQbfaeeKb89q0cLC1X8nUuEHi0IX/eEDL9GGijogPLb+BQyGhzDUp7B34Tos7vxpmIDy0+xRmg7AKQtIeTLH22Viarlr/ZfxptzJOfeWXrSQ31dtnqxCWd3pnwfs+rE6Qck7veyjMl3LSPXTajS2upeUdZ+2MSc+4/hCiSN05yq4Mw9E7gs2QDkI9dX0m2P/Y6RrYwiF+1Q6ALH8YT5kRLGiFZY5/FPpHNiwRdlwcIFqtH8wDBoIww6KgjT7QB3vfwvHIUeaNMIYzQvew0eQGzqN0saX2vrU1ftwJoI8UcrGc831MeCiPo2VnuPj/NYyKIM8/XsmzQSBsKeYezUlqF7Iyd+F2nGyyXXdsFilp6OJPmBzDHjcoeVkLqLb5i9YbW+CinxFuCbsPaKt+zPpOdZS4NcnTkA/coo6ObRUIAdxbtSiTA9PRjopgjA2RucURGzreBMF0fEoNDkxjp56DKNipUwFY9bi5bH7bJvUyGY0j6XmnvIMOO6H/Au+z7F0xo8F9jn/QE2u1wIAJqLDyjCoMnKouneciHySNJSBO5RDhNjhQji8jX8cG05t6SttnsK4yNKpFFSR985Z4xZfxid1ATbelpXF4ss/f0LkTIYCAxhFnMrnmmJ7ykHclAVFn78wBK6iM1UVcKBWuj1qJvO/GqhGSFppFG0DggY7HHQxQJYf44no56s43nuEgxH4GFI5Q9NSpnPaiMbpkKhB1EVWUGgTpXGnWGzuQSteKMPGXfHJWjRubX/7foCKW1TWgE8EzsybPbFqyi/GKq2c1Kk5kZJGu+HiuLGx3W3/Sul0TnovVxfQHTlvB1zqbFP6qY+wKiDhf+eYPs8s4RWcFCI/chkddZWw55BAOIKUKWFEdBnagfemwL1T3yQKg8b3sbvC0NFqXIkyVKqhMqwizY6VC8vlXQnIMGLry77yixvZamD29IqiGGJlcIjvKzBEK+6gGc4xLMwEZBkG+bIrvWFs99rSMA5EqDTqqjaMVCXz7/c4ixfgZQ3H8hGlymIUF5966QX/BoPsGOKggdX+/bjzyH+cWDUHc3fi83HlnrfbY+pzQBM2IlaSQxjpAaQbS20Hl4TgltOtv0+wTjdxZ/5IUklpQvNvBdZGR+1Gs+/PlkeCx1Y/ipXhHfw35WU6MtI62rd96dr/jy7Ps7WVU91v/zzAxYW5g8iyrUjKkVJSZwqjKdVoYAMN6AjeOTTCXRjp4zYPzZ2p7tthbpe6F6C/C66EadQ2tJOdaMYdZHlu89udy9Rj8VOsOfaq8bXkIrV7pMyNmyLqxwI+nNz0i0PVNW3DB1pctO0NUkk87OB47zbcdfQ/y+GLNRqQ69vJ+bj6ee9D0KDFN8hSLc4ux47dtSWyWokch+G51G5v/UuuWImxSuVzZp+ki8uGtNgrB4100++inz3i6yuKg3fzomOK/M3kWQTiHrD4XuB7rRg4kEd53n83waBBQCmebfJR/iul1PODIDFxvIuPTB4Wy3h09Y9RmK5AlrX4Pl/2V/JV4CTSRomwGjjelTLoFOm6rXENWsmeOhdxAI7DvHmtBH2Mw4YEqLKGFWJbcy+fUlayTG8S3Wd1FWEsudNfUiWBI2l6iotXZiFVMOvJeb20i73rxfUri9cfLUNnQz59TL4T1NBB18Kkxsrq+XkPY98JWbhjaVziilQXzYshz6eUgrGheWW4sjyMikky9GPklDIODOH3axLB5AEhUlAngbVV4ED53Kg7+Pbv+hOyuHDd2wMEe5NoSUNtDwj1Wx89gJP9W3AOGpefedHuD0KpBWgzlAJIVqEqM1654pUY0jSpo4wiicXZYVSAheg8RInUyKtmtx4Y4mMOvOnLZEIHtUqFchfSRTuEIFzKvKHDMegYtvFWuMMcdU/OHbSL7qFLXrl2t9Q+llEF1lRirFpH5+4V0qcsIDlGbnVImdA20tqm+bE7zQWg2CJREpQQotXcjyjsuPQXmtHQmFwZky+1m/v/hVIRnYtztDc8+NEIuMHCwV0FzBno3s4gTCJtSZlDj5mS6Dx6eVkqrLBRq8XWe0CMiDQabqsMwCxtXq9+gni2LK/m2H7bn6ExxAgTaw4V3jMsOx+vuVHT/5kIvPw+465wO5eOmc8w19yLl1/462Vip+9+oOPwmtEuFpVSE7DiWpL8aYnMgWNuYUv4WryD43EPqlZqRtLObEL4GBFxrQdbot0RtPUEssMuRsSlZav8C00pzowLxAth0PhQGDaQ68F9GN7wJ5FnFnB3ebH/kxrRxdCBDoIkkGwgQZvYOiCljUtPzG68KJKz4CbBmgjmSqWiF4emYyLVoYSm0jtWyTzJdxEFR4oclToFE0CEyDQ5oMJJRbcAfsUOpwaUh0NU1MVcREapa5iTSJ4c7WQHXrT7ZyXU3FGQHy7O1oJ/yqlXqt1FT5WTISYZcWAqhS+TQnrRuPgSkckmMx3Hw9zRIC36XPAhMDQPIbK8x5xTOAjpRWQKLiMrVlkfIUSQ3cimUZqyAifbcjLGpCQRYPQx1gHGN0tvcN8vz1pYOp16y22KNRVF0T+DUb/1+Pr/KuLBfMShVDXvmNvFMoFUhEKEqSUIznzL8MjKHlyy7cf5gEomEv7Xjy+UAxZ8o0LkoVxDRSuSqIX5ZC+lT5eL69A7CgkfFSdtCronT2pJMzQWL0rHiRKbqOJ2NCGNpYfTKniSHVyFwTk9WA5/KJDRUXGj46KEM8uXFDAqSHnw5L9Hmp+w5eGssOAiHCGajX2WM1gXTy1SyNGljgqdKm3yyxbmvufDUwJC3joFPJ7tTdpio+fQmzS1KfLjw69sfKLx7MZkn4Q7sHPutfZk7MpKdhiD85E7f0TdmUI7MkO7sQ0Ljb2iTzlU0A/QIDTNVulwtv24xukCSmuh3CUXqKwNNg0DChCRI2qJk1IyR8XGK64hYkgWnpRNus6VhNPBGoetER5TjtM+Kwl3oZnsrQCs8tyj0qKwyLkc2BeFzT1h0PilKQTw8TM7BXrjRmMplFItFahIGVuNt/xP5UhyLyVarJefaBeT2GgSLvL5OVz7SFawZDkOEJIQ6TFtwE4yKVdk78exHN/iBuhzblcdTGxxO5VWBji9oDpUy+14e50tQ0c/vXWN1eUMxSjE0SNdrPQPoZnMIysow7oyM7vpUawOnhCAhzmE5PrRIVtH1j/FbD3ntHzn9PF2N0UzU6FI1qkIZ5GTSGV6+V+tOUVIK0J3KfDEmNzkRb/YcrXws2xMlmEYfl5pVRg6E5WtKnkJ8ZD6wSgUmmVlJ7uCTRAEoY7j+DVI+68PVKITtTPQlDShnLZulSOHtzsXdQnDucqPUrAiCtr8b5pLriKR5DQc0dUO4CJYJTAjpVjCKOCCU2Iyumstp7c1hygsu79ecGLIoDfCKFtmMZabQRkwS420/WHeZZkuJqXsBDpk63D35vLaRrIPjXinLUhszW2uoGartbCu4LiQpvrbQaaHN6b54MtAEQLtotFoYDSieRttvVz8WTZe4+Fw+FUAXy0/nOGrnvZ5nueIouQnVaBen5kj+t5j/y6gCmYiWYR12iBpT5dwOXKOCOT8HWKrgnx28PzFH0OgWtZtaiNtPPBFFtUDnviQyQgLzfMQFgnCLMbS3HbQefN0VI4TAZRJRJG8rWYb8/MtFifLy0usoVPtBQqY8TkUVWRrhruRkalOirZNFacTxeJgAWkhmdfk5AkCCiEXghYT0DqABRIXlMhOpTFpkBXDh9L0ofvds1JPlXu6CMA1WaUz1CGMKTpFoYpMrxaD9C/V2Y4lUB21d+4tXKJeF6kgjL7TwAv+qABZAmYKrA+X2XFE7DjLh0I6dIg2FPs9qC4NwcNf+Ov/F2vf+CqSsIX19T4eO/UYK3eSXtYtucXx/hfRy+5Hrgn0kToMBLqJTZQJ0MOihvII3QEKnrltj51Rik9CZuUiChswKkaQ9edl3q8JgdtrIv7pJgBnB51Jo60ekywwxoR8KMNYolcFH/sVw63cZwWMxIqYfjTBSbDABZYozlFy8BzAVj+ImeVomW4lHGFYyOJB0emeQ0S8MHLtYmcny2D6+c5DB/Dwymwl2gmeleFt/DOttZrnoxHvsVaQtfsrJ4wdtynCoBkWxeCTabH8KZggDMM5qkKgEKbUsQZun3BLPd0EcKbNUe1ngyB40ohApCrAtYt8XK3uHxDh4E5sZiXK5L+pVHCh1n3W6qqUNL+/KkRNzK6q0IOoWBQBTYdDB4goopcCZsMWOs15K3EaaCRt8aByqDeBatUJbKVGsTGuxp4+Uni14YLKdi4qpxMfwwdFx3GYwuRf6w8focKQ09rEk86WjT5rW6OR3KFzXB1iiUB2yv8t/RrOmVRPtqiWfVyK0aK7mv0EVDXitnAaHWJtRE6aI/xdFC1ZrMGlfNuM3rGFEMYl+gRhHY34eZyIA6oZbBVZKQrtrmcUgQkhTddu6g32/opnepPTp6o3P9aeLRzANXpn54o8K+ItCh2R+zbjIImzbOM12OuN5JUip0wrubDCJbzqZ/aysaIF8ooMONmyZdqYR4ui/5dAolTAZp1NCuWQY6a4APoWQXc/oIFf3VTcPtsIgGblTEGkiRZS3D8ZnWRycuSOl+HpP3F8e9Z81pUvwb+EmiCCRuV5rgMK2bKmnIOUHZxbRYz4/g9rInMAiC6obqvWxdd7g4M/s7W323zxn40EcM5aGIZv0VqTD7XKPnNHxkuUtz05od74KzrhIqX/0wV25ekz+dB+EodJogqdt18bRY3/QItK+YNc01eOtaha6RyqdLTKW0haQyGRlcVwUZx3rRAYzADsDpyWov2cJYDRaPTAmbD0zNWgn/hi/LOMP2q3LyKM6T4DpbU2bKQJWihnAUokFUk1+RHCIHPSEgL5OUCl2lkLfVDY+1sN8OfnBLF9ziqBZ4hHnGmbML/OoFXxLX/b/rbhHLX/A4DKeYqkAu0TAAAAAElFTkSuQmCC";
+/* logo yoksa yer tutucu YOK: jam adı tipografik durur (anti-referans 10) */
 function brandHTML(){
   const logo = CONFIG.jam.logo;
-  const logoPart = logo
-    ? `<img class="brand-logo-img" src="${logo}" alt="">`
-    : `<div class="logo-ph">GAME JAM<br>LOGO</div>`;
   return `<div class="brand">
-    ${logoPart}
-    <span class="jam-name" data-t-text="jamname">${CONFIG.jam.name||""}</span>
-    <span class="jam-tag" data-t-text="jamtag">${CONFIG.jam.tagline||""}</span>
+    ${logo?`<img class="brand-logo-img" src="${logo}" alt="">`:""}
+    <div class="brand-t">
+      <span class="jam-name" data-t-text="jamname">${escHtml(CONFIG.jam.name||"")}</span>
+      <span class="jam-tag" data-t-text="jamtag">${escHtml(CONFIG.jam.tagline||"")}</span>
+    </div>
   </div>`;
 }
+function modeBtnInner(){
+  const dark=document.documentElement.getAttribute("data-mode")==="dark";
+  return { label:t(dark?"tb_mode_light":"tb_mode_dark"), svg:icon(dark?"sun":"moon") };
+}
+/* adı tarihsel: artık üst bandı üretir */
 function renderSidebar(){
-  return `<aside class="sidebar" id="sidebar">
+  const mb=modeBtnInner();
+  return `<header class="topbar band" id="sidebar">
     ${brandHTML()}
-    <nav class="nav">
+    <nav class="nav" aria-label="JamDeck">
       ${NAV.map(n=>`<button class="nav-item" data-nav="${n.id}">${icon(n.icon)}<span data-t="${n.key}">${t(n.key)}</span></button>`).join("")}
-      <span class="nav-sep"></span>
-      <button class="nav-item" data-nav="setup">${icon("settings")}<span data-t="nav_setup">${t("nav_setup")}</span></button>
     </nav>
-    <div class="sidebar-foot">
-      <div class="row">
-        <select class="select select-lang side-lang" id="sideLang" aria-label="${t("language")}">${langOptions()}</select>
-        <button class="btn btn-ghost btn-sm" data-nav="setup" title="${t("settings")}">${icon("settings")}</button>
-      </div>
-      <img class="foot-logo" src="data:image/png;base64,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" alt="JamDeck">
-      <div class="version" id="sideVersion">JAMDECK</div>
+    <div class="tb-right">
+      <span class="tb-live" id="tbVote" hidden title="${t("tb_vote_open")}"><i></i><span data-t="tb_vote_open">${t("tb_vote_open")}</span>
+        <span class="tb-count"><b id="tbVoteCount">0</b> <span data-t="vote_total_votes">${t("vote_total_votes")}</span></span></span>
+      <select class="select tb-lang" id="sideLang" aria-label="${t("language")}">${langOptions()}</select>
+      <button class="iconbtn" type="button" id="tbMode" aria-label="${mb.label}" data-tooltip="${mb.label}">${mb.svg}</button>
+      <span class="tb-mark"><img src="${JAMDECK_MASCOT}" alt="JamDeck"><span class="version" id="sideVersion">JAMDECK</span></span>
     </div>
-  </aside>`;
+  </header>`;
 }
 window.__refreshBrand=function(){
   const b=$("#sidebar .brand"); if(b) b.outerHTML=brandHTML();
   const pb=$("#presentBrand"); if(pb) pb.outerHTML=presentBrandHTML();
 };
+/* mod düğmesi: CONFIG.theme.uiMode ("light"|"dark") preset'in modunu ezer; preset seçilince
+   themeFromPreset yeni nesne kurduğu için override kendiliğinden düşer (preset modu geri gelir). */
+function refreshModeBtn(){
+  const b=$("#tbMode"); if(!b) return; const mb=modeBtnInner();
+  b.innerHTML=mb.svg; b.setAttribute("aria-label",mb.label); b.setAttribute("data-tooltip",mb.label);
+}
+window.__onThemeApplied=function(){ refreshModeBtn(); };
+function toggleUiMode(){
+  const dark=document.documentElement.getAttribute("data-mode")==="dark";
+  CONFIG.theme.uiMode = dark ? "light" : "dark";
+  applyConfig(CONFIG);
+  Bridge.saveConfig(CONFIG);
+}
+/* bant: oylama açık mı + toplam oy. Oylama ekranının kendi yoklamasından bağımsız, hafif. */
+let _bandVoteT=null;
+async function refreshBandVote(){
+  const box=$("#tbVote"); if(!box||!Bridge||!Bridge.getVotingStatus) return;
+  let st=null; try{ st=await Bridge.getVotingStatus(); }catch(e){}
+  const running=!!(st&&st.running);
+  box.hidden=!running; box.title=t("tb_vote_open");
+  if(!running||!Bridge.getResults) return;
+  let r=null; try{ r=await Bridge.getResults(); }catch(e){}
+  let total=0; ((r&&r.games)||[]).forEach(g=>Object.keys(g.groups||{}).forEach(k=>{ total+=(g.groups[k]&&g.groups[k].count)||0; }));
+  const c=$("#tbVoteCount"); if(c) c.textContent=String(total);
+}
+function startBandVote(){ refreshBandVote(); if(_bandVoteT) clearInterval(_bandVoteT); _bandVoteT=setInterval(refreshBandVote,5000); }
 
 /* ============================================================
    EKRAN: ANA — İNDİR + HAZIRLA  (tek otomatik akış)
@@ -4904,7 +5173,7 @@ function navigate(id){
   if(id!=="countdownstage" && window.cdStopFx) cdStopFx();   // sahne efekti boşa dönmesin
   $$(".screen").forEach(s=>s.classList.remove("active"));
   $("#screen-"+id)?.classList.add("active");
-  $$(".nav-item").forEach(n=>n.classList.toggle("active",n.dataset.nav===id));
+  $$(".nav-item").forEach(n=>{ const on=n.dataset.nav===id; n.classList.toggle("active",on); if(on) n.setAttribute("aria-current","page"); else n.removeAttribute("aria-current"); });
   // Sunum + QR + Sayaç + Sonuç sahnesi + Tören = tam ekran kiosk: sidebar gizli, çıkış ✕ veya ESC
   document.body.classList.toggle("kiosk-mode", id==="launcher"||id==="qr"||id==="countdownstage"||id==="resultstage"||id==="ceremony");
   // sayaç sahnesi: pencere bulunduğu monitörde gerçek tam ekran (Windows üst çubuğu da gizli)
@@ -4984,6 +5253,7 @@ window.__rerenderText=function(){
   $$("[data-t-text='jamtag']").forEach(n=>n.textContent=CONFIG.jam.tagline||"");
   const s=$("#llSearch"); if(s)s.placeholder=t("search_games");
   $$("#sideLang, #suLang").forEach(sel=>{ if(sel)sel.value=LANG; });
+  refreshModeBtn();   // bant mod düğmesinin etiketi
   if(currentScreen==="launcher"){ renderHero(); renderGameRows($("#llSearch")?.value||""); }
   if(currentScreen==="setup"&&window.refreshSetupText) window.refreshSetupText();
   if(currentScreen==="guide") renderGuide();
@@ -5043,8 +5313,9 @@ async function init(){
   main.innerHTML = screenDownload()+screenLauncher()+screenCountdown()+screenCountdownStage()+screenVoting()+screenResults()+screenResultStage()+screenCeremony()+screenGuide()+screenQr()+ (window.renderSetup?window.renderSetup():"");
   app.appendChild(main);
 
-  // effects
-  effectCtl = makeEffectController($("#bg-canvas"));
+  // effects — TABELA: yönetim ekranlarının arkasında canlı arka plan efekti yok (#bg-canvas gizli).
+  // effectCtl null kalır; Kurulum'daki efekt ayarları config'e yazılmaya devam eder (geri uyum),
+  // tören/sayaç sahneleri kendi canvas'larını ayrıca kurar.
   applyEffectFromConfig();
 
   // wire
@@ -5054,6 +5325,8 @@ async function init(){
   // nav
   $$("[data-nav]").forEach(b=>b.onclick=()=>navigate(b.dataset.nav));
   { const sl=$("#sideLang"); if(sl) sl.onchange=e=>{ setLanguage(e.target.value); CONFIG.jam.language=LANG; Bridge.saveConfig(CONFIG); }; }
+  { const mb=$("#tbMode"); if(mb) mb.onclick=toggleUiMode; refreshModeBtn(); }
+  startBandVote();
 
   // F11: pencereyi tam ekran <-> normal arasında geçir (her ekranda çalışır)
   document.addEventListener("keydown", e=>{
@@ -5090,7 +5363,7 @@ async function init(){
   try{
     window.APP_INFO=await Bridge.getAppInfo();
     const sv=$("#sideVersion");
-    if(sv&&window.APP_INFO.version) sv.textContent="JAMDECK v"+window.APP_INFO.version;
+    if(sv&&window.APP_INFO.version){ sv.textContent="JAMDECK v"+window.APP_INFO.version; sv.parentElement.title=sv.textContent; }
     const uv=$("#suUpdVer");
     if(uv&&window.APP_INFO.version) uv.textContent=`${t("upd_current")}: v${window.APP_INFO.version}`;
   }catch(e){ window.APP_INFO={version:"",frozen:false}; }

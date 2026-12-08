@@ -36,7 +36,12 @@ html,body{height:100%}
 body{background:var(--bg); color:var(--text); overflow:hidden;
   font-family:"Segoe UI",system-ui,sans-serif}
 body.transparent{background:transparent}
-/* launcher'daki gibi arka plan efekti canvas'ı (en altta) */
+/* özel arka plan fotoğrafı (varsa en altta; OBS şeffaf modda gizlenir) */
+.cd-stage-bg{position:fixed; inset:0; z-index:0; background-size:cover; background-position:center;
+  background-repeat:no-repeat; pointer-events:none; display:none}
+.cd-stage-bg::after{content:""; position:absolute; inset:0; background:rgba(0,0,0,var(--bg-dim,.22))}
+body.transparent .cd-stage-bg{display:none !important}
+/* launcher'daki gibi arka plan efekti canvas'ı */
 #fx{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none}
 .cd-stage{position:relative; z-index:1; height:100vh; display:flex; flex-direction:column;
   align-items:center; justify-content:space-between; padding:4vh 4vw; overflow:hidden}
@@ -49,6 +54,7 @@ body.transparent{background:transparent}
   font-weight:800; letter-spacing:.2em; text-align:center}
 body.transparent .cd-center-ph{display:none}
 .cd-bottom{display:flex; flex-direction:column; align-items:center; gap:1.4vh; padding-bottom:2.5vh}
+.cd-phase[hidden]{display:none}
 .cd-phase{font-weight:700; letter-spacing:.35em; font-size:clamp(14px,1.6vw,26px); color:var(--text-muted)}
 .cd-digit-wrap{position:relative}
 .cd-digits{position:relative; z-index:1; font-weight:800;
@@ -72,13 +78,24 @@ body.transparent .cd-center-ph{display:none}
   color:#ff7a18; text-shadow:0 0 16px rgba(255,122,24,.45)}
 .cd-style-segment .cd-ghost{display:flex; font-family:Consolas,"Cascadia Mono",monospace;
   font-weight:700; color:#ff7a18}
-.cd-style-flip .cd-digits{gap:.06em}
-.cd-style-flip .cd-d{background:var(--surface); border:1px solid var(--border); border-radius:.1em;
-  padding:.1em .06em; box-shadow:inset 0 -.45em .9em rgba(0,0,0,.3), 0 .08em .25em rgba(0,0,0,.35);
-  position:relative; overflow:hidden}
-.cd-style-flip .cd-d::after{content:""; position:absolute; left:0; right:0; top:50%; height:1.5px;
-  background:rgba(0,0,0,.45)}
-.cd-style-flip .cd-sep{padding:.1em 0}
+/* Flip: kutu/kenarlık/orta çizgi YOK — düz beyaz, kalın rakamlar */
+.cd-style-flip .cd-digits{color:#ffffff; gap:.06em}
+/* Buz: logoya benzer — kalın rakam, buz dolgu, koyu çerçeve, hafif parıltı */
+.cd-style-ice .cd-digits{font-family:Impact,"Arial Black","Segoe UI",sans-serif; font-weight:400;
+  letter-spacing:0; color:#e6f7ff; filter:drop-shadow(0 0 .07em rgba(140,210,255,.55)) drop-shadow(0 .03em 0 #05080f)}
+.cd-style-ice .cd-d{width:.56em}
+.cd-style-ice .cd-sep{width:.3em}
+.cd-style-ice :is(.cd-d,.cd-sep){
+  background:linear-gradient(110deg,#bfe9ff 0%,#ffffff 30%,#8fd6ff 46%,#ffffff 52%,#bfe9ff 70%,#e9f9ff 100%);
+  background-size:260% 100%; background-position:100% 0;
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  -webkit-text-stroke:.032em #05080f;
+  animation:cdIceShine 7s ease-in-out infinite}
+@keyframes cdIceShine{0%,55%{background-position:100% 0} 100%{background-position:-160% 0}}
+/* parıltı hafif ve yavaş; Windows'ta animasyonlar kapalıyken de istenirse çalışsın */
+.cd-style-ice :is(.cd-d,.cd-sep){animation-duration:7s !important}
+.cd-stage.done.cd-style-ice :is(.cd-d,.cd-sep){background:linear-gradient(180deg,#ffd0d6,#ff4d6d); -webkit-background-clip:text; background-clip:text; animation:none}
+
 .cd-style-terminal .cd-digits{font-family:Consolas,"Cascadia Mono",monospace; font-weight:700;
   color:#33ff66; text-shadow:0 0 12px rgba(51,255,102,.55)}
 .cd-style-terminal.cd-stage::before{content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
@@ -117,6 +134,7 @@ body.transparent .cd-style-pixel.cd-stage::before{display:none}
 </style>
 </head>
 <body>
+<div class="cd-stage-bg" id="cdBg"></div>
 <canvas id="fx"></canvas>
 <div class="cd-stage" id="stage">
   <div class="cd-logos" id="logos"></div>
@@ -256,7 +274,7 @@ const L={
 const VAR_MAP={bg:"--bg",bg2:"--bg-2",surface:"--surface",surface2:"--surface-2",
                border:"--border",accent:"--accent",accent2:"--accent-2",
                text:"--text",textMuted:"--text-muted",error:"--error"};
-const STYLES=["neon","minimal","segment","flip","terminal","pixel","glitch","hpbar"];
+const STYLES=["neon","minimal","segment","flip","terminal","pixel","glitch","hpbar","ice"];
 const PIX={
   "0":"01110"+"10001"+"10011"+"10101"+"11001"+"10001"+"01110",
   "1":"00100"+"01100"+"00100"+"00100"+"00100"+"00100"+"01110",
@@ -281,22 +299,33 @@ function lang(){ return (CFG&&CFG.jam&&CFG.jam.language)==="en"?"en":"tr"; }
 function apply(){
   if(!CFG) return;
   const sig=JSON.stringify([CFG.theme&&CFG.theme.colors, CFG.countdown&&[CFG.countdown.style,
-    CFG.countdown.logoLeft,CFG.countdown.logoCenter,CFG.countdown.logoRight], CFG.jam&&CFG.jam.logo,
-    CFG.effect&&[CFG.effect.name,CFG.effect.intensity,CFG.effect.enabled]]);
+    CFG.countdown.logoLeft,CFG.countdown.logoCenter,CFG.countdown.logoRight,CFG.countdown.background,
+    CFG.countdown.bgDim,CFG.countdown.bgBright,
+    CFG.countdown.clockSize,CFG.countdown.clockX,CFG.countdown.clockY,CFG.countdown.showPhase],
+    CFG.jam&&CFG.jam.logo, CFG.effect&&[CFG.effect.name,CFG.effect.intensity,CFG.effect.enabled]]);
   if(sig===lastApplied) return;
   lastApplied=sig;
   const colors=(CFG.theme&&CFG.theme.colors)||{};
   for(const k in VAR_MAP) if(colors[k]) document.documentElement.style.setProperty(VAR_MAP[k],colors[k]);
   applyEffect();   // launcher'daki arka plan efekti (renkler set edildikten SONRA)
   const cd=CFG.countdown||{};
+  const bgEl=document.getElementById("cdBg");
+  if(bgEl){
+    if(cd.background){ bgEl.style.backgroundImage=`url("${cd.background}")`; bgEl.style.display="block";
+      const dim=(cd.bgDim==null||isNaN(+cd.bgDim))?22:Math.max(0,Math.min(80,+cd.bgDim));
+      const br=(cd.bgBright==null||isNaN(+cd.bgBright))?100:Math.max(50,Math.min(200,+cd.bgBright));
+      bgEl.style.setProperty("--bg-dim",dim/100); bgEl.style.filter="brightness("+(br/100)+")"; }
+    else { bgEl.style.backgroundImage=""; bgEl.style.display="none"; }
+  }
   const stage=document.getElementById("stage");
   stage.className="cd-stage cd-style-"+(STYLES.includes(cd.style)?cd.style:"neon");
+  document.getElementById("phase").hidden=(cd.showPhase===false);   // "KALAN SÜRE" yazısı
+  requestAnimationFrame(fitDigits);   // boyut/konum değişti → yeniden sığdır + yerleştir
   document.getElementById("digits").dataset.v="";   // stil değişiminde rakamlar yeni stille yeniden çizilsin
   const center=cd.logoCenter||(CFG.jam&&CFG.jam.logo);
   document.getElementById("logos").innerHTML=
     (cd.logoLeft?`<img class="cd-side" src="${cd.logoLeft}" alt="">`:"<span></span>")+
-    (center?`<img class="cd-center" src="${center}" alt="">`
-           :`<div class="cd-center-ph">GAME JAM<br>LOGO</div>`)+
+    (center?`<img class="cd-center" src="${center}" alt="">`:"<span></span>")+
     (cd.logoRight?`<img class="cd-side r" src="${cd.logoRight}" alt="">`:"<span></span>");
 }
 
@@ -338,20 +367,50 @@ function setDigits(str){
     [...str].map(ch=>ch===":"?`<span class="cd-sep">:</span>`:`<span class="cd-d">8</span>`).join("");
   if(lenChanged) fitDigits();
 }
+function cdClockLayout(cd){
+  const n=(v,d,lo,hi)=>{ v=Number(v); return (v==null||isNaN(v))?d:Math.max(lo,Math.min(hi,v)); };
+  return { s:n(cd&&cd.clockSize,100,30,130), x:n(cd&&cd.clockX,0,-45,45), y:n(cd&&cd.clockY,0,-70,10) };
+}
+/* sayaç bloğunu istenen yere kaydır, ama ekranın DIŞINA taşırma */
+function cdPlaceBottom(bottom,stage,cd){
+  if(!bottom||!stage) return;
+  const L=cdClockLayout(cd), W=stage.clientWidth, H=stage.clientHeight;
+  let dx=L.x*W/100, dy=L.y*H/100;
+  bottom.style.transform="none";
+  const s=stage.getBoundingClientRect(), b=bottom.getBoundingClientRect();
+  const left=b.left-s.left, top=b.top-s.top;
+  const fit=(pos,size,d,total)=> size>=total ? (total-size)/2-pos : Math.max(-pos, Math.min(total-size-pos, d));
+  dx=fit(left,b.width,dx,W); dy=fit(top,b.height,dy,H);
+  bottom.style.transform=`translate(${Math.round(dx)}px,${Math.round(dy)}px)`;
+}
+/* otomatik sığdırma boyutuna kullanıcı ölçeği; >%100'de en fazla ekran genişliği kadar */
+function cdScaledPx(autoPx,fitW,cd){
+  const L=cdClockLayout(cd);
+  return Math.max(24, Math.min(autoPx*L.s/100, Math.max(autoPx, fitW*1.04)));
+}
 function fitDigits(){
   const dg=document.getElementById("digits"), gh=document.getElementById("ghost");
   const stage=document.getElementById("stage");
+  // pencere küçültülmüş / gizli: boyut ~0 → hesaplama (yanlış boyut/konum kalıcı olurdu)
+  if(stage.clientWidth<80||stage.clientHeight<80) return;
   // sabit 100px tabanda ölç → genişliği DOLDURACAK boyutu oransal hesapla (büyüt VEYA küçült).
   // em-tabanlı hane genişlikleri sayesinde ölçek doğrusal; yükseklik tavanıyla sınırla.
   dg.style.fontSize="100px"; gh.style.fontSize="100px";
   const w=dg.scrollWidth||1;
   const availW=stage.clientWidth*0.94;
-  let px=100*availW/w;
-  px=Math.min(px, stage.clientHeight*0.46);   // logolar+faz+bar için dikey pay bırak
-  px=Math.max(24, px);
+  const fitW=100*availW/w;
+  let px=Math.min(fitW, stage.clientHeight*0.46);   // logolar+faz+bar için dikey pay bırak
+  px=cdScaledPx(Math.max(24,px), fitW, (CFG&&CFG.countdown)||{});   // kullanıcı boyutu
   dg.style.fontSize=px+"px"; gh.style.fontSize=px+"px";
+  cdPlaceBottom(stage.querySelector(".cd-bottom"), stage, (CFG&&CFG.countdown)||{});
 }
-window.addEventListener("resize",fitDigits);
+/* pencere olayları (küçült/geri aç, başka monitöre taşı) her zaman gelmez → gerçek boyutu izle */
+let _fitRaf=0;
+function refit(){ cancelAnimationFrame(_fitRaf); _fitRaf=requestAnimationFrame(()=>requestAnimationFrame(fitDigits)); }
+window.addEventListener("resize",refit);
+window.addEventListener("focus",refit);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) refit(); });
+if(window.ResizeObserver) new ResizeObserver(refit).observe(document.getElementById("stage"));
 function updateBar(st){
   const bar=document.getElementById("bar");
   const cd=(CFG&&CFG.countdown)||{};

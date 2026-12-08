@@ -127,21 +127,21 @@ DEFAULT_CONFIG = {
         "tagline": "Game Jam",
         "logo": None,
         "background": None,
-        "language": "en",
+        "language": "tr",
         "nameFont": "",
         "taglineFont": "",
     },
     "theme": {
-        "preset": "frostbite",
+        "preset": "studio",
         "colors": {
-            "bg": "#050a14", "bg2": "#080e1c", "surface": "#0f1629",
-            "surface2": "#141d33", "border": "#1e293b",
-            "accent": "#00f2ff", "accent2": "#0062ff",
-            "text": "#ffffff", "textMuted": "#94a3b8",
-            "success": "#00e676", "warning": "#ffab00", "error": "#ff1744",
+            "bg": "#000000", "bg2": "#0a0a0a", "surface": "#0a0a0a",
+            "surface2": "#171717", "border": "#262626",
+            "accent": "#ededed", "accent2": "#3b82f6", "accentInk": "#0a0a0a",
+            "text": "#ededed", "textMuted": "#a1a1a1",
+            "success": "#22c55e", "warning": "#f59e0b", "error": "#ef4444",
         },
-        "radius": 18,
-        "glow": 1.0,
+        "radius": 8,
+        "glow": 0.0,
     },
     "effect": {"name": "snow", "intensity": 150, "enabled": True},
     "launcher": {
@@ -162,7 +162,7 @@ DEFAULT_CONFIG = {
         "categories": [
             {"id": "overall",     "label": "Genel",        "weight": 30, "enabled": True},
             {"id": "fun",         "label": "Eğlence",      "weight": 25, "enabled": True},
-            {"id": "theme",       "label": "Tema Uyumu",   "weight": 15, "enabled": True},
+            {"id": "theme",       "label": "Tema Uyumu",   "weight": 15, "enabled": True, "multiplier": True},
             {"id": "originality", "label": "Özgünlük",     "weight": 12, "enabled": True},
             {"id": "art",         "label": "Görsel/Sanat", "weight": 10, "enabled": True},
             {"id": "audio",       "label": "Ses/Müzik",    "weight": 8,  "enabled": True},
@@ -186,11 +186,18 @@ DEFAULT_CONFIG = {
         "armed": False,
         "startAt": "",          # ISO "YYYY-MM-DDTHH:MM" (datetime-local değeri)
         "durationHours": 48,
-        "style": "neon",        # neon | minimal | segment | flip | terminal
+        "style": "neon",        # neon | minimal | segment | flip | terminal | pixel | glitch | hpbar | ice
         "logoLeft": None,       # dataUrl; None = boş
         "logoCenter": None,     # None -> jam.logo kullanılır
         "logoRight": None,
         "lan": False,           # True → OBS sayfası ağdaki diğer cihazlara da açık
+        "background": None,     # dataUrl; None = tema arka planı
+        "bgDim": 22,            # arka plan fotoğrafı karartma % (0–80)
+        "bgBright": 100,        # arka plan fotoğrafı parlaklık % (50–200)
+        "showPhase": True,      # sayacın üstündeki "KALAN SÜRE / BAŞLAMASINA" yazısı
+        "clockSize": 100,       # sayaç boyutu % (otomatik sığdırmaya göre, 30–130)
+        "clockX": 0,            # yatay kaydırma, ekran genişliğinin %'si (-45..45)
+        "clockY": 0,            # dikey kaydırma, ekran yüksekliğinin %'si (-70..10, eksi = yukarı)
     },
     # Güncelleme: GitHub Releases'tan denetle/indir/kur (repo version.py'de gömülü)
     "update": {"auto": True},
@@ -647,9 +654,26 @@ class JamDeckAPI:
         try:
             if self._window:
                 self._window.toggle_fullscreen()
+                self._fullscreen = not getattr(self, "_fullscreen", False)
             return {"ok": True}
         except Exception:
             return {"ok": False}
+
+    def setFullscreen(self, on):
+        """Pencereyi bulunduğu monitörde gerçek tam ekrana al / geri bırak (Windows
+        başlık çubuğu dahil gizlenir). Sayaç sahnesi açılınca/kapanınca çağrılır."""
+        on = bool(on)
+        w = getattr(self, "_window", None)
+        if w is None:
+            return {"ok": False, "error": "no_window"}
+        if getattr(self, "_fullscreen", False) == on:
+            return {"ok": True, "fullscreen": on}
+        try:
+            w.toggle_fullscreen()
+            self._fullscreen = on
+            return {"ok": True, "fullscreen": on}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
 
     # ------------------------------------------------------------------ helpers
 
@@ -696,6 +720,16 @@ class JamDeckAPI:
     def saveConfig(self, config):
         with open(CONFIG_FILE, "w", encoding="utf-8") as f:
             json.dump(config, f, indent=2, ensure_ascii=False)
+        if getattr(self, "_voting", None) is not None and self._voting.is_running:
+            theme = (config.get("theme") or {})
+            jam = (config.get("jam") or {})
+            self._voting.brand = {
+                "jamName": jam.get("name", ""),
+                "colors": theme.get("colors") or {},
+                "radius": theme.get("radius"),
+                "glow": theme.get("glow"),
+                "language": jam.get("language", "tr"),
+            }
         return {"ok": True}
 
     def resetConfig(self):
@@ -818,7 +852,7 @@ class JamDeckAPI:
             os.makedirs(games_dir, exist_ok=True)
 
             # itch-dl GÖMÜLÜ: frozen exe'de kendimizi "__itch-dl__" ile yeniden çağırırız
-            # (bundled itch_dl.cli.run); dev'de "python -m itch_dl". Harici CLI / pip yok.
+            # (bundled itch_dl + infobox yaması); dev'de de main.py "__itch-dl__" kullanırız.
             if getattr(sys, "frozen", False):
                 cmd = [sys.executable, "__itch-dl__", url, "--api-key", apiKey]
             else:
@@ -1320,7 +1354,7 @@ class JamDeckAPI:
                     args = [sys.executable]
                     if sys.executable.lower().endswith(("python.exe", "pythonw.exe")):
                         args.append(sys.argv[0])
-                    args.extend(["--overlay", str(total_secs / 60.0), accent])
+                    args.extend(["--overlay", str(total_secs / 60.0), accent, str(os.getpid())])
                     overlay = subprocess.Popen(args, creationflags=flags)
                     self._active_overlay = overlay
                 except Exception:
@@ -1601,7 +1635,9 @@ class JamDeckAPI:
                     self._emit("tunnel:progress", {"stage": "install", "pct": -1})
                     tun.ensure_tailscale(progress_cb=lambda pct: self._emit(
                         "tunnel:progress", {"stage": "install", "pct": pct}))
-                # 2) giriş yoksa login akışını tetikle + organizatörün girişini bekle
+                # 2) Tailscale programı kapalıysa servis "NoState"te kalır → başlat
+                tun.ensure_tailscale_running()
+                # 3) giriş yoksa login akışını tetikle + organizatörün girişini bekle
                 if not tun.tailscale_state()["loggedIn"]:
                     self._emit("tunnel:progress", {"stage": "login", "pct": -1})
                     tun.tailscale_up()
@@ -1617,7 +1653,7 @@ class JamDeckAPI:
                 # bağlanma sürerken oylama durdurulduysa funnel'ı hiç başlatma
                 if self._voting is None or not self._voting.is_running:
                     return
-                # 3) Funnel → sabit public adres
+                # 4) Funnel → sabit public adres
                 self._emit("tunnel:progress", {"stage": "connect", "pct": -1})
                 url = tun.funnel_start(port)
                 self._tunnel = True
@@ -1691,6 +1727,25 @@ class JamDeckAPI:
                 return {"ok": False, "error": str(e)}
         return {"ok": False, "error": "not_running"}
 
+    def releaseName(self, group, name):
+        """İsim listesi: yanlış kişinin aldığı ismi serbest bırak (o cihazın bu
+        gruptaki oyları silinir)."""
+        if self._voting is not None and self._voting.is_running:
+            try:
+                return self._voting.release_name(group, name)
+            except Exception as e:
+                return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "not_running"}
+
+    def releaseAllNames(self, group):
+        """İsim listesi: tüm isim bağlarını temizle (prova sonrası). Oylar kalır."""
+        if self._voting is not None and self._voting.is_running:
+            try:
+                return self._voting.release_all_names(group)
+            except Exception as e:
+                return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": "not_running"}
+
     def regenerateCodes(self, group):
         """Mint a fresh set of one-time codes for a group (old codes + their
         device bindings become invalid)."""
@@ -1739,11 +1794,56 @@ class JamDeckAPI:
         picks the location for. The pretty themed visual is built/exported on the
         frontend (SVG->PNG); this is the audit/technical file only."""
         import webview
-        if self._voting is None or not self._voting.is_running:
-            return {"ok": False, "error": "not_running"}
         cfg = self._load_config()
-        jam_name = (cfg.get("jam", {}).get("name") or "JamDeck")
+        jam_cfg = cfg.get("jam", {}) or {}
+        jam_name = (jam_cfg.get("name") or "JamDeck")
         safe = re.sub(r"[^\w\-]+", "_", jam_name).strip("_") or "JamDeck"
+
+        srv = self._voting if (self._voting is not None and self._voting.is_running) else None
+        if srv is None:
+            try:
+                try:
+                    from backend.voting_server import VotingServer
+                except Exception:
+                    from voting_server import VotingServer
+                vcfg = self._voting_cfg()
+                localize_vote_defaults(vcfg, jam_cfg.get("language", "tr"))
+                srv = VotingServer()
+                srv.config = vcfg
+                srv._load_votes()
+                if not srv.votes:
+                    return {"ok": False, "error": "no_votes"}
+            except Exception as e:
+                return {"ok": False, "error": str(e)}
+
+        # Collect team / developer & itch.io URL from gamesDir metadata.json
+        game_meta = {}
+        games_dir = (cfg.get("paths") or {}).get("gamesDir", "")
+        if games_dir and os.path.isdir(games_dir):
+            for entry in os.listdir(games_dir):
+                fp = os.path.join(games_dir, entry)
+                if not os.path.isdir(fp):
+                    continue
+                team, url = "", ""
+                mp = os.path.join(fp, "metadata.json")
+                if os.path.exists(mp):
+                    try:
+                        with open(mp, "r", encoding="utf-8") as mf:
+                            md = json.load(mf)
+                        author = md.get("author")
+                        if isinstance(author, dict):
+                            team = author.get("author", "") or ""
+                        elif isinstance(author, str):
+                            team = author
+                        elif isinstance(md.get("authors"), dict):
+                            team = ", ".join(md["authors"].keys())
+                        url = md.get("url") or md.get("game_url") or ""
+                    except Exception:
+                        pass
+                if entry in self._games and not team:
+                    team = self._games[entry].get("team", "") or ""
+                game_meta[entry] = {"team": team, "url": url}
+
         try:
             result = self._window.create_file_dialog(
                 webview.SAVE_DIALOG,
@@ -1755,8 +1855,40 @@ class JamDeckAPI:
             path = result if isinstance(result, str) else result[0]
             if not path.lower().endswith(".xlsx"):
                 path += ".xlsx"
-            self._voting.export_xlsx(path)
+            srv.export_xlsx(path, game_meta=game_meta, jam_meta={"name": jam_name})
             return {"ok": True, "path": path}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    # ------------------------------------------------------------- ek puan
+    def _vs_mod(self):
+        try:
+            from backend import voting_server as vs
+        except Exception:
+            import voting_server as vs
+        return vs
+
+    def getBonus(self):
+        try:
+            return {"ok": True, "bonus": self._vs_mod().load_bonus()}
+        except Exception as e:
+            return {"ok": False, "error": str(e), "bonus": {}}
+
+    def setBonus(self, game_id, points, note="", name=""):
+        try:
+            r = self._vs_mod().set_bonus(game_id, points, note, name)
+            if r.get("ok") and self._voting is not None and self._voting.is_running:
+                try:
+                    self._voting._bump()   # canlı sonuç ekranları yenilensin
+                except Exception:
+                    pass
+            return r
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    def resetBonus(self):
+        try:
+            return self._vs_mod().reset_bonus()
         except Exception as e:
             return {"ok": False, "error": str(e)}
 

@@ -87,7 +87,15 @@ button{cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:man
 .hero.flash .g-name{animation:nameIn .6s var(--ease)}
 @keyframes nameIn{from{opacity:0; transform:translateY(8px); filter:blur(4px)}}
 
-.nav{display:flex; gap:10px; margin:0 0 14px}
+.nav{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px}
+.nav[hidden]{display:none !important}
+.nav-step{width:48px; min-height:48px; flex:0 0 48px; display:grid; place-items:center; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--text)}
+.nav-step:disabled{opacity:.32}
+.nav-step:active:not(:disabled){transform:scale(.95)}
+.nav-picker{position:relative; flex:1; min-width:0}
+.nav-select{width:100%; min-height:48px; padding:8px 38px 8px 12px; border:1px solid var(--border); border-radius:var(--radius-sm); background:var(--surface); color:var(--text); font-size:15px; font-weight:600; -webkit-appearance:none; appearance:none; text-overflow:ellipsis}
+.nav-select option{background:var(--surface); color:var(--text)}
+.nav-caret{position:absolute; right:11px; top:50%; transform:translateY(-50%); pointer-events:none; color:var(--accent); display:flex}
 .nav-btn{
   flex:1; min-width:0; min-height:44px; padding:0 14px; border-radius:var(--radius-sm);
   background:transparent; border:1px solid var(--border); color:var(--text-muted);
@@ -97,7 +105,7 @@ button{cursor:pointer; -webkit-tap-highlight-color:transparent; touch-action:man
 .nav-btn[hidden]{display:none}
 .nav-btn:active{transform:scale(.98)}
 .nav-btn#prevBtn{flex:0 1 auto; max-width:60%; justify-content:flex-start; padding:0 14px 0 8px; border-color:transparent; background:color-mix(in srgb, var(--surface) 70%, transparent)}
-.nav-btn.highlight{flex:1;color:var(--warning); border-color:color-mix(in srgb, var(--warning) 55%, var(--border));
+.nav-btn.highlight{flex:1 0 100%;color:var(--warning); border-color:color-mix(in srgb, var(--warning) 55%, var(--border));
   background:color-mix(in srgb, var(--warning) 9%, transparent)}
 
 /* ─── kategoriler: tek yüzey, çizgiyle ayrılmış satırlar ─── */
@@ -176,6 +184,8 @@ body.scrolled[data-state="vote"] .mini{transform:none}
   caret-color:var(--accent); transition:border-color .16s, box-shadow .16s;
 }
 .gate-input::placeholder{color:var(--muted-2); letter-spacing:.24em}
+.gate-input.is-name{letter-spacing:normal; text-transform:none; font-family:inherit; font-size:18px}
+.gate-input.is-name::placeholder{letter-spacing:normal}
 .gate-input:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent)}
 .gate-btn{
   margin-top:10px; width:100%; min-height:50px; border:none; border-radius:var(--radius-sm);
@@ -273,8 +283,13 @@ body[data-state="waiting"] #waitMsg{display:flex}
     <div class="hero-meta"><span class="live-badge" id="liveBadge" hidden><span class="ldot"></span><span id="liveTxt"></span></span><span class="progress" id="heroProg"></span></div>
   </section>
 
-  <nav class="nav" id="nav">
-    <button class="nav-btn" id="prevBtn" type="button" hidden></button>
+  <nav class="nav" id="nav" hidden>
+    <button class="nav-step" id="prevBtn" type="button" aria-label="Previous"><svg class="ic"><use href="#i-left"/></svg></button>
+    <div class="nav-picker">
+      <select class="nav-select" id="gameSelect" aria-label="Select game"></select>
+      <span class="nav-caret" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+    </div>
+    <button class="nav-step" id="nextStepBtn" type="button" aria-label="Next"><svg class="ic"><use href="#i-right"/></svg></button>
     <button class="nav-btn highlight" id="nextBtn" type="button" hidden></button>
   </nav>
 
@@ -353,14 +368,14 @@ function setVoterLang(code){
 let access='open',authed=true,full=false;
 let toastTimer=null;
 function setState(st){document.body.dataset.state=st;}
-function accessErr(code){return ({bad_code:S.err_bad_code,code_used:S.err_code_used,bad_pin:S.err_bad_pin,full:S.err_full,rate:S.err_rate,'group disabled':S.err_group_disabled})[code]||S.err_generic;}
+function accessErr(code){return ({bad_name:S.err_bad_name,name_used:S.err_name_used,bad_code:S.err_bad_code,code_used:S.err_code_used,bad_pin:S.err_bad_pin,full:S.err_full,rate:S.err_rate,'group disabled':S.err_group_disabled})[code]||S.err_generic;}
 async function submitAccess(){
   const inp=document.getElementById('gateInput'),err=document.getElementById('gateErr'),btn=document.getElementById('gateBtn');
   const val=(inp.value||'').trim();if(!val)return;
   btn.disabled=true;err.textContent='';
   try{
     const body={t:TOKEN,voter:voterId};
-    if(access==='pin')body.pin=val;else body.code=val;
+    if(access==='pin')body.pin=val;else if(access==='names')body.name=val;else body.code=val;
     const resp=await fetch('/api/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await resp.json();
     if(data.ok){authed=true;document.getElementById('gate').dataset.mode='';renderGame();fetchCurrent();}
@@ -425,14 +440,64 @@ function renderCats(list){
   });
   updateSubmit();updateProgress();
 }
+const VOTED_KEY='jamdeck_voted_'+TOKEN;
+let votedScores={};
+try{ votedScores=JSON.parse(localStorage.getItem(VOTED_KEY)||'{}')||{}; }catch(e){ votedScores={}; }
+function saveVoted(gid,scores){
+  votedScores[gid]=Object.assign({},scores);
+  try{ localStorage.setItem(VOTED_KEY,JSON.stringify(votedScores)); }catch(e){}
+}
+function applySelectionFor(g){
+  resetSelection();
+  if(!g||!votedScores[g.id]) return;
+  const saved=votedScores[g.id];
+  cats.forEach(function(c){
+    const v=saved[c.id];
+    if(v==null) return;
+    selected[c.id]=v;
+    const block=document.querySelector('.cat-block[data-cid="'+c.id+'"]');
+    if(!block) return;
+    block.querySelectorAll('.rating button').forEach(function(b){
+      const bv=parseInt(b.dataset.score);
+      b.classList.toggle('selected', bv<=v);
+      b.classList.toggle('peak', bv===v);
+    });
+    const p=block.querySelector('.picked');
+    if(p) p.textContent=v+'/'+SCALE;
+  });
+  if(allSelected()){ submitted=true; updateSubmit(); }
+}
+function selectGameIndex(newIdx,doFlash){
+  if(newIdx<0||newIdx>=games.length||newIdx===idx) return;
+  idx=newIdx;
+  applySelectionFor(displayed());
+  renderGame();
+  if(doFlash) flashCard();
+}
 function updateNav(){
-  const pv=document.getElementById('prevBtn'),nx=document.getElementById('nextBtn');
-  if(idx>0){pv.hidden=false;pv.innerHTML='<svg class="ic"><use href="#i-left"/></svg>';
-    const s=document.createElement('span');s.textContent=games[idx-1].name;s.style.overflow='hidden';s.style.textOverflow='ellipsis';pv.appendChild(s);}
-  else{pv.hidden=true;}
+  const nav=document.getElementById('nav');
+  const pv=document.getElementById('prevBtn'),nxStep=document.getElementById('nextStepBtn');
+  const sel=document.getElementById('gameSelect'),nx=document.getElementById('nextBtn');
+  if(!nav) return;
+  nav.hidden=(games.length<=1);
+  if(pv) pv.disabled=(idx<=0);
+  if(nxStep) nxStep.disabled=(idx<0||idx>=games.length-1);
+  if(sel){
+    const total=games.length;
+    sel.innerHTML='';
+    games.forEach(function(g,i){
+      const opt=document.createElement('option');
+      opt.value=String(i);
+      const liveTag=(g.id===currentId)?(LANG==='tr'?' · CANLI':' · LIVE'):'';
+      const mark=(votedScores[g.id]?' ✓':'')+liveTag;
+      opt.textContent=(i+1)+'/'+total+' · '+g.name+mark;
+      if(i===idx) opt.selected=true;
+      sel.appendChild(opt);
+    });
+  }
   const showNext=(idx>=0&&idx<games.length-1);
-  nx.hidden=!showNext;
-  if(showNext){nx.textContent=(S.next_game||'').replace('→','').trim();nx.insertAdjacentHTML('beforeend','<svg class="ic"><use href="#i-right"/></svg>');}
+  if(nx){nx.hidden=!showNext;
+    if(showNext){nx.textContent=(S.next_game||'').replace('→','').trim();nx.insertAdjacentHTML('beforeend','<svg class="ic"><use href="#i-right"/></svg>');}}
 }
 function setDisabledMsg(title,sub,icon){
   document.getElementById('disabledTitle').textContent=title;
@@ -444,18 +509,23 @@ function renderGame(){
   if(!enabled){setState('closed');setDisabledMsg(S.closed_title,S.closed_sub,'#i-ban');return;}
   if(full){setState('full');setDisabledMsg(S.full_title,S.full_sub,'#i-users');return;}
   if(access!=='open'&&!authed){
-    setState(access==='pin'?'gate-pin':'gate-code');
+    setState(access==='pin'?'gate-pin':(access==='names'?'gate-name':'gate-code'));
     if(gate.dataset.mode!==access){
       gate.dataset.mode=access;
-      document.getElementById('gateIc').setAttribute('href',(access==='pin')?'#i-lock':'#i-ticket');
-      document.getElementById('gateTitle').textContent=(access==='pin')?S.gate_pin_title:S.gate_code_title;
-      document.getElementById('gateSub').textContent=(access==='pin')?S.gate_pin_sub:S.gate_code_sub;
+      const isName=(access==='names');
+      document.getElementById('gateIc').setAttribute('href',(access==='pin')?'#i-lock':(isName?'#i-users':'#i-ticket'));
+      document.getElementById('gateTitle').textContent=(access==='pin')?S.gate_pin_title:(isName?S.gate_name_title:S.gate_code_title);
+      document.getElementById('gateSub').textContent=(access==='pin')?S.gate_pin_sub:(isName?S.gate_name_sub:S.gate_code_sub);
       document.getElementById('gateErr').textContent='';
       const inp=document.getElementById('gateInput');
-      inp.placeholder=(access==='pin')?'····':'······';
-      inp.maxLength=(access==='pin')?8:6;
+      inp.placeholder=(access==='pin')?'····':(isName?S.gate_name_ph:'······');
+      inp.maxLength=(access==='pin')?8:(isName?80:6);
       inp.inputMode=(access==='pin')?'numeric':'text';
-      inp.setAttribute('aria-label',(access==='pin')?S.gate_pin_title:S.gate_code_title);
+      // isim: kelime başı büyük harf + ad otomatik tamamlama; kod: hep büyük harf
+      inp.setAttribute('autocapitalize',isName?'words':'characters');
+      inp.setAttribute('autocomplete',isName?'name':'one-time-code');
+      inp.classList.toggle('is-name',isName);
+      inp.setAttribute('aria-label',(access==='pin')?S.gate_pin_title:(isName?S.gate_name_title:S.gate_code_title));
       inp.value='';
     }
     return;
@@ -506,8 +576,10 @@ function reflectDelivery(){
   else { setStatus(S.vote_saved,'ok'); setTimeout(function(){ if(pendingCount()===0) setStatus('',''); },3000); }
 }
 function enqueueVote(game_id,scores){
+  saveVoted(game_id,scores);
   outbox[game_id]={scores:scores,ts:Date.now()};
   saveOutbox();
+  updateNav();
   setStatus(S.vote_sending||'gönderiliyor…','');
   flushOutbox();   // hemen dene
 }
@@ -567,16 +639,19 @@ async function fetchCurrent(){
     }
     else if(newGameArrived){showToast(S.new_game,'warn');}
     if(idx>=games.length)idx=games.length-1;
-    if(dbg)dbg.textContent=S.status_label+': '+data.group+' · '+(displayed()?displayed().name:S.none)+' · '+games.length;
+    if(dbg)dbg.textContent=S.status_label+': '+localGrpLabel(groupId,groupLabel)+' · '+(displayed()?displayed().name:S.none)+' · '+games.length;
     renderGame();
     if(flashOnRender){flashCard();window.scrollTo({top:0,behavior:'smooth'});showToast(S.vote_saved_new+(displayed()?displayed().name:''));}
   }catch(e){if(dbg)dbg.textContent=S.status_label+': '+S.err_conn+' — '+e;}
 }
 // DİNAMİK poll: sabit aralık yerine her seferinde sunucunun önerdiği (X-Poll-Ms) süre
 // kadar bekleyip tekrar sor. Az kişi → hızlı, çok kişi → seyrek (funnel yükü sabit kalır).
-(function loopPoll(){ fetchCurrent().finally(function(){ setTimeout(loopPoll, _pollMs); }); })();
-document.getElementById('prevBtn').addEventListener('click',function(){if(idx>0){idx--;resetSelection();renderGame();window.scrollTo({top:0});}});
-document.getElementById('nextBtn').addEventListener('click',function(){if(idx<games.length-1){idx=games.length-1;resetSelection();renderGame();flashCard();window.scrollTo({top:0,behavior:'smooth'});}});
+// ±%20 rastgele: yüzlerce telefon aynı anda sunucuya yığılmasın (dalgalar dağılır)
+(function loopPoll(){ fetchCurrent().finally(function(){ setTimeout(loopPoll, _pollMs*(0.8+Math.random()*0.4)); }); })();
+document.getElementById('prevBtn').addEventListener('click',function(){selectGameIndex(idx-1,false);window.scrollTo({top:0});});
+document.getElementById('nextStepBtn').addEventListener('click',function(){selectGameIndex(idx+1,false);});
+document.getElementById('gameSelect').addEventListener('change',function(){const n=parseInt(this.value,10);if(!isNaN(n))selectGameIndex(n,false);});
+document.getElementById('nextBtn').addEventListener('click',function(){selectGameIndex(games.length-1,true);window.scrollTo({top:0,behavior:'smooth'});});
 document.getElementById('submitBtn').addEventListener('click',function(){if(this.disabled)return;const g=displayed();if(!g)return;enqueueVote(g.id,Object.assign({},selected));submitted=true;updateSubmit();});
 document.getElementById('gateBtn').addEventListener('click',submitAccess);
 document.getElementById('gateInput').addEventListener('keydown',function(e){if(e.key==='Enter')submitAccess();});
@@ -619,10 +694,10 @@ body{
 .wrap{width:100%; max-width:480px; display:flex; flex-direction:column; gap:8px; flex:1}
 .top{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:2px 4px}
 .top .group-name{
-  font:800 13px var(--font-display); letter-spacing:.04em; text-transform:uppercase;
-  color:var(--accent); display:flex; align-items:center; gap:7px;
+  font:800 13px var(--font-display); letter-spacing:.06em; text-transform:uppercase;
+  color:var(--accent); display:flex; align-items:center; gap:6px;
+  border-left:3px solid var(--accent); padding-left:9px; line-height:1.1;
 }
-.top .group-name .gdot{width:7px; height:7px; border-radius:50%; background:var(--accent); box-shadow:var(--glow)}
 .top .jam-id{font:600 10.5px var(--font-mono); color:var(--text-muted); letter-spacing:.06em; white-space:nowrap}
 .lang-sel{height:30px; max-width:120px; border-radius:15px; border:1px solid var(--border);
   background:color-mix(in srgb, var(--surface) 84%, transparent); color:var(--text-muted);
@@ -663,7 +738,7 @@ h1{font:800 17px var(--font-display); letter-spacing:.02em; margin-bottom:4px}
 .gobtn{
   display:block; width:100%; margin-top:10px; padding:13px; border:none; cursor:pointer;
   border-radius:var(--radius-sm); font:800 14px var(--font-display); letter-spacing:.03em;
-  background:linear-gradient(135deg, var(--accent), var(--accent-2)); color:var(--accent-ink);
+  background:var(--accent); color:var(--accent-ink);
   box-shadow:var(--glow); text-align:center; text-decoration:none;
 }
 .toast{
@@ -681,7 +756,7 @@ h1{font:800 17px var(--font-display); letter-spacing:.02em; margin-bottom:4px}
 <div class="toast" id="toast"></div>
 <div class="wrap">
   <div class="top">
-    <span class="group-name" id="grpName"><span class="gdot"></span><span id="grpLabel">__LABEL__</span> · <span id="codesWord"></span></span>
+    <span class="group-name" id="grpName"><span id="grpLabel">__LABEL__</span> · <span id="codesWord"></span></span>
     <span style="display:flex;align-items:center;gap:8px">
       <span class="jam-id">__JAM__</span>
       <select class="lang-sel" id="voterLang" aria-label="language"></select>

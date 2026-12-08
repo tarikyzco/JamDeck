@@ -9,6 +9,7 @@ import shutil
 import socket
 import secrets
 import threading
+import unicodedata
 import urllib.parse
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
@@ -35,6 +36,60 @@ def data_dir():
 DATA_DIR = data_dir()
 VOTES_FILE = os.path.join(DATA_DIR, "votes.json")
 ACCESS_FILE = os.path.join(DATA_DIR, "access.json")
+# Admin ek puanları (oylardan AYRI; "Oylamayı Sıfırla" silmez):
+# {game_id: {"points": >=0 (100 üzerinden), "note": str, "name": str}}
+BONUS_FILE = os.path.join(DATA_DIR, "bonus.json")
+
+
+def load_bonus():
+    try:
+        with open(BONUS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    out = {}
+    for gid, b in (data or {}).items() if isinstance(data, dict) else []:
+        try:
+            pts = max(0.0, float((b or {}).get("points", 0) or 0))
+        except (TypeError, ValueError):
+            continue
+        note = str((b or {}).get("note", "") or "")
+        if pts > 0 or note:
+            out[str(gid)] = {"points": pts, "note": note, "name": str((b or {}).get("name", "") or "")}
+    return out
+
+
+def save_bonus(data):
+    tmp = BONUS_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+    os.replace(tmp, BONUS_FILE)
+
+
+def set_bonus(game_id, points, note="", name=""):
+    """Bir oyunun ek puanını yaz (eksi yok; 0 ve boş not = kaldır)."""
+    gid = str(game_id or "").strip()
+    if not gid:
+        return {"ok": False, "error": "no_game"}
+    try:
+        pts = float(points or 0)
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "bad_points"}
+    if pts < 0 or pts != pts or pts > 100000:
+        return {"ok": False, "error": "bad_points"}
+    data = load_bonus()
+    note = str(note or "").strip()[:300]
+    if pts == 0 and not note:
+        data.pop(gid, None)
+    else:
+        data[gid] = {"points": round(pts, 2), "note": note, "name": str(name or "")[:200]}
+    save_bonus(data)
+    return {"ok": True, "bonus": data.get(gid)}
+
+
+def reset_bonus():
+    save_bonus({})
+    return {"ok": True}
 
 # eski sürüm dosyalarını (backend yanı) yeni veri dizinine bir kez taşı
 for _old, _new in ((os.path.join(MODULE_DIR, "votes.json"), VOTES_FILE),
@@ -64,18 +119,16 @@ def _load_i18n():
     return _I18N_CACHE
 
 
-_LANG_NAMES = {"tr": "Türkçe", "en": "English", "fr": "Français",
-               "de": "Deutsch", "es": "Español", "pt": "Português", "ja": "日本語"}
+_LANG_NAMES = {"tr": "Türkçe", "en": "English"}
 
 
 def voter_i18n_block(lang):
-    """Voter/Codes sayfasına gömülecek JS: TÜM diller + varsayılan kategori/grup
-    etiketleri + dil listesi. Telefondaki oy veren kendi dilini seçebilir (organizatörün
-    dili varsayılan); seçim cihazda (localStorage) hatırlanır. Sunucuya gidiş yok."""
+    """Voter/Codes sayfasına gömülecek JS: Türkçe (varsayılan) ve İngilizce +
+    varsayılan kategori/grup etiketleri. Seçim cihazda (localStorage) hatırlanır."""
     data = _load_i18n()
-    langs = list(data.keys()) or ["tr"]
-    if lang not in data:
-        lang = "tr" if "tr" in data else langs[0]
+    langs = [l for l in ("tr", "en") if l in data] or ["tr"]
+    if lang not in langs:
+        lang = "tr" if "tr" in langs else langs[0]
     voter = {l: (data[l] or {}).get("voter", {}) for l in langs}
     vd = {l: (data[l] or {}).get("vote_defaults", {"cat": {}, "grp": {}}) for l in langs}
     meta = [{"code": l, "name": _LANG_NAMES.get(l, l)} for l in langs]
@@ -142,6 +195,18 @@ def get_lan_ip() -> str:
     if lan:
         return lan[0]
     return ips[0] if ips else "127.0.0.1"
+
+_TR_FOLD = str.maketrans("çğıöşüâîû", "cgiosuaiu")
+
+
+def norm_name(s):
+    """İsim karşılaştırma anahtarı: büyük/küçük harf, Türkçe harf (ş/s, ı/i…),
+    noktalama ve fazla boşluk farkı yok sayılır. "  AHMET  Yılmaz" == "ahmet yilmaz"."""
+    s = str(s or "").replace("İ", "i").replace("I", "ı").lower().translate(_TR_FOLD)
+    s = unicodedata.normalize("NFKD", s)
+    s = "".join(c for c in s if not unicodedata.combining(c))
+    return " ".join(re.sub(r"[^\w\s]", " ", s).split())
+
 
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
     allow_reuse_address = True
@@ -232,7 +297,9 @@ class VotingServer:
         self._traffic_lock = threading.Lock()
         self._votes_total = 0                # bu oturumda kabul edilen oy POST'u
         # access control (Faz 2): per-group one-time codes + authorized voters
-        self.access = {"codes": {}, "authorized": {}}  # codes: grp->[{code,voter,ts}]; authorized: grp->[voterId]
+        # codes: grp->[{code,voter,ts}]; authorized: grp->[voterId];
+        # names: grp->{isimAnahtarı: [voterId,...]} (isim listesiyle giriş)
+        self.access = {"codes": {}, "authorized": {}, "names": {}}
         self._rate = {}  # ip -> [timestamps] for per-IP rate limiting
         self.brand = {}  # {jamName, colors, radius, glow} — voter sayfası teması
 
@@ -389,6 +456,10 @@ class VotingServer:
             categories = [c for c in self.config.get("categories", []) if c.get("enabled", True)]
             cat_ids = [c["id"] for c in categories]
             cat_weight = {c["id"]: c.get("weight", 0) for c in categories}
+            # "Son çarpan" kategorisi (ör. Tema Uyumu): ağırlıklı ortalamaya GİRMEZ;
+            # oylardan çıkan puan, bu kategorinin ortalaması/scale ile ÇARPILIR (×0.1–×1.0).
+            mult_id = next((c["id"] for c in categories if c.get("multiplier")), None)
+            sum_ids = [cid for cid in cat_ids if cid != mult_id]
 
             # games[gid] = {id, name, by_group:{grp:{voters:set, cats:{cid:[scores]}}}}
             games = {}
@@ -415,15 +486,15 @@ class VotingServer:
                     cat_res = {}
                     for cid in cat_ids:
                         lst = bg["cats"].get(cid, [])
-                        cat_res[cid] = ({"avg": round(sum(lst) / len(lst), 2), "count": len(lst)}
+                        cat_res[cid] = ({"avg": round(sum(lst) / len(lst), 10), "count": len(lst)}
                                         if lst else {"avg": None, "count": 0})
                     # group score = weight-normalized avg over enabled categories that got votes
-                    tw = sum(cat_weight[cid] for cid in cat_ids if cat_res[cid]["avg"] is not None)
+                    tw = sum(cat_weight[cid] for cid in sum_ids if cat_res[cid]["avg"] is not None)
                     gscore = (sum(cat_res[cid]["avg"] * (cat_weight[cid] / tw)
-                                  for cid in cat_ids if cat_res[cid]["avg"] is not None)
+                                  for cid in sum_ids if cat_res[cid]["avg"] is not None)
                               if tw > 0 else None)
                     groups_result[grp_name] = {
-                        "score": round(gscore, 2) if gscore is not None else None,
+                        "score": round(gscore, 10) if gscore is not None else None,
                         "count": count, "categories": cat_res,
                     }
 
@@ -442,14 +513,46 @@ class VotingServer:
                              if c.get("enabled", True)
                              and groups_result[n]["categories"].get(cid, {}).get("avg") is not None]
                     ww = sum(w for w, _ in parts)
-                    cat_overall[cid] = round(sum(a * (w / ww) for w, a in parts), 2) if ww > 0 else None
+                    cat_overall[cid] = round(sum(a * (w / ww) for w, a in parts), 10) if ww > 0 else None
+
+                # son çarpan: grup ağırlıklı tema ortalaması / scale. Tema oyu yoksa ceza yok (×1).
+                base = weighted
+                mult = None
+                if mult_id is not None:
+                    mavg = cat_overall.get(mult_id)
+                    mult = round(mavg / scale, 10) if mavg is not None else None
+                    weighted = base * (mult if mult is not None else 1.0)
 
                 result_games.append({
                     "id": gid, "name": g["name"],
-                    "weighted": round(weighted, 2),
+                    "weighted": round(weighted, 10),
+                    "base_weighted": round(base, 10),
+                    "multiplier": mult,
                     "groups": groups_result,
                     "category_overall": cat_overall,
                     "total_votes": total_votes,
+                })
+
+            # admin ek puanı: oylardan çıkan sonucun ÜSTÜNE eklenir (100 üzerinden girilir,
+            # iç hesap 1–scale ölçeğinde → scale/100 ile çevrilir). 100'ü geçebilir.
+            bonus = load_bonus()
+            seen = set()
+            for rg in result_games:
+                pts = (bonus.get(rg["id"]) or {}).get("points", 0.0)
+                rg["vote_weighted"] = rg["weighted"]
+                rg["bonus"] = pts
+                rg["weighted"] = round(rg["weighted"] + pts * scale / 100.0, 10)
+                seen.add(rg["id"])
+            for gid, b in bonus.items():   # oy almamış ama ek puanı olan oyun
+                if gid in seen or b["points"] <= 0:
+                    continue
+                result_games.append({
+                    "id": gid, "name": b.get("name") or gid,
+                    "weighted": round(b["points"] * scale / 100.0, 10),
+                    "vote_weighted": 0.0, "base_weighted": 0.0, "multiplier": None, "bonus": b["points"],
+                    "groups": {n: {"score": None, "count": 0, "categories": {}} for n in groups_config},
+                    "category_overall": {cid: None for cid in cat_ids},
+                    "total_votes": 0,
                 })
 
             result_games.sort(key=lambda x: x["weighted"], reverse=True)
@@ -468,10 +571,12 @@ class VotingServer:
 
             return {
                 "scale": scale,
+                "multiplier_category": mult_id,
                 "groups": {n: {"enabled": c.get("enabled", True), "weight": c["weight"], "label": c["label"]}
                            for n, c in groups_config.items()},
                 "categories": [{"id": c["id"], "label": c["label"], "weight": c.get("weight", 0),
-                                "enabled": c.get("enabled", True)}
+                                "enabled": c.get("enabled", True),
+                                "multiplier": bool(c.get("multiplier"))}
                                for c in self.config.get("categories", [])],
                 "games": result_games,
                 "participants": participants,            # grup -> tekil kişi sayısı
@@ -481,28 +586,63 @@ class VotingServer:
 
     # ------------------------------------------------------------- xlsx export
 
-    def export_xlsx(self, path):
+    def export_xlsx(self, path, game_meta=None, jam_meta=None):
         """Write the detailed, formatted technical results workbook (openpyxl).
 
-        4 sheets: Özet (ranked, with a per-group average column so the
-        jury/audience/team difference is visible), Kategori Kırılımı
-        (game x category overall), Grup Kırılımı (per group: game x category +
-        vote count), Ham Oylar (every raw vote, for audit). Sorted by weighted
-        score. Raises on failure; caller wraps."""
+        7 sheets:
+        1) Özet (ranked, per-group avgs, team & itch link)
+        2) Kategori Kırılımı (game x category overall)
+        3) Grup Kırılımı (per group: game x category + vote count)
+        4) Ham Oylar (every raw vote, for audit)
+        5) Özel Ödüller (top 3 per category and per group)
+        6) Denetim (voter coverage, missing games, straight-lining/fast-vote flags)
+        7) Metodoloji (jam info, export timestamp, group/category weights, totals)
+        """
+        import statistics
         from openpyxl import Workbook
         from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
         from openpyxl.utils import get_column_letter
+
+        game_meta = game_meta or {}
+        jam_meta = jam_meta or {}
 
         res = self.get_results()
         scale = res.get("scale", 10)
         groups_meta = res.get("groups", {})           # name -> {enabled,weight,label}
         group_names = [n for n, c in groups_meta.items() if c.get("enabled", True)]
-        cats = [c for c in res.get("categories", []) if c.get("enabled", True)]
+        all_cats = res.get("categories", [])
+        cats = [c for c in all_cats if c.get("enabled", True)]
+        cat_ids = [c["id"] for c in cats]
+        cat_weights = {c["id"]: float(c.get("weight", 0) or 0) for c in cats}
         games = res.get("games", [])                  # already sorted by weighted desc
 
+        with self._lock:
+            raw = list(self.votes)
+
+        # Compute per-vote weighted composite score (for game-level stats & voter audit)
+        def vote_composite(scores_dict):
+            num, den = 0.0, 0.0
+            for cid in cat_ids:
+                if cid in scores_dict and scores_dict[cid] is not None:
+                    w = cat_weights.get(cid, 0.0) or 1.0
+                    num += float(scores_dict[cid]) * w
+                    den += w
+            return (num / den) if den > 0 else None
+
+        game_scores_all = {}   # gid -> [composite, ...]
+        for v in raw:
+            gid = v.get("game_id", "")
+            sc = vote_composite(v.get("scores", {}) or {})
+            if sc is not None:
+                game_scores_all.setdefault(gid, []).append(sc)
+
         HEAD_FILL = PatternFill("solid", fgColor="1E293B")
+        SUB_FILL = PatternFill("solid", fgColor="334155")
         HEAD_FONT = Font(bold=True, color="FFFFFF")
-        LEAD_FILL = PatternFill("solid", fgColor="14532D")
+        LEAD_FILL = PatternFill("solid", fgColor="DCFCE7")
+        LEAD_FONT = Font(bold=True, color="14532D")
+        WARN_FILL = PatternFill("solid", fgColor="FEF3C7")
+        WARN_FONT = Font(bold=True, color="92400E")
         thin = Side(style="thin", color="D0D0D0")
         BORDER = Border(left=thin, right=thin, top=thin, bottom=thin)
         CENTER = Alignment(horizontal="center", vertical="center")
@@ -510,9 +650,9 @@ class VotingServer:
         def glabel(n):
             return groups_meta.get(n, {}).get("label", n)
 
-        def style_header(ws, row=1):
+        def style_header(ws, row=1, fill=HEAD_FILL):
             for cell in ws[row]:
-                cell.fill = HEAD_FILL
+                cell.fill = fill
                 cell.font = HEAD_FONT
                 cell.alignment = CENTER
                 cell.border = BORDER
@@ -526,29 +666,51 @@ class VotingServer:
         # ---- Sheet 1: Özet ------------------------------------------------
         ws = wb.active
         ws.title = "Özet"
-        header = ["#", "Oyun", f"Ağırlıklı Toplam (/{scale})", "Toplam Oy"]
+        # sonuçlar 100 üzerinden (oylar 1–scale verilir; Ham Oylar sayfası ham değerleri tutar)
+        def p100(v, nd=1):
+            return None if v is None else round(float(v) * 100.0 / scale, nd)
+        SCORE_FMT = "0.00000"   # sonuç puanları: virgülden sonra 5 basamak
+        mult_id = res.get("multiplier_category")
+        mult_label = next((c["label"] for c in cats if c["id"] == mult_id), mult_id)
+        header = ["#", "Oyun", "Sonuç Puanı (/100)", "Oy Puanı (/100)", "Ek Puan", "Toplam Oy"]
+        if mult_id:
+            header += ["Çarpan Öncesi (/100)", f"{mult_label} Çarpanı"]
         header += [f"{glabel(n)} Ort." for n in group_names]
+        header += ["Takım / Geliştirici", "itch.io Linki"]
         ws.append(header)
         for i, g in enumerate(games, 1):
-            row = [i, g.get("name", g.get("id")), g.get("weighted"), g.get("total_votes", 0)]
+            gid = g.get("id", "")
+            meta = game_meta.get(gid) or {}
+            row = [i, g.get("name", gid), p100(g.get("weighted"), 5),
+                   p100(g.get("vote_weighted", g.get("weighted")), 5), g.get("bonus", 0) or 0,
+                   g.get("total_votes", 0)]
+            if mult_id:
+                m = g.get("multiplier")
+                row += [p100(g.get("base_weighted"), 5), (round(m, 5) if m is not None else "oy yok (×1)")]
             for n in group_names:
-                row.append((g.get("groups", {}).get(n) or {}).get("score"))
+                row.append(p100((g.get("groups", {}).get(n) or {}).get("score")))
+            row += [meta.get("team", ""), meta.get("url", "")]
             ws.append(row)
+            # Sonuç / Oy Puanı / Çarpan Öncesi (/ çarpan): 5 basamak göster
+            for col in ([3, 4] + ([7, 8] if mult_id else [])):
+                c = ws.cell(row=ws.max_row, column=col)
+                if isinstance(c.value, (int, float)):
+                    c.number_format = SCORE_FMT
             if i == 1:
                 for cell in ws[ws.max_row]:
                     cell.fill = LEAD_FILL
-                    cell.font = Font(bold=True)
+                    cell.font = LEAD_FONT
         style_header(ws)
         ws.freeze_panes = "A2"
-        autosize(ws, [5, 32, 18, 10] + [13] * len(group_names))
+        autosize(ws, [5, 30, 18, 16, 10, 10] + ([18, 18] if mult_id else []) + [13] * len(group_names) + [22, 34])
 
         # ---- Sheet 2: Kategori Kırılımı (game x category overall) ---------
         ws = wb.create_sheet("Kategori Kırılımı")
-        header = ["Oyun"] + [f"{c['label']} (×{(c.get('weight',0)/100):.2f})" for c in cats]
+        header = ["Oyun"] + [(f"{c['label']} (son çarpan)" if c.get("multiplier") else f"{c['label']} (×{(c.get('weight',0)/100):.2f})") for c in cats]
         ws.append(header)
         for g in games:
             co = g.get("category_overall", {}) or {}
-            ws.append([g.get("name", g.get("id"))] + [co.get(c["id"]) for c in cats])
+            ws.append([g.get("name", g.get("id"))] + [p100(co.get(c["id"])) for c in cats])
         style_header(ws)
         ws.freeze_panes = "B2"
         autosize(ws, [32] + [16] * len(cats))
@@ -561,9 +723,9 @@ class VotingServer:
             for g in games:
                 bg = g.get("groups", {}).get(n) or {}
                 gcats = bg.get("categories", {}) or {}
-                row = [glabel(n), g.get("name", g.get("id")), bg.get("score"), bg.get("count", 0)]
+                row = [glabel(n), g.get("name", g.get("id")), p100(bg.get("score")), bg.get("count", 0)]
                 for c in cats:
-                    row.append((gcats.get(c["id"]) or {}).get("avg"))
+                    row.append(p100((gcats.get(c["id"]) or {}).get("avg")))
                 ws.append(row)
         style_header(ws)
         ws.freeze_panes = "A2"
@@ -571,23 +733,160 @@ class VotingServer:
 
         # ---- Sheet 4: Ham Oylar (audit) -----------------------------------
         ws = wb.create_sheet("Ham Oylar")
-        cat_ids = [c["id"] for c in cats]
         header = ["Grup", "Oyun", "Voter", "Zaman"] + [c["label"] for c in cats]
         ws.append(header)
-        with self._lock:
-            raw = list(self.votes)
-        raw.sort(key=lambda v: (v.get("group", ""), v.get("game_name", ""), v.get("ts", 0)))
-        for v in raw:
+        raw_sorted = sorted(raw, key=lambda v: (v.get("group", ""), v.get("game_name", ""), v.get("ts", 0)))
+        for v in raw_sorted:
             ts = v.get("ts")
             when = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ts)) if ts else ""
             scores = v.get("scores", {}) or {}
             row = [glabel(v.get("group", "")), v.get("game_name", v.get("game_id", "")),
-                   v.get("voter", ""), when]
+                   self.voter_name(v.get("group", ""), v.get("voter")) or v.get("voter", ""), when]
             row += [scores.get(cid) for cid in cat_ids]
             ws.append(row)
         style_header(ws)
         ws.freeze_panes = "A2"
         autosize(ws, [12, 32, 26, 19] + [12] * len(cats))
+
+        # ---- Sheet 5: Özel Ödüller (Top 3 per category & per group) -------
+        ws = wb.create_sheet("Özel Ödüller")
+        ws.append(["Ödül / Kategori", "1. Sıra", "Puan (/100)", "2. Sıra", "Puan (/100)", "3. Sıra", "Puan (/100)"])
+        for c in cats:
+            cid = c["id"]
+            ranked = sorted(
+                [(g.get("name", g.get("id")), (g.get("category_overall") or {}).get(cid))
+                 for g in games if (g.get("category_overall") or {}).get(cid) is not None],
+                key=lambda x: x[1], reverse=True
+            )
+            row = [f"En İyi {c['label']}"]
+            for k in range(3):
+                if k < len(ranked):
+                    row += [ranked[k][0], p100(ranked[k][1])]
+                else:
+                    row += ["—", None]
+            ws.append(row)
+        for n in group_names:
+            ranked = sorted(
+                [(g.get("name", g.get("id")), (g.get("groups", {}).get(n) or {}).get("score"))
+                 for g in games if (g.get("groups", {}).get(n) or {}).get("score") is not None],
+                key=lambda x: x[1], reverse=True
+            )
+            row = [f"{glabel(n)} Özel Ödülü"]
+            for k in range(3):
+                if k < len(ranked):
+                    row += [ranked[k][0], p100(ranked[k][1])]
+                else:
+                    row += ["—", None]
+            ws.append(row)
+        style_header(ws)
+        ws.freeze_panes = "A2"
+        autosize(ws, [26, 26, 9, 26, 9, 26, 9])
+
+        # ---- Sheet 6: Denetim (Voter coverage, missing games, anomalies) --
+        ws = wb.create_sheet("Denetim")
+        ws.append(["Grup", "Seçmen (Voter)", "Oy Verilen", "Eksik Oyun", "Ort. Puan (/100)", "Uyarı / Durum", "Eksik Oyunlar"])
+        all_game_ids = [g.get("id") for g in games]
+        game_name_map = {g.get("id"): g.get("name", g.get("id")) for g in games}
+        by_voter = {}
+        for v in raw:
+            key = (v.get("group", ""), v.get("voter", ""))
+            by_voter.setdefault(key, []).append(v)
+
+        for (grp, voter), vlist in sorted(by_voter.items()):
+            voted_gids = {v.get("game_id") for v in vlist}
+            missing = [game_name_map[gid] for gid in all_game_ids if gid not in voted_gids]
+            all_vals = []
+            comp_vals = []
+            ts_list = []
+            for v in vlist:
+                sc = v.get("scores", {}) or {}
+                for cid in cat_ids:
+                    if cid in sc and sc[cid] is not None:
+                        all_vals.append(float(sc[cid]))
+                cval = vote_composite(sc)
+                if cval is not None:
+                    comp_vals.append(cval)
+                if v.get("ts"):
+                    ts_list.append(float(v["ts"]))
+            avg_v = round(sum(comp_vals) / len(comp_vals), 2) if comp_vals else None
+            flags = []
+            if missing and len(all_game_ids) > 0:
+                flags.append(f"Eksik oy ({len(voted_gids)}/{len(all_game_ids)})")
+            if len(vlist) >= 2 and all_vals and (all(x == 1 for x in all_vals) or all(x == scale for x in all_vals)):
+                flags.append("Tekdüze uç puan")
+            if len(ts_list) >= 3:
+                ts_sorted = sorted(ts_list)
+                avg_gap = (ts_sorted[-1] - ts_sorted[0]) / (len(ts_sorted) - 1)
+                if avg_gap < 3.0:
+                    flags.append(f"Çok hızlı oy ({avg_gap:.1f}sn)")
+            status_txt = ", ".join(flags) if flags else "Normal"
+            ws.append([
+                glabel(grp), self.voter_name(grp, voter) or voter, len(voted_gids), len(missing),
+                p100(avg_v), status_txt, ", ".join(missing) if missing else "—"
+            ])
+            if flags:
+                cell = ws.cell(row=ws.max_row, column=6)
+                cell.fill = WARN_FILL
+                cell.font = WARN_FONT
+        style_header(ws)
+        ws.freeze_panes = "A2"
+        autosize(ws, [14, 24, 12, 12, 11, 30, 42])
+
+        # ---- Ek Puanlar (admin) -------------------------------------------
+        ws = wb.create_sheet("Ek Puanlar")
+        ws.append(["Oyun", "Ek Puan", "Not"])
+        name_of = {g.get("id"): g.get("name", g.get("id")) for g in games}
+        for gid, b in sorted(load_bonus().items(), key=lambda kv: -kv[1]["points"]):
+            ws.append([name_of.get(gid) or b.get("name") or gid, b["points"], b.get("note", "")])
+        if ws.max_row == 1:
+            ws.append(["— ek puan verilmedi —", None, None])
+        style_header(ws)
+        ws.freeze_panes = "A2"
+        autosize(ws, [30, 10, 60])
+
+        # ---- Sheet 7: Metodoloji (Meta info & scoring weights) ------------
+        ws = wb.create_sheet("Metodoloji")
+        ws.append(["Alan", "Değer"])
+        style_header(ws, row=1)
+        unique_voters = len({(v.get("group", ""), v.get("voter", "")) for v in raw})
+        meta_rows = [
+            ("Jam Adı", jam_meta.get("name") or self.brand.get("jamName") or "JamDeck"),
+            ("Dışa Aktarma Zamanı", time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())),
+            ("Puan Skalası", f"Oylar 1 – {scale} verilir; sonuçlar 100 üzerinden gösterilir (Ham Oylar sayfası verilen oyları aynen tutar)"),
+            ("Oylanan Oyun Sayısı", len(games)),
+            ("Toplam Oy Kaydı", len(raw)),
+            ("Tekil Seçmen Sayısı", unique_voters),
+            ("Hesaplama Yöntemi", ("Grup ağırlıklı ortalama (her grupta kategori ağırlıklı ortalama)"
+                                   + (f" × {mult_label} çarpanı ({mult_label} ortalaması / {scale}; ağırlıklı ortalamaya girmez)" if mult_id else "")
+                                   + " + admin ek puanı (Ek Puanlar sayfası)")),
+        ]
+        for k, val in meta_rows:
+            ws.append([k, val])
+
+        ws.append([])
+        ws.append(["Grup", "Durum", "Ağırlık (%)", "Tekil Seçmen", "Toplam Oy"])
+        style_header(ws, row=ws.max_row, fill=SUB_FILL)
+        for n, gcfg in groups_meta.items():
+            gv = [v for v in raw if v.get("group") == n]
+            uv = len({v.get("voter") for v in gv})
+            ws.append([
+                gcfg.get("label", n),
+                "Aktif" if gcfg.get("enabled", True) else "Kapalı",
+                gcfg.get("weight", 0),
+                uv,
+                len(gv),
+            ])
+
+        ws.append([])
+        ws.append(["Kategori", "Durum", "Ağırlık (%)"])
+        style_header(ws, row=ws.max_row, fill=SUB_FILL)
+        for c in all_cats:
+            ws.append([
+                c.get("label", c.get("id")),
+                "Aktif" if c.get("enabled", True) else "Kapalı",
+                c.get("weight", 0),
+            ])
+        autosize(ws, [26, 48, 14, 15, 12])
 
         wb.save(path)
         return {"ok": True, "path": path, "games": len(games), "votes": len(raw)}
@@ -754,7 +1053,7 @@ class VotingServer:
     # ----------------------------------------------------------- access control
 
     def _load_access(self):
-        self.access = {"codes": {}, "authorized": {}}
+        self.access = {"codes": {}, "authorized": {}, "names": {}}
         if os.path.exists(ACCESS_FILE):
             try:
                 with open(ACCESS_FILE, "r", encoding="utf-8") as f:
@@ -762,6 +1061,7 @@ class VotingServer:
                 if isinstance(data, dict):
                     self.access["codes"] = data.get("codes", {}) or {}
                     self.access["authorized"] = data.get("authorized", {}) or {}
+                    self.access["names"] = data.get("names", {}) or {}
             except (json.JSONDecodeError, IOError):
                 pass
 
@@ -839,7 +1139,18 @@ class VotingServer:
                 authorized = list(self.access["authorized"].get(gname, []))
                 voter_count = len({v["voter"] for v in self.votes
                                    if v["group"] == gname and v.get("voter")})
-                if access == "codes":
+                names = []
+                if access == "names":
+                    claims = self.access["names"].get(gname, {})
+                    taken = {}
+                    for n in self._roster(gname):
+                        key = norm_name(n)
+                        i = taken.get(key, 0)
+                        taken[key] = i + 1
+                        names.append({"name": n, "claimed": i < len(claims.get(key, []))})
+                    seats = len(names)
+                    used = sum(1 for n in names if n["claimed"])
+                elif access == "codes":
                     seats = len(codes)
                     used = sum(1 for c in codes if c["claimed"])
                 elif access == "pin":
@@ -850,7 +1161,7 @@ class VotingServer:
                     seats = limit
                     # limitli open: koltuk = rezerve edilmiş giriş; limitsiz: katılım
                     used = len(authorized) if limit > 0 else voter_count
-                out[gname] = {"access": access, "codes": codes,
+                out[gname] = {"access": access, "codes": codes, "names": names,
                               "seats": seats, "used": used,
                               "limit": int(gcfg.get("limit", 0) or 0)}
         return out
@@ -898,8 +1209,8 @@ class VotingServer:
         is a reserved admission; codes handle capacity at claim time."""
         gcfg = self.config.get("groups", {}).get(group, {})
         access = gcfg.get("access", "open")
-        if access == "codes":
-            return False  # codes themselves are the seats; handled at claim time
+        if access in ("codes", "names"):
+            return False  # codes/names themselves are the seats; handled at claim time
         limit = int(gcfg.get("limit", 0) or 0)
         if limit <= 0:
             return False
@@ -960,8 +1271,55 @@ class VotingServer:
         self._page_cache[key] = out
         return out
 
-    def claim_access(self, group, voter, code=None, pin=None):
-        """Gate entry for pin/codes groups. Returns {ok} or {ok:False, error}."""
+    def _roster(self, group):
+        gcfg = self.config.get("groups", {}).get(group, {})
+        return [str(n).strip() for n in (gcfg.get("names") or []) if str(n).strip()]
+
+    def voter_name(self, group, voter):
+        """İsimle girilmiş gruplarda voterId → listedeki isim (yoksa None)."""
+        if not voter:
+            return None
+        claims = self.access.get("names", {}).get(group, {})
+        roster = {norm_name(n): n for n in self._roster(group)}
+        for key, voters in claims.items():
+            if voter in voters:
+                return roster.get(key) or key
+        return None
+
+    def release_all_names(self, group):
+        """Prova sonrası / yeni etkinlik: grubun TÜM isim bağlarını temizle.
+        Oylar silinmez (onlar için "Oylamayı Sıfırla")."""
+        with self._lock:
+            claims = self.access["names"].pop(group, {}) or {}
+            voters = {v for lst in claims.values() for v in lst}
+            authd = self.access["authorized"].get(group, [])
+            self.access["authorized"][group] = [v for v in authd if v not in voters]
+            self._state_ver += 1
+            self._save_access()
+        return {"ok": True, "released": len(voters)}
+
+    def release_name(self, group, name):
+        """Organizatör: ismi serbest bırak. O isimle giren cihaz(lar)ın yetkisi ve
+        bu gruptaki oyları silinir; isim yeniden kullanılabilir (yanlış kişi
+        aldıysa gerçek kişi kendi telefonuyla girer)."""
+        key = norm_name(name)
+        with self._lock:
+            voters = self.access["names"].get(group, {}).pop(key, [])
+            if voters:
+                authd = self.access["authorized"].get(group, [])
+                self.access["authorized"][group] = [v for v in authd if v not in voters]
+                before = len(self.votes)
+                self.votes = [v for v in self.votes
+                              if not (v.get("group") == group and v.get("voter") in voters)]
+                if len(self.votes) != before:
+                    self._rebuild_index()
+                    self._save_votes()
+                self._state_ver += 1
+                self._save_access()
+        return {"ok": True, "released": len(voters)}
+
+    def claim_access(self, group, voter, code=None, pin=None, name=None):
+        """Gate entry for pin/codes/names groups. Returns {ok} or {ok:False, error}."""
         gcfg = self.config.get("groups", {}).get(group, {})
         access = gcfg.get("access", "open")
         if access == "open":
@@ -981,6 +1339,24 @@ class VotingServer:
                 if limit > 0 and len(authd) >= limit:
                     return {"ok": False, "error": "full"}
                 authd.append(voter)
+                self._save_access()
+                return {"ok": True}
+            if access == "names":
+                key = norm_name(name)
+                if not key:
+                    return {"ok": False, "error": "bad_name"}
+                # aynı isim listede N kez varsa N cihaz girebilir
+                seats = sum(1 for n in self._roster(group) if norm_name(n) == key)
+                if seats == 0:
+                    return {"ok": False, "error": "bad_name"}
+                claims = self.access["names"].setdefault(group, {}).setdefault(key, [])
+                if voter not in claims:
+                    if len(claims) >= seats:
+                        return {"ok": False, "error": "name_used"}
+                    claims.append(voter)
+                if voter not in authd:
+                    authd.append(voter)
+                self._state_ver += 1
                 self._save_access()
                 return {"ok": True}
             if access == "codes":
@@ -1250,7 +1626,8 @@ class VotingServer:
                         self._send_json({"ok": False, "error": "group disabled"}, 403)
                         return
                     res = server.claim_access(group, data.get("voter"),
-                                              code=data.get("code"), pin=data.get("pin"))
+                                              code=data.get("code"), pin=data.get("pin"),
+                                              name=data.get("name"))
                     # 200 even for ok:false — a mistyped code/PIN is normal voter
                     # flow, not an HTTP error (the body carries ok/error). Avoids
                     # console-error noise on the phone.

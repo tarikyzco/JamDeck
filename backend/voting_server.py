@@ -1303,6 +1303,7 @@ class VotingServer:
         bu gruptaki oyları silinir; isim yeniden kullanılabilir (yanlış kişi
         aldıysa gerçek kişi kendi telefonuyla girer)."""
         key = norm_name(name)
+        removed = False
         with self._lock:
             voters = self.access["names"].get(group, {}).pop(key, [])
             if voters:
@@ -1313,9 +1314,12 @@ class VotingServer:
                               if not (v.get("group") == group and v.get("voter") in voters)]
                 if len(self.votes) != before:
                     self._rebuild_index()
-                    self._save_votes()
+                    removed = True
                 self._state_ver += 1
                 self._save_access()
+        if removed:
+            # kilit DIŞINDA yaz: _save_votes kendi içinde _lock alır (iç içe → kilitlenme)
+            self._save_votes()
         return {"ok": True, "released": len(voters)}
 
     def claim_access(self, group, voter, code=None, pin=None, name=None):

@@ -413,6 +413,12 @@ body.kiosk-mode .toast-stack{left:20px}
 .modal h3 .pict{color:var(--bad); margin-right:6px; vertical-align:-5px}
 .modal p{font-size:var(--fs-body); color:var(--muted); margin-bottom:18px; line-height:1.5; max-width:65ch}
 .modal .modal-actions{display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap}
+.res-tie{display:flex; align-items:center; gap:8px; margin:0 0 10px; padding:8px 12px; border:1px solid var(--rule); border-left:3px solid var(--warn, var(--stamp)); border-radius:var(--r); font-size:var(--fs-sm); color:var(--text)}
+.res-tie[hidden]{display:none}
+.res-tie svg{width:16px; height:16px; flex:none; color:var(--warn, var(--stamp))}
+.edit-modal .edit-fields{display:flex; flex-direction:column; gap:14px; margin:6px 0 20px}
+.modal .edit-err{color:var(--bad); font-size:var(--fs-sm); margin:0}
+.edit-err[hidden]{display:none}
 /* QR modalı: zemin her zaman beyaz (tarama güvenilirliği) */
 .qr-modal{width:auto; max-width:min(560px, calc(100vw - 48px)); display:flex; flex-direction:column; align-items:center; gap:12px}
 .qr-modal h3{margin-bottom:0; align-self:stretch; text-align:center}
@@ -1423,6 +1429,9 @@ body.kiosk-mode .adm-key{display:none}
 .vt-rate-bars i{display:block; background:var(--text); opacity:.75; min-height:0}
 .vt-rate-bars i:last-child{background:var(--stamp); opacity:1}
 .vt-rate-bars i.na{background:transparent; border-bottom:1px dashed var(--rule-soft)}
+.vt-rate-bars i.zero{background:transparent; opacity:1; border-bottom:2px solid var(--rule)}
+.vt-rate-bars{position:relative}
+.vt-rate-empty{position:absolute; inset:0 0 6px; display:grid; place-items:center; font-size:12.5px; color:var(--muted)}
 .vt-rate-ax{display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); margin-top:4px}
 .vt-ic{display:inline-flex}
 .btn.loading .vt-ic{display:none}
@@ -2325,6 +2334,8 @@ const LANGS = [
 ];
 let LANG = "tr";
 function t(key){ return (STRINGS[LANG] && STRINGS[LANG][key]) || (STRINGS.en && STRINGS.en[key]) || (STRINGS.tr && STRINGS.tr[key]) || key; }
+/* sayıya bağlı metin: n===1 ve dilde "<anahtar>_one" varsa tekil biçim (tr/ja'da çoğul ayrımı yok → anahtar yok); {n} doldurulur */
+function tn(key,n){ const one=(+n===1) && STRINGS[LANG] && STRINGS[LANG][key+"_one"]; return String(one||t(key)).replace("{n}",n); }
 function setLanguage(lang){
   LANG = STRINGS[lang] ? lang : "tr";
   document.documentElement.setAttribute("lang", LANG);
@@ -3784,7 +3795,7 @@ async function qrRefreshLive(){
   try{ r=Bridge.getResults?await Bridge.getResults():null; }catch(e){}
   const live=$("#qrLive");
   if(live) live.innerHTML=(s&&s.ok)?`<span><span class="num tab-num">${s.active|0}</span><span data-t="qr_people">${t("qr_people")}</span></span>
-    <span><span class="num tab-num">${s.votesAccepted|0}</span><span data-t="qr_votes">${t("qr_votes")}</span></span>`:"";
+    <span><span class="num tab-num">${s.votesAccepted|0}</span><span>${escHtml(tn("qr_votes",s.votesAccepted|0))}</span></span>`:"";
   const now=$("#qrNow"); if(!now) return;
   const cg=r&&r.current_game;
   if(cg&&cg.name){
@@ -4937,7 +4948,7 @@ function renderDlList(){
   dlRenderForeign();
   if(GAMES.length){
     const bad=GAMES.filter(llIsProblem).length;
-    meta.textContent=`${GAMES.length-bad} ${t("dl_ready_n")}${bad?` · ${bad} ${t("dl_problem_n")}`:""}`;
+    meta.textContent=`${GAMES.length-bad} ${tn("dl_ready_n",GAMES.length-bad)}${bad?` · ${bad} ${t("dl_problem_n")}`:""}`;
     host.innerHTML=`<div class="dl-rows">${GAMES.map((g,i)=>{
       const prob=llIsProblem(g), web=llIsWeb(g);
       const cls=prob?"err":web?"web":"ok";
@@ -4985,7 +4996,7 @@ function dlRenderForeign(){
   const el=$("#dlForeign"); if(!el) return;
   const n=_dirInfo&&_dirInfo.foreign!=null?_dirInfo.foreign:FOREIGN_GAMES.length;
   el.hidden=!n||dlState==="running";
-  if(n) el.innerHTML=`<span class="pict" aria-hidden="true">${icon("folder")}</span><span class="m">${escHtml(t("dl_foreign").replace("{n}",n))}<small>${escHtml(t("dl_foreign_sub"))}</small></span>
+  if(n) el.innerHTML=`<span class="pict" aria-hidden="true">${icon("folder")}</span><span class="m">${escHtml(tn("dl_foreign",n))}<small>${escHtml(t("dl_foreign_sub"))}</small></span>
     <button class="btn btn-sm" type="button" id="dlForeignOpen"><span data-t="open_folder">${t("open_folder")}</span></button>`;
   const b=$("#dlForeignOpen"); if(b) b.onclick=()=>(Bridge.openGamesDir?Bridge.openGamesDir():Bridge.openGamesFolder());
 }
@@ -5546,7 +5557,7 @@ function renderInterlude(g){
     const n=LL.presented.size;
     main=`<div class="li-main li-alldone">
         <div class="li-id"><h1 class="li-name" data-t="ll_all_done">${t("ll_all_done")}</h1>
-          <p class="li-team">${escHtml(t(llStageQrUrl()?"ll_all_done_sub":"ll_all_done_thanks").replace("{n}",n))}</p></div>
+          <p class="li-team">${escHtml(tn(llStageQrUrl()?"ll_all_done_sub":"ll_all_done_thanks",n))}</p></div>
         <div class="li-artbox" style="container-type:normal">${llStageQrHTML(true)}</div>
       </div>`;
   } else {
@@ -5686,17 +5697,50 @@ async function llRescan(){
   renderGameRows(); renderHero(); loadCovers();
 }
 
-async function editGameInfo(g){
-  const name=prompt(t("edit_game_ph"), g.game); if(name===null) return;
-  const team=prompt(t("edit_team_ph"), g.team); if(team===null) return;
-  const res=await Bridge.setGameInfo(g.id, name.trim(), team.trim());
-  if(res&&res.ok){
-    if(name.trim()) g.game=name.trim();
-    if(team.trim()) g.team=team.trim();
-    llSyncOrder(false);   // telefondaki takım adı da güncellensin
-    renderHero(); renderGameRows();
-    toast(t("edit_saved"),"success");
-  } else toast(t("edit_fail"),"error");
+/* oyun adı + takım: uygulamanın kendi penceresi (eskiden iki ayrı tarayıcı prompt()'u).
+   Enter kaydeder, Esc/Vazgeç kapatır, boş ad reddedilir, ad/takım 80 karakterle sınırlı; kapanınca odak açan öğeye döner. */
+const EDIT_MAX=80;
+function editGameInfo(g){
+  const back=document.activeElement, hid="mdlT"+(++_modalSeq);
+  const bd=el(`<div class="modal-backdrop"><form class="modal edit-modal" role="dialog" aria-modal="true" aria-labelledby="${hid}" novalidate>
+    <h3 id="${hid}" data-t="edit_title">${t("edit_title")}</h3>
+    <div class="edit-fields">
+      <div class="field"><label for="edName" data-t="edit_game_lbl">${t("edit_game_lbl")}</label>
+        <input class="input" id="edName" maxlength="${EDIT_MAX}" autocomplete="off" required aria-describedby="edErr" value="${escAttr(g.game||"")}"></div>
+      <div class="field"><label for="edTeam" data-t="edit_team_lbl">${t("edit_team_lbl")}</label>
+        <input class="input" id="edTeam" maxlength="${EDIT_MAX}" autocomplete="off" value="${escAttr(g.team||"")}"></div>
+      <p class="edit-err" id="edErr" role="alert" hidden></p>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" data-cancel>${t("cancel")}</button>
+      <button type="submit" class="btn btn-primary" data-ok>${t("save")}</button>
+    </div></form></div>`);
+  document.body.appendChild(bd);
+  requestAnimationFrame(()=>bd.classList.add("show"));
+  const form=bd.querySelector("form"), nameI=bd.querySelector("#edName"), teamI=bd.querySelector("#edTeam"), err=bd.querySelector("#edErr"), ok=bd.querySelector("[data-ok]");
+  let closed=false, busy=false;
+  const close=()=>{ if(closed) return; closed=true; bd.classList.remove("show"); setTimeout(()=>bd.remove(),240); modalRestoreFocus(back); };
+  const showErr=m=>{ err.textContent=m; err.hidden=!m; nameI.setAttribute("aria-invalid",m?"true":"false"); };
+  bd.querySelector("[data-cancel]").onclick=close;
+  bd.onclick=e=>{ if(e.target===bd) close(); };
+  nameI.oninput=()=>{ if(!err.hidden) showErr(""); };
+  form.onsubmit=async e=>{
+    e.preventDefault(); if(busy||closed) return;
+    const name=nameI.value.trim().slice(0,EDIT_MAX), team=teamI.value.trim().slice(0,EDIT_MAX);
+    if(!name){ showErr(t("edit_name_req")); nameI.focus(); return; }
+    busy=true; ok.disabled=true;
+    let res=null; try{ res=await Bridge.setGameInfo(g.id, name, team); }catch(x){}
+    busy=false; ok.disabled=false;
+    if(res&&res.ok){
+      g.game=name; if(team) g.team=team;
+      close();
+      llSyncOrder(false);   // telefondaki takım adı da güncellensin
+      renderHero(); renderGameRows();
+      toast(t("edit_saved"),"success");
+    } else showErr(t("edit_fail"));
+  };
+  modalKeys(bd, close);
+  nameI.focus(); nameI.select();
 }
 
 /* filtre sayıları tutarlı: Tümü = Sırada + Sorunlu + Sunuldu (ertelenen ve sahnedeki "Sırada"da) */
@@ -5713,7 +5757,7 @@ function renderGameRows(filter){
   const states=new Map(GAMES.map(g=>[g.id,llRowState(g,next)]));
   const c=llCounts(states);
   const cnt=$("#llCount");
-  if(cnt) cnt.textContent=GAMES.length?[`${GAMES.length} ${t("games_count")}`, c.done?`${c.done} ${t("ll_presented")}`:""].filter(Boolean).join(" · "):"";
+  if(cnt) cnt.textContent=GAMES.length?[`${GAMES.length} ${tn("games_count",GAMES.length)}`, c.done?`${c.done} ${tn("ll_presented",c.done)}`:""].filter(Boolean).join(" · "):"";
   const nAll=$("#llN_all"), nQ=$("#llN_queue"), nP=$("#llN_problem");
   if(nAll) nAll.textContent=c.all||"";
   if(nQ) nQ.textContent=c.queue||"";
@@ -6393,7 +6437,7 @@ function accessExtra(k,g,access){
   if(access==="names"){
     // isim listesi oylama sırasında da düzenlenebilir (geç gelen eklenir) → kilitli değil
     const n=(g.names||[]).length;
-    return `<span class="vt-count"><b class="tab-num" data-grp-names-n="${k}">${n} ${t("vote_names_count")}</b></span>
+    return `<span class="vt-count"><b class="tab-num" data-grp-names-n="${k}">${n} ${tn("vote_names_count",n)}</b></span>
       <button class="btn btn-sm vt-g-btn" data-grp-codesbtn="${k}">${icon("list")}<span>${t("vote_edit_names")}</span></button>`;
   }
   if(access==="codes"){
@@ -6445,7 +6489,7 @@ function namesDrawerSkeleton(k){
       <div class="vt-names-edit">
         <label class="vt-drawer-l" for="vtNames_${k}">${t("vote_names_list")}</label>
         <textarea class="input vg-names" id="vtNames_${k}" data-grp-names="${k}" rows="9" placeholder="${escAttr(t("vote_names_ph"))}" data-t-ph="vote_names_ph">${escHtml((g.names||[]).join("\n"))}</textarea>
-        <span class="vt-drawer-n tab-num" data-grp-names-n="${k}">${n} ${t("vote_names_count")}</span>
+        <span class="vt-drawer-n tab-num" data-grp-names-n="${k}">${n} ${tn("vote_names_count",n)}</span>
       </div>
       <div class="vt-names-status"></div>
     </div>`;
@@ -6846,7 +6890,7 @@ async function reopenVoting(){
 async function resetVotes(){
   if(!Bridge.resetVotes) return;
   let n=0; try{ const r=await Bridge.getResults(); ((r&&r.games)||[]).forEach(g=>Object.keys(g.groups||{}).forEach(k=>{ n+=(g.groups[k]&&g.groups[k].count)||0; })); }catch(e){}
-  modal({title:t("vote_reset_q"), body:escHtml(t(n?"vote_reset_body":"vote_reset_body_none").replace("{n}",n)), danger:true, confirmLabel:t("vote_reset_yes"), onConfirm:async()=>{
+  modal({title:t("vote_reset_q"), body:escHtml(n?tn("vote_reset_body",n):t("vote_reset_body_none")), danger:true, confirmLabel:t("vote_reset_yes"), onConfirm:async()=>{
     const btn=$("#voteReset"); setBtnLoading(btn,true);
     try{
       const res=await Bridge.resetVotes();
@@ -6880,8 +6924,10 @@ function voteRateHTML(){
     bars.push(a==null||b==null?null:Math.max(0,b-a));
   }
   const max=Math.max(1,...bars.filter(x=>x!=null)), cur=bars[bars.length-1]||0;
+  /* oy gelmeyen dakika = taban çizgisi (eskiden %6'lık sahte çubuk); pencerede hiç oy yoksa açıklama */
+  const none=!bars.some(x=>x>0);
   return `<div class="vt-rate-h"><span data-t="vote_rate_title">${t("vote_rate_title")}</span><b class="tab-num">${cur}</b></div>
-    <div class="vt-rate-bars" role="img" aria-label="${escAttr(t("vote_rate_title"))}">${bars.map(x=>`<i class="${x==null?"na":""}" style="height:${x==null?0:Math.max(6,Math.round(x/max*100))}%"></i>`).join("")}</div>
+    <div class="vt-rate-bars${none?" is-empty":""}" role="img" aria-label="${escAttr(none?t("vote_rate_empty"):t("vote_rate_title"))}">${bars.map(x=>`<i class="${x==null?"na":x===0?"zero":""}" style="height:${x?Math.max(6,Math.round(x/max*100)):0}%"></i>`).join("")}${none?`<span class="vt-rate-empty">${escHtml(t("vote_rate_empty"))}</span>`:""}</div>
     <div class="vt-rate-ax"><span>−25 ${escHtml(t("min_unit"))}</span><span>${escHtml(t("vote_rate_now"))}</span></div>`;
 }
 function renderVoteRate(){ const h=$("#voteRate"); if(!h) return; const html=voteRateHTML(); h.hidden=!html; if(html) h.innerHTML=html; }
@@ -6962,7 +7008,7 @@ function wireVoting(){
       if(d.grpCount){ CONFIG.voting.groups[d.grpCount].codeCount=Math.max(0,parseInt(e.target.value)||0); }
       if(d.grpNames){ const k=d.grpNames;
         CONFIG.voting.groups[k].names=e.target.value.split(/\r?\n/).map(s=>s.replace(/^\s*\d+\s*[.)\-]\s*/,"").trim()).filter(Boolean);   // "1. Ad Soyad" yapıştırması
-        $$(`[data-grp-names-n="${k}"]`).forEach(c=>c.textContent=CONFIG.voting.groups[k].names.length+" "+t("vote_names_count"));
+        $$(`[data-grp-names-n="${k}"]`).forEach(c=>{ const n=CONFIG.voting.groups[k].names.length; c.textContent=n+" "+tn("vote_names_count",n); });
         if(_codesOpen[k]) setTimeout(()=>renderCodesPanel(k),500); }
       if(d.grpEn||d.grpW) updateVoteShares();
       persistVoting();
@@ -7141,7 +7187,7 @@ let cerForceAll=false;   // törenden "Tüm Sıralamayı Göster" ile gelindiği
 let cerBurst=null;       // konfeti şeridi durumu: {parts:[<i>…]} (her açılışta yeniden dolar)
 
 /* bu ekranların ihtiyaç duyduğu, ortak ICONS'ta olmayan çizgi ikonlar (aynı 1.5 çizgi dili) */
-function resFmt(key,n){ return t(key).replace("{n}",n); }
+function resFmt(key,n){ return tn(key,n); }
 
 function screenResults(){
   return `<section class="screen" id="screen-results" data-screen-label="Results">
@@ -7162,6 +7208,7 @@ function screenResults(){
         <button class="btn btn-primary" id="resCer">${icon("trophy")}<span data-t="cer_start">${t("cer_start")}</span></button>
       </div>
     </div>
+    <p class="res-tie" id="resTie" role="note" hidden></p>
     <div class="card stage-card" id="resStage"></div>
   </section>`;
 }
@@ -7213,10 +7260,25 @@ function resultsHeadHTML(n){
   </div>`;
 }
 
+/* eşit puanlı sıra grupları (1 tabanlı, ör. [[2,3]]) — sıralama davranışı değişmez, yalnız organizatöre uyarı */
+function resultsTies(games){
+  const out=[]; let i=0;
+  while(i<games.length){ let j=i; const w=Math.round((games[i].weighted||0)*100);
+    while(j+1<games.length && Math.round((games[j+1].weighted||0)*100)===w) j++;
+    if(j>i) out.push([i+1,j+1]); i=j+1; }
+  return out;
+}
+function renderResTie(games){
+  const n=$("#resTie"); if(!n) return;
+  const ties=games?resultsTies(games):[];
+  n.hidden=!ties.length;
+  if(ties.length) n.innerHTML=`${icon("alert")}<span>${escHtml(t("res_tie_note").replace("{r}",ties.map(([a,b])=>`${a}–${b}`).join(", ")))}</span>`;
+}
 function renderResults(hostSel){
   const host=$(hostSel||"#resStage"); if(!host) return;
   host.classList.toggle("v-top3", RES_VARIANT==="top3");
   const games=resultsSorted();
+  if(!hostSel||hostSel==="#resStage") renderResTie(games);   // yalnız yönetim ekranı (sahne/tören/PNG'de yok)
   if(!games.length){
     host.innerHTML=`${resultsHeadHTML(0)}
       <div class="empty-state results-empty">${icon("trophy")}
@@ -7358,6 +7420,7 @@ function setResultsHeadVisible(on){
 }
 /* spoiler kapısı: Tümünü Göster / Adım Adım Aç (Tören) */
 function showResultsGate(){
+  renderResTie(null);   // kapı açıkken eşitlik uyarısı sıralamayı sızdırmasın
   const host=$("#resStage"); if(!host) return;
   setResultsHeadVisible(false);
   const n=((LAST_RESULTS&&LAST_RESULTS.games)||[]).length;
@@ -7538,7 +7601,7 @@ function admRender(){
   const host=$("#admCard"); if(!host) return;
   const a=admApi(); if(!a){ host.hidden=true; return; } host.hidden=false;
   const I=ADM.info||{enabled:false};
-  const devs=t("adm_devices").replace("{n}",I.devices|0);
+  const devs=tn("adm_devices",I.devices|0);
   let h=`<div class="card-head"><h2 class="card-title" id="admH" data-t="adm_title">${t("adm_title")}</h2>
     ${I.enabled?`<span class="adm-dev">${escHtml(devs)}</span>`:""}</div>
     <div class="adm-row"><p class="vt-s-sub">${escHtml(I.enabled?(I.running?t("adm_hint"):t("adm_need_server")):t("adm_off_note"))}</p>

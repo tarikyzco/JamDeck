@@ -261,7 +261,7 @@ li.bos .s-name{color:var(--muted)}
 body.is-done .done{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:16px}
 body.is-done .prog,body.is-done #sumList{display:none}
 body.is-done .status.ok{display:none}
-.receipt{grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1fr) 12px 72px; border:1px solid var(--rule);
+.receipt{grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1fr) 12px minmax(88px,auto); border:1px solid var(--rule);
   border-radius:var(--r); background:var(--sheet); overflow:hidden}
 .rc-l{padding:12px 14px 8px; min-width:0}
 .rc-h{font-size:13px; font-weight:600; color:var(--muted); margin-bottom:2px}
@@ -274,9 +274,9 @@ body.is-done .status.ok{display:none}
 .rc-list small{font-size:11px; color:var(--muted)}
 .perf{background-color:var(--rule-soft); background-image:radial-gradient(circle, var(--sheet) 3px, transparent 3.6px);
   background-size:12px 12px; background-position:center 6px}
-.rc-r{background:var(--rule-soft); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:10px 4px; text-align:center}
+.rc-r{background:var(--rule-soft); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:10px 12px; text-align:center}
 .rc-no{font:30px/1 var(--f-num)}
-.rc-time{font:600 13px/1 var(--f-code); color:var(--muted)}
+.rc-time{font:600 13px/1 var(--f-code); color:var(--muted); white-space:nowrap}   /* 12 saatli dillerde "09:47 PM" kenara yapışmasın */
 .rc-time:empty{display:none}
 .seal{--s:64px; width:var(--s); height:var(--s); border-radius:50%; display:grid; place-items:center; position:relative;
   transform:rotate(-8deg); background:var(--accent); color:var(--accent-ink); box-shadow:inset 0 0 0 2px var(--accent-edge)}

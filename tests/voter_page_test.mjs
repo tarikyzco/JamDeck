@@ -5,6 +5,8 @@
 // yenileyince kayıtlı puanlar, bant yazısı kontrastı, kod kapısı, isim kapısı (uçtan uca), ölçek 5.
 // Pusula v2: tek satır başlık + 44 px "TR" dil düğmesi, ikon "Geri" 44×44, "3 / 5" tekrarı yok,
 // bekleme ekranında tek mesaj + "Senin pusulan" makbuzu, eski oyunda nötr "Sahnede artık 02" şeridi.
+// CSP: her durum (kapı/oy/bekleme/kapalı/dolu, makbuz, 7 dil, açık/koyu), kod panosu ve geçersiz
+// bağlantı sayfası gerçek tarayıcıda CSP ihlali (securitypolicyviolation / konsol) olmadan çalışır.
 // Çalıştır: node tests/voter_page_test.mjs
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -27,15 +29,21 @@ cats = [{"id": c, "label": c.title(), "weight": 10, "enabled": True} for c in ("
 cfg = {"scale": 5, "categories": cats, "rateLimit": {"enabled": False},
        "groups": {"audience": {"enabled": True, "weight": 50, "label": "Seyirci", "access": "open", "limit": 0},
                   "jury": {"enabled": True, "weight": 50, "label": "Jüri", "access": "codes", "codeCount": 2},
-                  "team": {"enabled": True, "weight": 10, "label": "Ekip", "access": "names", "names": ["Şule Öz", "Ahmet Yılmaz"]}}}
+                  "team": {"enabled": True, "weight": 10, "label": "Ekip", "access": "names", "names": ["Şule Öz", "Ahmet Yılmaz"]},
+                  "crowd": {"enabled": True, "weight": 0, "label": "Kalabalık", "access": "open", "limit": 1}}}
 vs = VotingServer(); r = vs.start(port=8961, config=cfg, brand={"jamName": "Test Jam", "language": "tr"})
 vs.set_current({"id": "g1", "name": "Çok Uzun Bir Oyun Adı: Karanlık Ormanın Son Bekçisi"})
 codes = [c["code"] for c in vs.access["codes"]["jury"]]
-print(json.dumps({"port": r["port"], "tok": r["group_tokens"], "codes": codes}), flush=True)
+print(json.dumps({"port": r["port"], "tok": r["group_tokens"], "board": r["board_tokens"], "codes": codes}), flush=True)
 for line in sys.stdin:
     cmd = line.strip()
     if cmd == "next": vs.set_current({"id": "g2", "name": "İkinci Oyun"}); print("ok", flush=True)
     elif cmd == "votes": print(json.dumps(vs.votes), flush=True)
+    elif cmd == "fill": vs._admit_open("crowd", "seat-taken"); print("ok", flush=True)
+    elif cmd == "close": vs.set_closed(True); print("ok", flush=True)
+    elif cmd == "open": vs.set_closed(False); print("ok", flush=True)
+    elif cmd == "none": vs.launched_order.clear(); vs.launched_games.clear(); vs.set_current(None); print("ok", flush=True)
+    elif cmd.startswith("lang "): vs.brand["language"] = cmd[5:]; vs._page_cache = {}; print("ok", flush=True)
     elif cmd == "quit": vs.stop(); break
 `;
 const dfile = path.join(os.tmpdir(), 'jd_voter_driver.py'); fs.writeFileSync(dfile, driver);
@@ -49,6 +57,11 @@ const info = JSON.parse(await nextLine());
 const base = `http://127.0.0.1:${info.port}`;
 const b = await chromium.launch();
 const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+// CSP ihlalleri: sayfa içi olay + konsol ("Refused to …") — her sekmede
+const cspv = [];
+await ctx.addInitScript(() => document.addEventListener('securitypolicyviolation',
+  e => console.error('CSPV ' + e.violatedDirective + ' ' + (e.blockedURI || 'inline') + ' @' + e.lineNumber)));
+ctx.on('page', pg => pg.on('console', m => { const t = m.text(); if (/CSPV|Content Security Policy|Refused to/.test(t)) cspv.push(t); }));
 const p = await ctx.newPage();
 const errs = []; p.on('pageerror', e => errs.push(String(e)));
 try {
@@ -172,6 +185,48 @@ try {
   chk('isimle giriş → oy → yenile: kapı yok, oy kayıtlı', await p3.evaluate(() => document.body.classList.contains('is-done')) && (await p3.textContent('#sumList li[data-cid="fun"] .picked')).startsWith('5'));
   const tv = JSON.parse(await cmd('votes')).filter(v => v.group === 'team');
   chk('isim grubunun oyu sunucuda', tv.length === 1, JSON.stringify(tv.map(v => v.scores)));
+  // ---- CSP: başlıklar + kalan durumlar + 7 dil × açık/koyu + kod panosu + geçersiz bağlantı
+  const hv = await ctx.request.get(`${base}/v/${info.tok.audience}`), hk = await ctx.request.get(`${base}/k/${info.board.jury}`),
+    hx = await ctx.request.get(`${base}/v/yok-boyle-bir-token`);
+  const cspOf = r => r.headers()['content-security-policy'] || '';
+  chk('CSP başlığı: oy sayfası, kod panosu, geçersiz bağlantı',
+    [hv, hk, hx].every(r => /default-src 'none'/.test(cspOf(r)) && /script-src [^;]*'sha256-/.test(cspOf(r)) && /frame-ancestors 'none'/.test(cspOf(r))
+      && r.headers()['x-content-type-options'] === 'nosniff' && r.headers()['referrer-policy'] === 'no-referrer'), cspOf(hv).slice(0, 120));
+  chk('CSP: unsafe-eval yok, dış kaynak yok', [hv, hk, hx].every(r => !/unsafe-eval|https?:/.test(cspOf(r))));
+  const p4 = await ctx.newPage(); p4.on('pageerror', e => errs.push('p4: ' + e));
+  await cmd('fill');
+  await p4.goto(`${base}/v/${info.tok.crowd}`);
+  await p4.waitForSelector('body[data-state="full"]', { timeout: 15000 });
+  chk('dolu ekranı (CSP altında)', true);
+  await cmd('none');
+  await p4.goto(`${base}/v/${info.tok.audience}`);
+  await p4.waitForSelector('body[data-state="waiting"]', { timeout: 15000 });
+  chk('bekleme ekranı (CSP altında)', true);
+  await cmd('close');
+  await p4.waitForSelector('body[data-state="closed"]', { timeout: 20000 });
+  chk('kapalı ekranı (CSP altında)', true);
+  await cmd('open');
+  await p4.goto(`${base}/k/${info.board.jury}`); await p4.waitForTimeout(1200);
+  chk('kod panosu kodları gösterir (CSP altında)', (await p4.textContent('body')).includes(info.codes[1]));
+  chk('panodan oy sayfasına düğme seçmen bağlantısına gider', (await p4.$eval('#goVote', e => e.getAttribute('href'))) === `/v/${info.tok.jury}`);
+  await p4.goto(`${base}/v/yok-boyle-bir-token`); await p4.waitForTimeout(400);
+  const langs = ['tr', 'en', 'fr', 'de', 'es', 'pt', 'ja'], titles = new Set();
+  for (const lg of langs) {
+    await cmd('lang ' + lg);
+    for (const mode of ['dark', 'light']) {
+      await p4.evaluate(m => { localStorage.setItem('jamdeck_voter_mode', m); localStorage.removeItem('jamdeck_voter'); }, mode).catch(() => {});   // yeni cihaz → kapı
+      await p4.goto(`${base}/v/${info.tok.jury}`);
+      await p4.waitForSelector('body[data-state="gate-code"]', { timeout: 15000 });
+      const st = await p4.evaluate(() => ({ light: document.documentElement.classList.contains('light'), t: document.getElementById('gateBtn').textContent.trim(),
+        font: getComputedStyle(document.querySelector('#gate .panel')).fontFamily }));
+      if (st.light !== (mode === 'light')) chk(`mod ${lg} ${mode}`, false, JSON.stringify(st));
+      titles.add(st.t);
+    }
+    if (lg === 'tr' || lg === 'ja') await p4.screenshot({ path: path.join(os.tmpdir(), `jd_vp_csp_${lg}.png`) });
+  }
+  chk('7 dil × açık/koyu kapı ekranı çalışır (dil metni değişir)', titles.size >= 5, [...titles].join(' / '));
+  await cmd('lang tr');
+  chk('CSP ihlali yok (tüm sayfa ve durumlar)', cspv.length === 0, cspv.slice(0, 4).join(' | '));
   chk('sayfa hatası yok', errs.length === 0, errs.join(' | '));
 } finally {
   await b.close();

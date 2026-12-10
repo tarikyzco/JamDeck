@@ -350,6 +350,38 @@ chk("Popen hatası: kapı kapandı + dizin silindi", procs and not O(0).alive an
 A.subprocess.Popen = real_fake
 api._wait_for_window = lambda proc, timeout=60, stop_ev=None: True
 
+# kapanış sırası: önce süreç (tarayıcı) öldürülür, SONRA web sunucusu/profil silinir — canlı Chromium
+# profili silinemiyor (temp'te jamdeck_web_* birikiyordu) ve kapanış 1.5–4 sn gecikiyordu (paket duman testi)
+order = []
+_sws = api._stop_web_server
+api._kill_pid = lambda pid: (order.append("kill"), fake_kill(pid))
+api._stop_web_server = lambda server=None: (order.append("web"), _sws(server))[1]
+for name, fn in (("stopGame", api.stopGame), ("launchGame", lambda: api.launchGame("g", 0, 5)),
+                 ("launchManual", lambda: api.launchManual("g", 5))):
+    p_old = FakeProc()
+    api._active_process = p_old
+    order.clear()
+    fn()
+    chk(f"kapanış sırası ({name}): süreç önce, web sunucusu sonra", order[:2] == ["kill", "web"], str(order))
+    api.stopGame(); time.sleep(0.3)
+api._kill_pid = fake_kill
+api._stop_web_server = _sws
+
+# profil dizini kilitliyken (canlı tarayıcı) silme yarım kalırsa arka planda tekrar denenir
+import tempfile as _tf
+pdir = _tf.mkdtemp(prefix="jd_profile_test_")
+lock_path = os.path.join(pdir, "Default", "lock.db")
+os.makedirs(os.path.dirname(lock_path))
+held = open(lock_path, "w")            # Windows: açık dosya silinemez (Chromium kilidi taklidi)
+A._remove_dir_eventually(pdir, tries=20, interval=0.1)
+still = os.path.isdir(pdir)
+held.close()
+deadline = time.time() + 3
+while os.path.isdir(pdir) and time.time() < deadline:
+    time.sleep(0.05)
+chk("kilitli profil: ilk denemede kaldı, kilit kalkınca arka planda silindi",
+    (still or sys.platform != "win32") and not os.path.isdir(pdir), f"still={still} exists={os.path.isdir(pdir)}")
+
 # geçersiz exe indeksi çökmeden hata döner
 r = api.launchGame("g", 7, 5)
 chk("geçersiz exe indeksi → ok:false", r.get("ok") is False, str(r))

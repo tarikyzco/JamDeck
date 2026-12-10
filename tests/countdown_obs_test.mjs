@@ -9,10 +9,11 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const htmlPath = path.join(__dirname, '_cd.html');
 
-// countdown_page.py içindeki PAGE'i al
-execSync(`python -c "from backend.countdown_page import PAGE; open(r'${htmlPath}','w',encoding='utf-8').write(PAGE)"`, { cwd: root });
+// countdown_page.py içindeki PAGE'i ve gerçek sunucunun CSP başlığını al (CSP altında çalışmalı)
+execSync(`python -c "from backend.countdown_page import PAGE, PAGE_CSP; open(r'${htmlPath}','w',encoding='utf-8').write(PAGE); open(r'${htmlPath}.csp','w',encoding='utf-8').write(PAGE_CSP)"`, { cwd: root });
 const HTML = fs.readFileSync(htmlPath, 'utf-8');
-fs.unlinkSync(htmlPath);
+const CSP = fs.readFileSync(htmlPath + '.csp', 'utf-8');
+fs.unlinkSync(htmlPath); fs.unlinkSync(htmlPath + '.csp');
 
 const CFG = {
   countdown: { startAt: new Date(Date.now() + 3600e3).toISOString(), durationHours: 48, style: "neon" },
@@ -26,7 +27,7 @@ const CFG = {
 const server = http.createServer((req, res) => {
   const p = req.url.split('?')[0];
   if (p === '/config.json') { res.writeHead(200, {'Content-Type':'application/json'}); res.end(JSON.stringify(CFG)); }
-  else { res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'}); res.end(HTML); }
+  else { res.writeHead(200, {'Content-Type':'text/html; charset=utf-8', 'Content-Security-Policy': CSP}); res.end(HTML); }
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
@@ -38,6 +39,8 @@ const errors = [];
 
 async function openPage(transparent){
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation',
+    e => console.error('CSPV ' + e.violatedDirective + ' ' + (e.blockedURI || 'inline'))));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('pageerror', e => errors.push('PAGEERROR: ' + e.message));
   await page.goto(base + (transparent ? '/?transparent=1' : '/'));
@@ -78,6 +81,17 @@ const pix = await page.$eval('#stage', el => [el.className, el.querySelectorAll(
 step('other styles keep their id and character (pixel grid)', /cd-style-pixel/.test(pix[0]) && pix[1] >= 8, JSON.stringify(pix));
 await page.close();
 CFG.countdown.style = 'neon';
+
+// ── CSP: logolar + arka plan görseli (data: URL, style="background-image…") çalışır
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+Object.assign(CFG.countdown, { style: 'pusula', background: PNG, logoLeft: PNG, logoRight: PNG });
+page = await openPage(false);
+const media = await page.evaluate(() => ({ bg: getComputedStyle(document.querySelector('.cd-bg') || document.body).backgroundImage,
+  imgs: [...document.querySelectorAll('.cd-side img')].map(i => i.complete && i.naturalWidth > 0) }));
+step('CSP altında arka plan görseli + logolar yüklenir', /data:image\/png/.test(media.bg) && media.imgs.length === 2 && media.imgs.every(Boolean), JSON.stringify(media).slice(0, 160));
+step('CSP: betik özetli, eval/dış kaynak yok', /script-src [^;]*'sha256-/.test(CSP) && !/unsafe-eval|https?:/.test(CSP) && /default-src 'none'/.test(CSP), CSP.slice(0, 90));
+await page.close();
+Object.assign(CFG.countdown, { style: 'neon', background: null, logoLeft: null, logoRight: null });
 
 // ── şeffaf (OBS overlay) mod: efekt kapalı, sol-alt plaka ──
 page = await openPage(true);

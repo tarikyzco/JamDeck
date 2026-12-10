@@ -28,6 +28,7 @@ _FAVICON = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AA
 # Variable names deliberately avoid the organizer theme's own names (--bg, --text,
 # --surface, --border …) that theme_css() also writes into :root.
 _BASE_CSS = r"""
+.jd-sprite{position:absolute}  /* CSP: satır içi style özniteliği yok */
 :root{
   --accent:#ff5a1f; --accent-ink:#141414;
   /*__THEME__*/
@@ -152,7 +153,7 @@ jdInk();
 })();
 </script>"""
 
-_ICONS = r"""<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+_ICONS = r"""<svg class="jd-sprite" width="0" height="0" aria-hidden="true">
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5 7.5 7.5 0 1 0 19 14.5z"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="1.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
@@ -486,7 +487,11 @@ function txt(s){return String(s==null?'':s);}
 const TOKEN=location.pathname.split('/').pop();
 const SCALE=__SCALE__;
 let voterId=localStorage.getItem('jamdeck_voter');
-if(!voterId){voterId='v_'+Math.random().toString(36).substr(2,9);localStorage.setItem('jamdeck_voter',voterId);}
+// cihaz kimliği oy/erişim yetkisini taşır: tahmin edilemez olmalı (Math.random değil)
+function newVoterId(){try{const b=new Uint8Array(12);crypto.getRandomValues(b);
+  return 'v_'+Array.from(b,x=>('0'+x.toString(16)).slice(-2)).join('');}
+  catch(e){return 'v_'+Math.random().toString(36).slice(2,11)+Date.now().toString(36);}}
+if(!voterId||!/^[A-Za-z0-9_.:-]{1,128}$/.test(voterId)){voterId=newVoterId();localStorage.setItem('jamdeck_voter',voterId);}
 let games=[],idx=-1,cats=[],selected={},enabled=true,groupLabel='',groupId='',submitted=false,currentId=null;
 let curCat=0,editing=false;   // ekrandaki kategori; gönderildikten sonra "puanlarımı değiştir" modu
 function ratedText(){
@@ -992,8 +997,8 @@ CODES_PAGE = _HEAD + r"""
 /*__I18N__*/
 """ + _VX_JS + r"""
 (function(){var m=document.getElementById('metaTheme'),bg=getComputedStyle(document.documentElement).getPropertyValue('--ground').trim();if(m&&bg)m.content=bg;})();
-var TOKEN=location.pathname.split('/k/')[1]||'';
-document.getElementById('goVote').href='/v/'+TOKEN;
+var TOKEN=location.pathname.split('/k/')[1]||'';   // pano token'ı (yalnız /api/codes)
+document.getElementById('goVote').href='/v/__VTOKEN__';   // seçmen bağlantısı (sunucu yerleştirir)
 var lastSig='', lastData=null;
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function freeHtml(n){return '<b>'+n+'</b>'+esc(S.free);}

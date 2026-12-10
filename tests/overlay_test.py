@@ -248,6 +248,7 @@ def main():
 
     check_gate()
     check_gate_loading()
+    check_stacking()
     check_warmup()
 
     print("\nSONUÇ:", "HATA " + str(fails) if fails else "hepsi geçti")
@@ -400,6 +401,37 @@ def check_gate_loading():
                  and "cancel_after_ready=False" in out and p.returncode == 0,
                  f"started={started} cancel={cancel} rc={p.returncode} {out!r}")
         shutil.rmtree(gdir, ignore_errors=True)
+
+
+STACK_PROBE = r"""
+import sys, ctypes, tkinter as tk
+sys.path.insert(0, sys.argv[1])
+from backend import overlay
+u = ctypes.windll.user32
+root = tk.Tk(); root.withdraw()
+dim = tk.Toplevel(root); dim.geometry("300x300+40+40")
+plate = tk.Toplevel(root); plate.geometry("100x100+80+80")
+root.update()
+hp, hd = int(plate.wm_frame(), 16), int(dim.wm_frame(), 16)
+# önce perdeyi en üste çıkar (eski davranışta lift sırasında olan durum)
+dim.attributes("-topmost", True); dim.lift(); root.update()
+overlay._stack_on_top(plate, dim); root.update()
+GW_HWNDNEXT = 2
+u.GetWindow.restype = ctypes.c_void_p; u.GetWindow.argtypes = [ctypes.c_void_p, ctypes.c_uint]
+nxt = u.GetWindow(hp, GW_HWNDNEXT)
+ex_p = u.GetWindowLongW(hp, -20) & 8; ex_d = u.GetWindowLongW(hd, -20) & 8
+print(f"below_is_dim={nxt == hd} plate_topmost={bool(ex_p)} dim_topmost={bool(ex_d)}")
+root.destroy()
+"""
+
+
+def check_stacking():
+    """Kapı plakası her yenilemede perdenin üstünde kalır; perde plakanın hemen altına gider
+    (eski -topmost+lift sırası perdeyi bir an plakanın üstüne çıkarıp plakayı soluk gösteriyordu)."""
+    out = subprocess.run([sys.executable, "-c", STACK_PROBE, str(ROOT)], capture_output=True, text=True,
+                         encoding="utf-8", env=SRC_ENV, timeout=20).stdout
+    step("kapı z-sırası: plaka en üstte, perde hemen altında",
+         "below_is_dim=True plate_topmost=True dim_topmost=True" in out, out.strip())
 
 
 def run_all():

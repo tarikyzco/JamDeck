@@ -165,6 +165,7 @@ step('codes panel reveals chips (server running)', codeChips === 4, `chips=${cod
 const boardUrl = await page.$eval('.vg-codes-panel[data-grp-panel="jury"] [data-board-copy]',
   el => el.dataset.boardCopy).catch(() => '');
 step('code board link under codes panel', /\/k\/.+/.test(boardUrl), boardUrl);
+step('code board link uses the SEPARATE board token (not the voter token)', /\/k\/Bj4xR8$/.test(boardUrl) && !boardUrl.includes('J7kQ2a'), boardUrl);
 const boardQr = await page.$('.vg-codes-panel[data-grp-panel="jury"] [data-qr]');
 step('no QR button for board link', !boardQr);
 

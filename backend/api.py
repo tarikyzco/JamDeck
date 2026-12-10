@@ -516,6 +516,25 @@ def _engine_fixups(folder):
     return ORG.engine_fixups(folder)
 
 
+def _remove_dir_eventually(path, tries=20, interval=0.5):
+    """Dizini sil; tarayıcı hâlâ dosyaları tutuyorsa (Windows kilidi) arka planda tekrar dene.
+
+    Süre bitince / durdurulunca zamanlayıcı iş parçacığı `_stop_web_server(httpd)`'yi stop_ev'in hemen
+    ardından — tarayıcı ÖLDÜRÜLMEDEN önce — çağırabiliyor; tek seferlik rmtree canlı Chromium profilinde
+    yarım kalıyor ve temp'te jamdeck_web_* birikiyordu (paketli duman testinde her web oyununda bir dizin)."""
+    shutil.rmtree(path, ignore_errors=True)
+    if not os.path.exists(path):
+        return
+
+    def retry():
+        for _ in range(tries):
+            time.sleep(interval)
+            shutil.rmtree(path, ignore_errors=True)
+            if not os.path.exists(path):
+                return
+    threading.Thread(target=retry, daemon=True, name="jd-rm-profile").start()
+
+
 class JamDeckAPI:
     def __init__(self):
         self._window = None
@@ -1218,9 +1237,11 @@ class JamDeckAPI:
         self._timer_stop.set()
         self._kiosk_release()
         self._kill_overlay()
-        self._stop_web_server()
+        # önce süreç (tarayıcı) öldürülür, SONRA sunucu/profil: canlı Chromium profili silinemiyordu
+        # (temp'te jamdeck_web_* birikiyordu) ve rmtree denemesi kapanışı ~1.5–4 sn geciktiriyordu
         if self._active_process and self._active_process.poll() is None:
             self._kill_pid(self._active_process.pid)
+        self._stop_web_server()
         self._active_process = None
         self._game_hwnd = None
         self._active_game_id = gameId
@@ -1308,9 +1329,11 @@ class JamDeckAPI:
         self._timer_stop.set()
         self._kiosk_release()
         self._kill_overlay()
-        self._stop_web_server()
+        # önce süreç (tarayıcı) öldürülür, SONRA sunucu/profil: canlı Chromium profili silinemiyordu
+        # (temp'te jamdeck_web_* birikiyordu) ve rmtree denemesi kapanışı ~1.5–4 sn geciktiriyordu
         if self._active_process and self._active_process.poll() is None:
             self._kill_pid(self._active_process.pid)
+        self._stop_web_server()
         mark("prev_closed")
 
         cfg = self._load_config()
@@ -1734,9 +1757,11 @@ class JamDeckAPI:
             self._timer_stop.set()
             self._kiosk_release()
             self._kill_overlay()
-            self._stop_web_server()
+            # önce süreç (tarayıcı) öldürülür, SONRA sunucu/profil: canlı Chromium profili silinemiyordu
+            # (temp'te jamdeck_web_* birikiyordu) ve rmtree denemesi kapanışı ~1.5–4 sn geciktiriyordu
             if self._active_process and self._active_process.poll() is None:
                 self._kill_pid(self._active_process.pid)
+            self._stop_web_server()
         step("game", game)
         def voting():
             if self._voting is not None and self._voting.is_running:
@@ -1792,9 +1817,11 @@ class JamDeckAPI:
         self._timer_stop.set()
         self._kiosk_release()
         self._kill_overlay()
-        self._stop_web_server()
+        # önce süreç (tarayıcı) öldürülür, SONRA sunucu/profil: canlı Chromium profili silinemiyordu
+        # (temp'te jamdeck_web_* birikiyordu) ve rmtree denemesi kapanışı ~1.5–4 sn geciktiriyordu
         if self._active_process and self._active_process.poll() is None:
             self._kill_pid(self._active_process.pid)
+        self._stop_web_server()
 
         self._emit("game:closed", {})
         return {"ok": True}
@@ -1849,7 +1876,7 @@ class JamDeckAPI:
         if server is None or server is self._active_web_server:
             self._active_web_server = None
             if self._active_web_profile:
-                shutil.rmtree(self._active_web_profile, ignore_errors=True)
+                _remove_dir_eventually(self._active_web_profile)
                 self._active_web_profile = None
 
     # ------------------------------------------------------------------ voting (LAN)
@@ -2735,9 +2762,14 @@ class JamDeckAPI:
         try:
             import psutil
             parent = psutil.Process(pid)
-            for child in parent.children(recursive=True):
-                child.kill()
-            parent.kill()
+            procs = parent.children(recursive=True) + [parent]
+            for p in procs:
+                try:
+                    p.kill()
+                except psutil.NoSuchProcess:
+                    pass
+            # gerçekten çıkmalarını kısa bekle: dosya kilitleri (tarayıcı profili) bırakılsın
+            psutil.wait_procs(procs, timeout=2)
         except Exception:
             try:
                 subprocess.run(["taskkill", "/F", "/T", "/PID", str(pid)], creationflags=subprocess.CREATE_NO_WINDOW)

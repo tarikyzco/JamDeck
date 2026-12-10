@@ -636,19 +636,37 @@ except ImportError:  # backend/ doğrudan sys.path'teyse
     from fonts import FONT_FACE_CSS
 PAGE = PAGE.replace("/*__FONTS__*/", FONT_FACE_CSS)
 
+try:
+    from backend.voting_server import page_csp
+except ImportError:
+    from voting_server import page_csp
+PAGE_CSP = page_csp(PAGE, frame_ancestors=None, style_attrs=True)
+
 
 
 def _make_handler(get_state):
     class Handler(BaseHTTPRequestHandler):
+        server_version = "JamDeck"   # sürüm sızdırma yok ("BaseHTTP/0.6 Python/3.x.y")
+        sys_version = ""
+
         def log_message(self, *a):
             pass
 
         def _send(self, body, ctype):
+            # CORS YOK: sayfa /config.json'u aynı kökenden okur; "*" herhangi bir sitenin
+            # (organizatörün gezdiği) yerel sayaç yapılandırmasını okumasına izin veriyordu.
             self.send_response(200)
             self.send_header("Content-Type", ctype)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Referrer-Policy", "no-referrer")
+            if ctype.startswith("text/html"):
+                # Betik yalnız özetli satır içi blok; stiller style="…" özniteliği kullanır
+                # (arka plan görseli) → stil özeti yok. frame-ancestors YOK: OBS tarayıcı
+                # kaynağı sayfayı doğrudan açar, ama yayın araçlarının (vMix/Streamlabs
+                # katmanı) çerçeveyle gömmesi de bozulmasın; sayfada tıklanacak eylem yok.
+                self.send_header("Content-Security-Policy", PAGE_CSP)
             self.end_headers()
             return body
 

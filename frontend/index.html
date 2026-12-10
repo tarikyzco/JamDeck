@@ -2836,8 +2836,8 @@ function makeBridge(){
     },
     startVoting(){
       const ip="192.168.1.42", port=8770, mk=tok=>`http://${ip}:${port}/v/${tok}`;
-      const gt={jury:"J7kQ2a",audience:"A3mZ9x",team:"T5pW1c"};
-      this.__voting={running:true, ip, ips:[ip,"100.84.12.7"], port, group_tokens:gt,
+      const gt={jury:"J7kQ2a",audience:"A3mZ9x",team:"T5pW1c"}, bt={jury:"Bj4xR8",audience:"Ba2nV6",team:"Bt9cL3"};
+      this.__voting={running:true, ip, ips:[ip,"100.84.12.7"], port, group_tokens:gt, board_tokens:bt,
         urls:{jury:mk(gt.jury),audience:mk(gt.audience),team:mk(gt.team)}};
       return wait(200).then(()=>({ok:true, ...this.__voting}));
     },
@@ -6541,10 +6541,11 @@ async function renderCodesPanel(k){
     </div>
     <div class="code-chips">${chips}</div>${boardRow}</div>`;
 }
-/* kod panosu URL'si: oy linkindeki /v/ → /k/ (aynı token, sunucu açıkken) */
+/* kod panosu URL'si: AYRI pano token'ı (seçmen token'ı panoyu açmaz → seçmen bağlantısını
+   bilen biri kodları göremez). İnternet adresi hazır değilse link yok (voteLinkFor gibi). */
 function boardLinkFor(k){
-  const v=voteLinkFor(_voteState,k);
-  return v?v.replace("/v/","/k/"):"";
+  const bt=_voteState&&_voteState.board_tokens, tok=bt&&bt[k];
+  return (_publicUrl&&tok)?`${_publicUrl}/k/${tok}`:"";
 }
 async function toggleCodesPanel(k){
   const panel=$(`.vg-codes-panel[data-grp-panel="${k}"]`); if(!panel) return;

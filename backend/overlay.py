@@ -194,6 +194,29 @@ def _focus_game(hwnd):
         pass
 
 
+def _stack_on_top(top, below):
+    """`top`'u en üste, `below`'u HEMEN altına al — hiçbir ara adımda `below` `top`'un üstüne çıkmaz.
+
+    Eskiden her 150 ms'de perde (dim) için -topmost + lift, sonra plaka için aynısı yapılıyordu: perde bir an
+    plakanın ÜSTÜNE çıkıyordu → plaka titreşiyor / soluk görünüyordu (paketli duman testinde ekran
+    görüntüsünde yakalandı). Windows'ta tek SetWindowPos zinciri: plaka HWND_TOPMOST, perde plakanın altı."""
+    if sys.platform == "win32":
+        import ctypes
+        u = ctypes.windll.user32
+        u.SetWindowPos.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int, ctypes.c_int,
+                                   ctypes.c_int, ctypes.c_int, ctypes.c_uint]
+        flags = 0x0001 | 0x0002 | 0x0010        # SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE
+        h_top = int(top.wm_frame(), 16)
+        h_below = int(below.wm_frame(), 16)
+        u.SetWindowPos(h_top, ctypes.c_void_p(-1), 0, 0, 0, 0, flags)       # HWND_TOPMOST
+        u.SetWindowPos(h_below, h_top, 0, 0, 0, 0, flags)                   # plakanın hemen altı
+        return
+    below.attributes("-topmost", True)
+    top.attributes("-topmost", True)
+    below.lift()
+    top.lift()
+
+
 def _write_started(gate_dir, t0):
     """Başlama anını atomik yaz (api yarım dosya okumasın)."""
     try:
@@ -362,10 +385,7 @@ def _run_gate(root, gate_dir, on_start, label, title, dur, hwnd, num, mode,
             if r is not None:
                 become_ready(r or None)
         try:
-            dim.attributes("-topmost", True)
-            plate.attributes("-topmost", True)
-            dim.lift()
-            plate.lift()
+            _stack_on_top(plate, dim)
         except Exception:
             return
         root.after(150, keep_on_top)

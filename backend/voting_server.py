@@ -7,6 +7,8 @@ import gzip
 import hmac
 import html
 import time
+import base64
+import hashlib
 import shutil
 import socket
 import secrets
@@ -275,6 +277,45 @@ class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
 # reddedilir → kötü niyetli dev gövdeyle bellek şişirme engellenir.
 MAX_BODY = 16 * 1024
 MAX_ID_LEN = 128   # voterId / game_id / kod / PIN için makul üst sınır
+TOKEN_BYTES = 16   # seçmen / pano / sonuç token'ları: 128 bit
+# voterId biçimi: telefon sayfası "v_" + onaltılık üretir. Serbest metin (=FORMÜL, <etiket>)
+# Excel dışa aktarımına ve masaüstü listelerine taşınıyordu → kaynağında reddedilir.
+VOTER_ID_RE = re.compile(r"[A-Za-z0-9_.:\-]{1,%d}" % MAX_ID_LEN)
+
+# Erişim kapısı (PIN / kod / isim) kaba kuvveti: istek sınırı voterId başına olduğundan her
+# denemede yeni voterId üreten bir betik 4 haneli PIN'i ~2 sn'de buluyordu. Başarısız
+# denemeler GERÇEK istemci IP'si başına sayılır; eşik aşılınca pencere dolana dek o IP'den
+# gelen erişim denemeleri (doğru olanlar dahil — yoksa saldırgan bedavaya dener) 429 alır.
+# Eşik cömert: aynı NAT'taki (etkinlik Wi-Fi'si) dalgın yazımlar kolay doldurmaz.
+ACCESS_FAIL_MAX = 20
+ACCESS_FAIL_WINDOW = 60.0
+_ACCESS_FAIL_ERRORS = ("bad_pin", "bad_code", "bad_name")
+
+_CSP_SCRIPT_RE = re.compile(r"<script(?![^>]*\ssrc=)[^>]*>(.*?)</script>", re.S | re.I)
+_CSP_STYLE_RE = re.compile(r"<style[^>]*>(.*?)</style>", re.S | re.I)
+
+
+def page_csp(page, frame_ancestors="'none'", style_attrs=False):
+    """Sunucunun verdiği HTML için sıkı CSP: yalnız BU sayfadaki satır içi <script>/<style>
+    blokları (sha256 özetiyle) çalışır; enjekte edilen betik/olay özniteliği çalışmaz. Özet
+    (nonce değil) → sayfa önbelleği bozulmaz. 'unsafe-inline' yalnız CSP1 tarayıcılar için
+    yedektir (özet varken CSP2+ onu yok sayar). style_attrs=True: style="…" özniteliği
+    üreten sayfa (sayaç) için stillerde özet kullanılmaz."""
+    if isinstance(page, bytes):
+        page = page.decode("utf-8")
+
+    def src(rx):
+        h = " ".join("'sha256-%s'" % base64.b64encode(
+            hashlib.sha256(m.encode("utf-8")).digest()).decode() for m in rx.findall(page))
+        return ("'unsafe-inline' " + h) if h else "'none'"   # blok yoksa hiçbir satır içi kod
+    parts = ["default-src 'none'",
+             "script-src " + src(_CSP_SCRIPT_RE),
+             "style-src " + ("'unsafe-inline'" if style_attrs else src(_CSP_STYLE_RE)),
+             "img-src 'self' data:", "font-src 'self'", "connect-src 'self'",
+             "base-uri 'none'", "form-action 'none'"]
+    if frame_ancestors:
+        parts.append("frame-ancestors " + frame_ancestors)
+    return "; ".join(parts)
 
 
 # ---------------------------------------------------------------- voter theme
@@ -364,6 +405,7 @@ class VotingServer:
         # names: grp->{isimAnahtarı: [voterId,...]} (isim listesiyle giriş)
         self.access = {"codes": {}, "authorized": {}, "names": {}}
         self._rate = {}  # ip -> [timestamps] for per-IP rate limiting
+        self._acc_fail = {}  # gerçek IP -> [başarısız erişim denemesi ts] (PIN/kod/isim kaba kuvveti)
         self.brand = {}  # {jamName, colors, radius, glow} — voter sayfası teması
         self.closed = False      # sonuçlandırıldı → yeni oy kabul edilmez (kalıcı: VOTING_STATE_FILE)
         self.numbers = {}        # oyun id -> Sunum programındaki sıra no (telefonda aynı numara)
@@ -395,11 +437,19 @@ class VotingServer:
         self.launched_order = []
         self.launched_games = {}
         self.tokens = {}
-        self.admin_token = secrets.token_urlsafe(8)
+        self.board_tokens = {}
+        # 128 bit (eskiden 64). Token'lar her başlatmada yeni üretilir (kalıcı değil) →
+        # uzatmak dağıtılmış bağlantı bozmaz; bağlantılar zaten sunucu ömrü kadardır.
+        self.admin_token = secrets.token_urlsafe(TOKEN_BYTES)
 
         groups = config.get("groups", {})
         for group_name in groups:
-            self.tokens[secrets.token_urlsafe(8)] = group_name
+            self.tokens[secrets.token_urlsafe(TOKEN_BYTES)] = group_name
+            # Kod panosu AYRI token'la açılır: eskiden /k/<seçmen token'ı> ve
+            # /api/codes?t=<seçmen token'ı> → seçmen bağlantısını bilen herkes tüm erişim
+            # kodlarını görüp alabiliyordu (kod kapısı etkisizdi). Pano token'ı seçmen
+            # sayfasına/yanıtlarına hiç girmez; yalnız masaüstü gösterir.
+            self.board_tokens[secrets.token_urlsafe(TOKEN_BYTES)] = group_name
 
         self._load_votes()
         self._load_access()
@@ -436,6 +486,7 @@ class VotingServer:
         if lan_ip in all_ips:
             all_ips = [lan_ip] + [ip for ip in all_ips if ip != lan_ip]
         group_tokens = {g: tok for tok, g in self.tokens.items()}
+        board_tokens = {g: tok for tok, g in self.board_tokens.items()}
 
         return {
             "ok": True,
@@ -444,6 +495,7 @@ class VotingServer:
             "port": port,
             "urls": urls,
             "group_tokens": group_tokens,
+            "board_tokens": board_tokens,   # kod panosu: /k/<pano token'ı> (yalnız masaüstü)
             "admin_token": self.admin_token
         }
 
@@ -981,6 +1033,14 @@ class VotingServer:
             ])
         autosize(ws, [26, 48, 14, 15, 12])
 
+        # Formül enjeksiyonu: openpyxl "=" ile başlayan HER metni formül yazar. Seçmen/oyun/
+        # takım adları dışarıdan gelir ("=HYPERLINK(…&A1)" düzenleyicinin Excel'inde canlı
+        # formül oluyordu). Dosya bilerek hiç formül içermez → hepsi düz metne çevrilir.
+        for ws in wb.worksheets:
+            for row in ws.iter_rows():
+                for c in row:
+                    if c.data_type == "f":
+                        c.data_type = "s"
         wb.save(path)
         return {"ok": True, "path": path, "games": len(games), "votes": len(raw)}
 
@@ -1049,6 +1109,11 @@ class VotingServer:
                     with self._lock:
                         for k in [k for k, ts in self._rate.items() if not ts or now - ts[-1] > window]:
                             self._rate.pop(k, None)
+                if self._acc_fail:
+                    with self._lock:
+                        for k in [k for k, q in self._acc_fail.items()
+                                  if not q or now - q[-1] > ACCESS_FAIL_WINDOW]:
+                            self._acc_fail.pop(k, None)
             except Exception:
                 pass
 
@@ -1161,15 +1226,35 @@ class VotingServer:
                     self.access["codes"] = data.get("codes", {}) or {}
                     self.access["authorized"] = data.get("authorized", {}) or {}
                     self.access["names"] = data.get("names", {}) or {}
-            except (json.JSONDecodeError, IOError):
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                # bozuk dosya sessizce ezilmesin: kanıt/elle kurtarma için kenara alınır
+                try:
+                    os.replace(ACCESS_FILE, "%s.corrupt-%d" % (ACCESS_FILE, int(time.time())))
+                except OSError:
+                    pass
+            except OSError:
                 pass
 
-    def _save_access(self):
+    def _save_access(self, durable=True):
+        """Atomik: önce .tmp (+ fsync), sonra os.replace. Eskiden dosya yerinde yeniden
+        yazılıyordu; yazım ortasında çökme/kapanma yarım JSON bırakıyor, sonraki açılışta
+        _load_access onu sessizce boş sayıyor ve _sync_codes dağıtılmış kodların YERİNE yeni
+        kodlar üretiyordu (PIN/isim yetkileri de gider). durable=False: yalnız açık+limitli
+        koltuk (sıcak yol, ana kilit altında; fsync maliyeti ~3x) — süreç çökmesine karşı yine
+        atomik, yalnız elektrik kesintisi dayanıklılığı yok; koltuk kimlik bilgisi değildir."""
+        tmp = "%s.%d.tmp" % (ACCESS_FILE, threading.get_ident())
         try:
-            with open(ACCESS_FILE, "w", encoding="utf-8") as f:
+            with open(tmp, "w", encoding="utf-8") as f:
                 json.dump(self.access, f, ensure_ascii=False, indent=2)
-        except IOError:
-            pass
+                f.flush()
+                if durable:
+                    os.fsync(f.fileno())
+            os.replace(tmp, ACCESS_FILE)
+        except (OSError, TypeError, ValueError):
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
 
     def _gen_code(self, existing):
         for _ in range(200):
@@ -1303,7 +1388,7 @@ class VotingServer:
                 return False
             authd.append(voter)
             self._state_ver += 1   # seat count changed → voter ETags refresh
-            self._save_access()
+            self._save_access(durable=False)
             return True
 
     def _seat_full(self, group, voter):
@@ -1320,6 +1405,28 @@ class VotingServer:
         # pin and open(with limit): seat == reserved admission
         authd = self.access["authorized"].get(group, [])
         return (voter not in authd) and (len(authd) >= limit)
+
+    def _access_wait(self, ip):
+        """Bu IP erişim denemelerinden geçici olarak men edildiyse kalan saniye (yoksa 0)."""
+        now = time.time()
+        with self._lock:
+            q = self._acc_fail.get(ip)
+            if not q:
+                return 0
+            while q and now - q[0] > ACCESS_FAIL_WINDOW:
+                q.pop(0)
+            if len(q) >= ACCESS_FAIL_MAX:
+                return max(1, int(ACCESS_FAIL_WINDOW - (now - q[0]) + 0.999))
+            return 0
+
+    def _access_failed(self, ip):
+        now = time.time()
+        with self._lock:
+            if ip not in self._acc_fail and len(self._acc_fail) >= 5000:
+                # tablo sınırlı: yalnız bayat kayıtlar atılır (tümünü silmek sayaçları sıfırlardı)
+                for k in [k for k, q in self._acc_fail.items() if not q or now - q[-1] > ACCESS_FAIL_WINDOW]:
+                    self._acc_fail.pop(k, None)
+            self._acc_fail.setdefault(ip, []).append(now)
 
     def _rate_ok(self, key):
         """Per-key request throttle (key = voterId, IP'ye düşülebilir). voterId
@@ -1344,7 +1451,7 @@ class VotingServer:
         return True
 
     def render_page(self, kind, token, group):
-        """Voter (/v/) ya da kod panosu (/k/) HTML'i → (ham, gzip) bayt. Önbellekli:
+        """Voter (/v/) ya da kod panosu (/k/) HTML'i → (ham, gzip, CSP). Önbellekli:
         sayfa ~100 KB (gömülü i18n + görseller); QR'ı aynı anda okutan yüzlerce kişi
         için her istekte yeniden üretip sıkıştırmak yerine bir kez üretilir. Gömülü
         ilk poll aralığı 2.5 sn'lik basamaklara yuvarlanır (önbellek birkaç girdide
@@ -1368,8 +1475,13 @@ class VotingServer:
                 .replace("/*__THEME_LIGHT__*/", theme_light_css(brand))
                 .replace("__POLL_MS__", str(pms_q))
                 .replace("/*__I18N__*/", voter_i18n_block(brand.get("language", "tr"))))
+        if kind == "k":
+            # pano → oy sayfası düğmesi seçmen token'ını bilir (ters yön sızmaz: seçmen
+            # sayfası pano token'ını hiç görmez). Token'lar URL-güvenli alfabeden.
+            vtok = next((t for t, g in self.tokens.items() if g == group), "")
+            page = page.replace("__VTOKEN__", vtok)
         raw = page.encode("utf-8")
-        out = (raw, gzip.compress(raw, 6))
+        out = (raw, gzip.compress(raw, 6), page_csp(page))
         if len(self._page_cache) > 64:   # emniyet: sınırsız büyümesin
             self._page_cache = {}
         self._page_cache[key] = out
@@ -1596,20 +1708,29 @@ class VotingServer:
                 self.send_header("Content-Length", "0")
                 self.end_headers()
 
+            def _page_headers(self, csp):
+                """Sunucunun verdiği her HTML sayfası: sıkı CSP + çerçevelenemez + MIME
+                koklama yok + bağlantıdaki token Referer ile sızmaz."""
+                self.send_header("Content-Security-Policy", csp)
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Referrer-Policy", "no-referrer")
+
             def _send_html(self, html_content, status=200):
                 body = html_content.encode("utf-8")
                 self.send_response(status)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
-                self.send_header("Access-Control-Allow-Origin", "*")
+                self._page_headers(page_csp(html_content))
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
                 self.wfile.write(body)
 
-            def _send_page(self, raw, gz):
+            def _send_page(self, raw, gz, csp):
                 use_gz = "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
                 body = gz if use_gz else raw
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
+                self._page_headers(csp)
                 self.send_header("Cache-Control", "no-cache")
                 self.send_header("Vary", "Accept-Encoding")
                 if use_gz:
@@ -1672,8 +1793,8 @@ class VotingServer:
                 if path.startswith("/k/"):
                     token = path[3:]
                     with server._lock:
-                        group = server.tokens.get(token)
-                    if group is None:
+                        group = server.board_tokens.get(token)
+                    if group is None:              # seçmen token'ı da 404 (eski /k/<seçmen>)
                         self._send_html(server.render_invalid_page(), status=404)
                         return
                     self._send_page(*server.render_page("k", token, group))
@@ -1681,13 +1802,10 @@ class VotingServer:
 
                 if path == "/api/codes":
                     tokens = query.get("t", [])
-                    if not tokens:
-                        self._send_json({"ok": False}, 403)
-                        return
                     with server._lock:
-                        group = server.tokens.get(tokens[0])
-                    if group is None:
-                        self._send_json({"ok": False}, 403)
+                        group = server.board_tokens.get(tokens[0]) if tokens else None
+                    if group is None:                  # yalnız pano token'ı; seçmen token'ı 404
+                        self._send_json({"ok": False}, 404)
                         return
                     grp_cfg = server.config.get("groups", {}).get(group, {})
                     access = grp_cfg.get("access", "open")
@@ -1720,7 +1838,7 @@ class VotingServer:
                     scale = server.config.get("scale", 10)
                     access = grp_cfg.get("access", "open")
                     voter = (query.get("voter") or [None])[0]
-                    if voter and len(voter) > MAX_ID_LEN:
+                    if voter and not VOTER_ID_RE.fullmatch(voter):
                         self._send_json({"ok": False, "error": "bad_voter"}, 400)
                         return
                     if voter:
@@ -2063,12 +2181,17 @@ class VotingServer:
                     data = json.loads(raw.decode("utf-8"))
                 except UnicodeDecodeError:
                     raise json.JSONDecodeError("bad utf-8", "", 0)
+                except RecursionError:       # 16 KB'lık "[[[[…" → işleyici yanıtsız çöküyordu
+                    raise json.JSONDecodeError("too deep", "", 0)
                 if not isinstance(data, dict):
                     raise json.JSONDecodeError("not an object", "", 0)
                 for k in ("t", "voter", "game_id", "code", "pin"):
                     v = data.get(k)
                     if v is not None and (not isinstance(v, (str, int)) or len(str(v)) > MAX_ID_LEN):
                         raise json.JSONDecodeError("bad field", "", 0)
+                v = data.get("voter")
+                if v is not None and not VOTER_ID_RE.fullmatch(str(v)):
+                    raise json.JSONDecodeError("bad voter", "", 0)
                 return data
 
             def _client_ip(self):
@@ -2104,9 +2227,16 @@ class VotingServer:
                     if not grp_cfg.get("enabled", True):
                         self._send_json({"ok": False, "error": "group disabled"}, 403)
                         return
+                    ip = self._admin_ip()            # funnel arkasında gerçek istemci (XFF en sağ)
+                    wait = server._access_wait(ip)
+                    if wait:
+                        self._send_json({"ok": False, "error": "rate", "wait": wait}, 429)
+                        return
                     res = server.claim_access(group, data.get("voter"),
                                               code=data.get("code"), pin=data.get("pin"),
                                               name=data.get("name"))
+                    if not res.get("ok") and res.get("error") in _ACCESS_FAIL_ERRORS:
+                        server._access_failed(ip)
                     # 200 even for ok:false — a mistyped code/PIN is normal voter
                     # flow, not an HTTP error (the body carries ok/error). Avoids
                     # console-error noise on the phone.
@@ -2171,7 +2301,7 @@ class VotingServer:
                             continue
                         try:
                             sc = int(sc)
-                        except (TypeError, ValueError):
+                        except (TypeError, ValueError, OverflowError):   # Infinity → çöküyordu
                             self._send_json({"ok": False, "error": "invalid score"}, 400)
                             return
                         if not (1 <= sc <= scale):

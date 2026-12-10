@@ -64,6 +64,20 @@ api._kill_pid = fake_kill
 api._games = {"g": {"folder": ".", "candidates": ["game.exe"], "name": "G", "web": False}}
 
 
+def _is_overlay(args):
+    return isinstance(args, list) and "--overlay" in args
+
+
+def G(i):
+    """i. oyun süreci (Popen sırasından bağımsız: kapı artık oyundan ÖNCE başlatılıyor)."""
+    return [p for p, a in zip(procs, popen_args) if not _is_overlay(a)][i]
+
+
+def O(i):
+    """i. overlay (kapı/şerit) süreci."""
+    return [p for p, a in zip(procs, popen_args) if _is_overlay(a)][i]
+
+
 def press(timeout=3):
     """Arayüzden "Süreyi başlat" (kapı açılana dek bekle)."""
     end = time.time() + timeout
@@ -105,7 +119,7 @@ def names():
 
 # kill: süre + gecikme sonunda oyun kapanır, overlay kapanır, mod/gecikme olayda
 run("kill", 1, 1 / 60, 3.5)
-game, ov = procs[0], procs[1]
+game, ov = G(0), O(0)
 chk("kill: oyun kapatıldı", game.pid in killed)
 chk("kill: overlay kapandı", not ov.alive)
 tu = [p for e, p in events if e == "timer:timesup"]
@@ -113,20 +127,20 @@ chk("kill: timesup mod+gecikme taşır", tu == [{"mode": "kill", "delay": 1}], s
 
 # warn: oyun AÇIK kalır
 run("warn", 1, 1 / 60, 2.5)
-chk("warn: oyun kapatılmadı", procs[0].alive and procs[0].pid not in killed)
+chk("warn: oyun kapatılmadı", G(0).alive and G(0).pid not in killed)
 api.stopGame(); time.sleep(1.2)
 
 # return: oyun açık kalır
 run("return", 1, 1 / 60, 2.5)
-chk("return: oyun kapatılmadı", procs[0].alive and procs[0].pid not in killed)
+chk("return: oyun kapatılmadı", G(0).alive and G(0).pid not in killed)
 api.stopGame(); time.sleep(1.2)
 
 # art arda başlatma: eski oyunun ölümü YENİ oyunun overlay'ini kapatmamalı
 run("kill", 5, 5, 0.5)
 api.launchGame("g", 0, 5)
 time.sleep(2.5)
-chk("yeniden başlatma: eski oyun kapatıldı", procs[0].pid in killed)
-chk("yeniden başlatma: yeni overlay AÇIK", procs[3].alive)
+chk("yeniden başlatma: eski oyun kapatıldı", G(0).pid in killed)
+chk("yeniden başlatma: yeni overlay AÇIK", O(1).alive)
 api.stopGame()
 
 # kiosk kilidi: oyun sırasında açık, oyun bitince kalkar
@@ -186,7 +200,7 @@ chk("kapı: overlay kapı bayraklarıyla açıldı", fl.get("gate") and fl.get("
     and fl.get("gate-dur") == "0:01", str(fl))
 chk("kapı: timer:waiting yayınlandı", "timer:waiting" in names(), str(names()))
 chk("kapı: basılmadan tik/timesup yok", "timer:tick" not in names() and "timer:timesup" not in names(), str(names()))
-chk("kapı: oyun hâlâ açık", procs[0].alive)
+chk("kapı: oyun hâlâ açık", G(0).alive)
 # 2) overlay'in yazdığı başlama anı → api AYNI andan sayar; toplam süre tam
 gdir = fl.get("gate")
 t_click = time.time()
@@ -204,7 +218,7 @@ chk("kapı: başlayınca timer:started", "timer:started" in names())
 chk("kapı: süre basıştan itibaren tam (1 sn)", t_end is not None and 0.9 <= t_end - t_click <= 1.4,
     f"{(t_end or 0) - t_click:.2f}s")
 time.sleep(0.5)
-chk("kapı: süre bitince oyun kapatıldı", procs[0].pid in killed)
+chk("kapı: süre bitince oyun kapatıldı", G(0).pid in killed)
 chk("kapı: bekleme kapandıktan sonra temiz", api._gate is None)
 
 # 3) kapı beklerken oyun kapanır → game:closed, overlay kapanır, kapı temizlenir
@@ -214,10 +228,10 @@ press_wait = time.time() + 3
 while api._gate is None and time.time() < press_wait:
     time.sleep(0.02)
 gdir = (overlay_flags() or {}).get("gate")
-procs[0].alive = False          # oyun çöktü
+G(0).alive = False              # oyun çöktü
 time.sleep(0.6)
 chk("kapı beklerken oyun kapandı: game:closed", "game:closed" in names(), str(names()))
-chk("kapı beklerken oyun kapandı: overlay kapandı", not procs[1].alive)
+chk("kapı beklerken oyun kapandı: overlay kapandı", not O(0).alive)
 chk("kapı beklerken oyun kapandı: kapı temizlendi", api._gate is None and not os.path.isdir(gdir or "x"))
 chk("kapı beklerken oyun kapandı: süre hiç başlamadı", "timer:started" not in names())
 chk("kapı yokken startTimer ok:false", api.startTimer().get("ok") is False)
@@ -235,7 +249,7 @@ chk("arayüzden başlat: süre işliyor", "timer:started" in names() and "timer:
 procs.clear(); events.clear(); popen_args.clear()
 api.launchGame("g", 0, 5)       # önceki oyun kapanır (yeni başlatma)
 time.sleep(0.4)
-ov2 = procs[1]
+ov2 = O(0)
 api.stopGame(); time.sleep(0.5)
 chk("beklerken durdur: overlay kapandı", not ov2.alive)
 chk("beklerken durdur: kapı temizlendi", api._gate is None)
@@ -255,6 +269,86 @@ fl = overlay_flags() or {}
 chk("startGate=False: kapı yok, süre hemen", "gate" not in fl and "timer:started" in names(), str(fl))
 api.stopGame(); time.sleep(0.4)
 cfg["launcher"].pop("startGate", None); api.saveConfig(cfg)
+
+# ---- HIZ: kapı oyun yüklenirken açılır ----
+cfg = api._load_config(); cfg["launcher"].update(onTimeUp="kill", killDelay=0, timerOverlay=True, kioskLock=False)
+api.saveConfig(cfg)
+loading = {"release": None}
+
+
+def slow_wait(proc, timeout=60, stop_ev=None):
+    """Oyun yükleniyor: pencere 'release' set edilene ya da bekleme kesilene dek gelmez."""
+    ev = threading.Event()
+    loading["release"] = ev
+    while not ev.is_set():
+        if stop_ev is not None and stop_ev.is_set():
+            return False
+        time.sleep(0.02)
+    api._game_hwnd = 4242
+    return True
+
+
+import threading  # noqa: E402
+api._wait_for_window = slow_wait
+procs.clear(); killed.clear(); events.clear(); popen_args.clear()
+api.launchGame("g", 0, 5)
+fl = overlay_flags() or {}
+gdir = fl.get("gate")
+chk("hız: kapı oyundan ÖNCE başlatıldı (yükleniyor metniyle)", _is_overlay(popen_args[0]) and fl.get("gate-wait"),
+    str(popen_args[:2]))
+time.sleep(0.3)
+chk("hız: yüklenirken game:loading var, timer:waiting yok", "game:loading" in names() and "timer:waiting" not in names(),
+    str(names()))
+chk("hız: yüklenirken startTimer reddedilir (yükleme süreden yemez)", api.startTimer().get("ok") is False)
+chk("hız: ready henüz yok", not os.path.exists(os.path.join(gdir, "ready")))
+loading["release"].set()
+time.sleep(0.3)
+rd = open(os.path.join(gdir, "ready"), encoding="utf-8").read() if os.path.exists(os.path.join(gdir, "ready")) else None
+chk("hız: pencere gelince ready (pencere tutamacıyla) + timer:waiting", rd == "4242" and "timer:waiting" in names(),
+    f"{rd!r} {names()}")
+chk("hız: zamanlama aşamaları kaydedildi", [n for n, _ in api._last_launch_timing][:4]
+    == ["prev_closed", "overlay_spawned", "game_spawned", "window"], str(api._last_launch_timing))
+api.stopGame(); time.sleep(0.4)
+
+# yüklenirken kapıda Esc (cancel) → oyun kapatılır, kapı + kiosk temizlenir
+procs.clear(); killed.clear(); events.clear(); popen_args.clear()
+api.launchGame("g", 0, 5)
+gdir = (overlay_flags() or {}).get("gate")
+time.sleep(0.2)
+open(os.path.join(gdir, "cancel"), "w").close()
+time.sleep(0.6)
+closed = [p for e, p in events if e == "game:closed"]
+chk("iptal: oyun kapatıldı", G(0).pid in killed)
+chk("iptal: game:closed cancelled", closed == [{"cancelled": True}], str(closed))
+chk("iptal: overlay kapandı + kapı dizini silindi", not O(0).alive and not os.path.isdir(gdir))
+chk("iptal: süre başlamadı", "timer:started" not in names() and api._gate is None)
+
+# yüklenirken Durdur → bekleme kesilir, hiçbir şey sahipsiz kalmaz
+procs.clear(); killed.clear(); events.clear(); popen_args.clear()
+api.launchGame("g", 0, 5)
+gdir = (overlay_flags() or {}).get("gate")
+time.sleep(0.2)
+api.stopGame(); time.sleep(0.5)
+chk("yüklenirken durdur: overlay kapandı + kapı dizini silindi", not O(0).alive and not os.path.isdir(gdir))
+
+# oyun süreci başlatılamazsa önceden açılan kapı sahipsiz kalmaz
+real_fake = A.subprocess.Popen
+
+
+def failing_popen(*a, **k):
+    if not _is_overlay(a[0] if a else k.get("args")):
+        raise OSError("başlatılamadı")
+    return real_fake(*a, **k)
+
+
+A.subprocess.Popen = failing_popen
+procs.clear(); events.clear(); popen_args.clear()
+r = api.launchGame("g", 0, 5)
+gdir = (overlay_flags() or {}).get("gate")
+chk("Popen hatası: ok:false", r.get("ok") is False, str(r))
+chk("Popen hatası: kapı kapandı + dizin silindi", procs and not O(0).alive and not os.path.isdir(gdir or "x"))
+A.subprocess.Popen = real_fake
+api._wait_for_window = lambda proc, timeout=60, stop_ev=None: True
 
 # geçersiz exe indeksi çökmeden hata döner
 r = api.launchGame("g", 7, 5)

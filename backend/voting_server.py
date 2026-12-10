@@ -4,6 +4,7 @@ import json
 import math
 import glob
 import gzip
+import hmac
 import html
 import time
 import shutil
@@ -20,6 +21,19 @@ except ImportError:
     from voter_page import VOTER_PAGE, CODES_PAGE, INVALID_PAGE
 
 MODULE_DIR = os.path.dirname(os.path.abspath(__file__))   # paket içi (salt-okunur) kaynaklar
+
+# Telefondan yönetim paneli (backend/admin_panel.AdminPanel). Uygulama (api) kaydeder;
+# None ya da panel kapalıyken /admin/* her durumda düz 404 döner (varlığını sızdırmaz).
+_ADMIN_PANEL = None
+
+
+def set_admin_panel(panel):
+    global _ADMIN_PANEL
+    _ADMIN_PANEL = panel
+
+
+def get_admin_panel():
+    return _ADMIN_PANEL
 
 
 def data_dir():
@@ -1375,6 +1389,59 @@ class VotingServer:
         self._page_cache[("invalid",)] = page
         return page
 
+    # ------------------------------------------------------- telefondan yönetim
+    def render_admin_page(self, nonce, csrf=""):
+        """Yönetim paneli HTML'i (her yanıtta yeni CSP nonce'u → önbelleksiz)."""
+        try:
+            from backend.admin_page import render_admin_page
+        except ImportError:
+            from admin_page import render_admin_page
+        brand = self.brand or {}
+        data = _load_i18n()
+        langs = [l for l in _LANG_NAMES if l in data] or ["tr"]
+        en_a = (data.get("en") or {}).get("admin", {})
+        strings = {l: {**en_a, **((data[l] or {}).get("admin", {}))} for l in langs}
+        meta = [{"code": l, "name": _LANG_NAMES.get(l, l)} for l in langs]
+        return render_admin_page(nonce=nonce, jam=str(brand.get("jamName") or "JamDeck"),
+                                 theme=theme_css(brand), theme_light=theme_light_css(brand),
+                                 lang=brand.get("language", "tr"), strings=strings, langs=meta, csrf=csrf)
+
+    _ADMIN_RES_TTL = 2.0
+
+    def admin_state(self, panel):
+        """Telefon panelinin durumu: masaüstü anlık görüntüsü + sunucu tarafı oylama verisi.
+        Sonuçlar 2 sn önbellekli (birkaç telefon saniyede bir sorsa da hesap tekrarlanmaz).
+        Puan/sıralama GÖNDERİLMEZ — yalnız katılım sayıları."""
+        desk, desk_ts, ver = panel.desk_state()
+        now = time.time()
+        cache = getattr(self, "_admin_res", None)
+        if cache is None or now - cache[0] > self._ADMIN_RES_TTL:
+            try:
+                r = self.get_results()
+            except Exception:
+                r = {}
+            per_game = {g["id"]: int(g.get("total_votes") or 0) for g in (r.get("games") or [])}
+            groups = {n: {"label": str(c.get("label", n))[:40], "n": int((r.get("participants") or {}).get(n, 0))}
+                      for n, c in (r.get("groups") or {}).items() if c.get("enabled", True)}
+            cache = (now, {"perGame": per_game, "groups": groups,
+                           "people": int(r.get("participants_total") or 0),
+                           "ranked": len(r.get("games") or [])})
+            self._admin_res = cache
+        res = cache[1]
+        stats = self.get_stats()
+        live = desk.get("liveId") if isinstance(desk, dict) else None
+        return {
+            "ok": True, "ver": ver, "desk": desk,
+            "deskAge": round(now - desk_ts, 1) if desk_ts else None,
+            "voting": {"running": bool(self.running), "closed": bool(self.closed),
+                       "active": stats.get("active", 0), "votes": stats.get("votesAccepted", 0),
+                       "people": res["people"], "groups": res["groups"], "ranked": res["ranked"],
+                       "liveVotes": res["perGame"].get(live, 0) if live else 0},
+            "devices": panel.device_count(),
+            "jam": str((self.brand or {}).get("jamName") or "JamDeck")[:120],
+            "now": now,
+        }
+
     def _roster(self, group):
         gcfg = self.config.get("groups", {}).get(group, {})
         return [str(n).strip() for n in (gcfg.get("names") or []) if str(n).strip()]
@@ -1490,6 +1557,14 @@ class VotingServer:
     def _create_handler(self):
         server = self
         class Handler(BaseHTTPRequestHandler):
+            # Sürüm sızdırma yok (varsayılan "BaseHTTP/0.6 Python/3.x.y").
+            server_version = "JamDeck"
+            sys_version = ""
+            # Soket zaman aşımı (slowloris): başlığını/gövdesini bitirmeyen bağlantı bir iş
+            # parçacığını sonsuza dek tutuyordu (ThreadingMixIn → sınırsız iş parçacığı).
+            # Oy/erişim istekleri ~200 bayt; 20 sn en yavaş mobil ağa bile bol pay.
+            timeout = 20
+
             def log_message(self, format, *args):
                 pass
 
@@ -1553,6 +1628,9 @@ class VotingServer:
                 self.wfile.write(body)
 
             def do_OPTIONS(self):
+                if urllib.parse.urlparse(self.path).path.startswith("/admin"):
+                    self._send_404()   # admin yollarında CORS ön-uçuşu YOK
+                    return
                 self.send_response(204)
                 self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
@@ -1563,6 +1641,10 @@ class VotingServer:
                 parsed = urllib.parse.urlparse(self.path)
                 path = parsed.path.rstrip("/")
                 query = urllib.parse.parse_qs(parsed.query)
+
+                if path == "/admin" or path.startswith("/admin/"):
+                    self._admin_route("GET", path)
+                    return
 
                 if path == "" or path == "/":
                     self._send_html("""<!DOCTYPE html><html><head><meta charset="utf-8"><title>Voting Server</title><style>body{background:#111;color:#eee;font-family:sans-serif;padding:2rem;max-width:600px;margin:auto}a{color:#00f2ff}li{margin:1rem 0}</style></head><body><h1>🎮 Oylama Sunucusu</h1><p>Bu sunucuya oy vermek için aşağıdaki bağlantıları kullanın:</p><ul><li><strong>Jüri:</strong> jüri bağlantısı</li><li><strong>Seyirci:</strong> seyirci bağlantısı</li><li><strong>Ekip:</strong> ekip bağlantısı</li></ul><p>Bağlantıları yöneticiden alın.</p></body></html>""")
@@ -1697,13 +1779,269 @@ class VotingServer:
 
                 if path == "/api/results":
                     tokens = query.get("t", [])
-                    if not tokens or tokens[0] != server.admin_token:
+                    if not tokens or not server.admin_token or not hmac.compare_digest(
+                            str(tokens[0]).encode("utf-8"), str(server.admin_token).encode("utf-8")):
                         self._send_json({"ok": False}, 403)
                         return
                     results = server.get_results()
                     self._send_json(results)
                     return
 
+                self._send_404()
+
+            # ------------------------------------------------ telefondan yönetim (/admin)
+            # Güvenlik: panel kapalı/kilitli ya da yanlış token → düz 404 (varlığı sızmaz).
+            # Oturum çerezi HttpOnly + SameSite=Strict + Path=/admin (+ https'te Secure);
+            # API: çerez + X-JamDeck-Admin başlığı + Origin==Host (CSRF); CORS yok;
+            # no-store / no-referrer / frame-ancestors 'none'; sayfa dış kaynak yüklemez.
+            def _admin_ip(self):
+                """Gerçek istemci IP'si. Sunucu yalnız 127.0.0.1'e bağlıdır; Tailscale Funnel
+                vekili X-Forwarded-For'u SONA ekler → en sağdaki değer vekilin gördüğü IP'dir
+                (istemcinin kendi yazdığı sahte XFF solda kalır). Doğrudan yerel bağlantıda
+                XFF yoksa eş adresi."""
+                peer = self.client_address[0] if self.client_address else "?"
+                if peer in ("127.0.0.1", "::1", "localhost"):
+                    xff = self.headers.get("X-Forwarded-For") or ""
+                    parts = [p.strip() for p in xff.split(",") if p.strip()]
+                    if parts:
+                        return parts[-1][:64]
+                return str(peer)[:64]
+
+            def _admin_https(self):
+                return ((self.headers.get("X-Forwarded-Proto") or "").strip().lower() == "https"
+                        or bool(self.headers.get("Tailscale-Funnel-Request")))
+
+            def _admin_cookie(self):
+                """Tek jd_admin çerezi. Birden fazlaysa (aynı kökendeki/başka porttaki bir betiğin
+                daha dar Path ile yerleştirdiği gölge çerez) hiçbiri kullanılmaz: hangisinin
+                gerçek olduğu bilinemez."""
+                vals = []
+                for h in self.headers.get_all("Cookie") or []:
+                    for part in h.split(";"):
+                        k, _, v = part.strip().partition("=")
+                        if k == "jd_admin":
+                            vals.append(v.strip())
+                return vals[0] if len(vals) == 1 else None
+
+            def _admin_common_headers(self, ctype, length, csp):
+                self.send_header("Content-Type", ctype)
+                self.send_header("Content-Length", str(length))
+                self.send_header("Cache-Control", "no-store, max-age=0")
+                self.send_header("Pragma", "no-cache")
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.send_header("X-Frame-Options", "DENY")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Cross-Origin-Opener-Policy", "same-origin")
+                self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+                self.send_header("Content-Security-Policy", csp)
+
+            def _admin_json(self, data, status=200, cookie=None):
+                body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+                self.send_response(status)
+                self._admin_common_headers("application/json; charset=utf-8", len(body),
+                                           "default-src 'none'; frame-ancestors 'none'")
+                if cookie:
+                    self.send_header("Set-Cookie", cookie)
+                self.end_headers()
+                self.wfile.write(body)
+
+            def _admin_cookie_hdr(self, sid, clear=False):
+                c = "jd_admin=%s; Path=/admin; HttpOnly; SameSite=Strict" % ("" if clear else sid)
+                if clear:
+                    c += "; Max-Age=0"
+                if self._admin_https():
+                    c += "; Secure"
+                return c
+
+            def _admin_page(self, set_sid=None, csrf=""):
+                nonce = secrets.token_urlsafe(16)
+                body = server.render_admin_page(nonce, csrf).encode("utf-8")
+                self.send_response(200)
+                csp = ("default-src 'none'; script-src 'nonce-%s'; style-src 'self' 'unsafe-inline'; "
+                       "font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; "
+                       "form-action 'none'; frame-ancestors 'none'" % nonce)
+                self._admin_common_headers("text/html; charset=utf-8", len(body), csp)
+                if set_sid:
+                    self.send_header("Set-Cookie", self._admin_cookie_hdr(set_sid))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def _admin_same_origin(self):
+                host = (self.headers.get("Host") or "").strip().lower()
+                origin = (self.headers.get("Origin") or "").strip().lower()
+                if not host or not origin or origin == "null":
+                    return False
+                try:
+                    u = urllib.parse.urlparse(origin)
+                except ValueError:
+                    return False
+                if u.scheme not in ("http", "https") or u.netloc != host or u.path not in ("", "/"):
+                    return False
+                if self._admin_https() and u.scheme != "https":
+                    return False
+                return True
+
+            def _admin_read_body(self, limit=32 * 1024):
+                try:
+                    n = int(self.headers.get("Content-Length", 0))
+                except (TypeError, ValueError):
+                    return None
+                if n <= 0 or n > limit:
+                    return None
+                ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+                if ctype != "application/json":
+                    return None
+                raw = getattr(self, "_admin_raw", None)
+                if raw is None or len(raw) != n:
+                    return None
+                try:
+                    data = json.loads(raw.decode("utf-8"))
+                except (UnicodeDecodeError, ValueError):
+                    return None
+                return data if isinstance(data, dict) else None
+
+            def _admin_drain(self, limit=32 * 1024, cap=256 * 1024):
+                """POST gövdesini yanıttan ÖNCE oku: erken reddedilen (401/403/404) isteklerde
+                okunmamış veri kalırsa Windows bağlantıyı RST ile koparır ve istemci yanıtı göremez.
+                Sınırı aşan gövde atılır (en çok cap); daha büyüğünde bağlantı kapatılır."""
+                self._admin_raw = None
+                try:
+                    n = int(self.headers.get("Content-Length", 0))
+                except (TypeError, ValueError):
+                    n = 0
+                if n <= 0:
+                    return
+                if n > cap:
+                    self.close_connection = True
+                    return
+                try:
+                    raw = self.rfile.read(n)
+                except OSError:
+                    self.close_connection = True
+                    return
+                if n <= limit:
+                    self._admin_raw = raw
+
+            def _admin_route(self, method, path):
+                if method == "POST":
+                    self._admin_drain()
+                panel = _ADMIN_PANEL
+                if panel is None or not panel.enabled:
+                    self._send_404()
+                    return
+                ip = self._admin_ip()
+                sid = self._admin_cookie()
+                sess = panel.session(sid) if sid else None
+                if not panel.rate_ok(ip, sess):
+                    self._admin_json({"ok": False, "error": "rate"}, 429)
+                    return
+                is_api = path == "/admin/api" or path.startswith("/admin/api/")
+
+                # --- sayfa ---------------------------------------------------
+                if method == "GET" and not is_api:
+                    # Sayfa (ve içindeki CSRF değeri) yalnız üst düzey gezinmeye verilir. Aynı
+                    # kökendeki bir betik (ör. oy sayfasında XSS) fetch('/admin/') ile çerezi
+                    # taşıyan isteği atabilir ama Sec-Fetch-* başlıklarını taklit edemez →
+                    # değeri okuyamaz → API'ye geçerli başlık koyamaz. (Sec-Fetch göndermeyen
+                    # eski tarayıcılarda başlık yok sayılır: eski davranış.)
+                    sf_mode = (self.headers.get("Sec-Fetch-Mode") or "").strip().lower()
+                    sf_dest = (self.headers.get("Sec-Fetch-Dest") or "").strip().lower()
+                    if (sf_mode and sf_mode != "navigate") or (sf_dest and sf_dest != "document"):
+                        self._send_404()
+                        return
+                    if path in ("/admin", "/admin/"):
+                        # token adresten silindikten sonra yenileme: yalnız geçerli çerezle
+                        if sess is None:
+                            self._send_404()
+                            return
+                        self._admin_page(csrf=sess.get("csrf"))
+                        return
+                    token = path[len("/admin/"):]
+                    if "/" in token or not panel.check_token(token):
+                        panel.audit_denied("page.token", ip)
+                        self._send_404()
+                        return
+                    if sess is not None:          # zaten oturum var: yenisini açma
+                        self._admin_page(csrf=sess.get("csrf"))
+                        return
+                    new_sid = panel.new_session(ip, self.headers.get("User-Agent") or "")
+                    new_sess = panel.session(new_sid)
+                    panel.audit("page.token", new_sess, ip, "session")
+                    self._admin_page(set_sid=new_sid, csrf=(new_sess or {}).get("csrf"))
+                    return
+
+                # --- API: oturum yoksa düz 404 (panel kapalıyken verilen yanıtla aynı): oturumsuz
+                # bir yabancı panelin AÇIK olduğunu 401/403 farkından çıkaramaz.
+                if sess is None:
+                    self._send_404()
+                    return
+                # --- API: CSRF denetimi --------------------------------------
+                if not panel.csrf_ok(sess, self.headers.get("X-JamDeck-Admin") or ""):
+                    self._admin_json({"ok": False, "error": "forbidden"}, 403)
+                    return
+                sfs = (self.headers.get("Sec-Fetch-Site") or "").lower()
+                if sfs and sfs not in ("same-origin", "none"):
+                    self._admin_json({"ok": False, "error": "forbidden"}, 403)
+                    return
+                if method == "POST" and not self._admin_same_origin():
+                    self._admin_json({"ok": False, "error": "forbidden"}, 403)
+                    return
+
+                if method == "GET" and path == "/admin/api/state":
+                    if not sess["authed"]:
+                        # onaysız: yalnız kendi eşleştirme durumu (kod bu oturumun kendi kodu)
+                        self._admin_json(dict({"ok": False, "error": "pair"}, **panel.pair_status(sess)), 401)
+                        return
+                    self._admin_json(server.admin_state(panel))
+                    return
+
+                if method != "POST":
+                    self._send_404()
+                    return
+                data = self._admin_read_body()
+                if data is None:
+                    self._admin_json({"ok": False, "error": "bad_request"}, 400)
+                    return
+
+                if path == "/admin/api/pair":
+                    # bağlanma isteği: kod + yalnız bu yanıtta dönen istek anahtarı
+                    res = panel.request_pair(sid, ip)
+                    status = 200 if res.get("ok") else (429 if res.get("error") in ("cooldown", "busy") else 409)
+                    self._admin_json(res, status)
+                    return
+                if path == "/admin/api/claim":
+                    # masaüstünde onaylanan isteği sahiplen: anahtar doğruysa oturum kimliği döner
+                    res = panel.claim(sid, data.get("key"), ip)
+                    new_sid = res.pop("sid", None)
+                    self._admin_json(res, 200 if res.get("ok") else 409,
+                                     cookie=self._admin_cookie_hdr(new_sid) if new_sid else None)
+                    return
+                if path == "/admin/api/logout":
+                    panel.audit("auth.logout", sess, ip, "ok")
+                    panel.drop(sid)
+                    self._admin_json({"ok": True}, cookie=self._admin_cookie_hdr("", clear=True))
+                    return
+                if path == "/admin/api/cmd":
+                    if not sess["authed"]:
+                        self._admin_json({"ok": False, "error": "pair"}, 401)
+                        return
+                    action = data.get("action")
+                    args = data.get("args") or {}
+                    execu = getattr(panel, "executor", None)
+                    if not isinstance(action, str) or not isinstance(args, dict) or execu is None:
+                        self._admin_json({"ok": False, "error": "bad_request"}, 400)
+                        return
+                    try:
+                        res = execu(action, args, sess, ip)
+                    except Exception:
+                        res = {"ok": False, "error": "internal"}
+                    if not isinstance(res, dict):
+                        res = {"ok": False, "error": "internal"}
+                    code = res.pop("_status", 200 if res.get("ok") else 409)
+                    if res.get("ok"):
+                        res["state"] = server.admin_state(panel)
+                    self._admin_json(res, code)
+                    return
                 self._send_404()
 
             def _read_json(self):
@@ -1717,7 +2055,12 @@ class VotingServer:
                 if content_length <= 0 or content_length > MAX_BODY:
                     raise json.JSONDecodeError("bad length", "", 0)
                 try:
-                    data = json.loads(self.rfile.read(content_length).decode("utf-8"))
+                    raw = self.rfile.read(content_length)
+                except OSError:              # soket zaman aşımı (yavaş gövde) / kopma
+                    self.close_connection = True
+                    raise json.JSONDecodeError("read timeout", "", 0)
+                try:
+                    data = json.loads(raw.decode("utf-8"))
                 except UnicodeDecodeError:
                     raise json.JSONDecodeError("bad utf-8", "", 0)
                 if not isinstance(data, dict):
@@ -1734,6 +2077,10 @@ class VotingServer:
             def do_POST(self):
                 parsed = urllib.parse.urlparse(self.path)
                 path = parsed.path.rstrip("/")
+
+                if path == "/admin" or path.startswith("/admin/"):
+                    self._admin_route("POST", path)
+                    return
 
                 if path == "/api/access":
                     try:

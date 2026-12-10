@@ -62,6 +62,9 @@ def main():
 
     if len(sys.argv) > 1 and sys.argv[1] == "--overlay":
         from backend.overlay import run_overlay, parse_overlay_argv
+        if sys.argv[2:] == ["--warmup"]:     # açılışta ısıtma: pencere göstermeden çık
+            run_overlay("0", warmup=True)
+            return
         # adlı bayraklar (--minutes= --accent= --parent= --done= --number= --mode=); eski konumsal
         # biçim de çalışır. parent: ana sürecin pid'i — JamDeck kapanır/çökerse sayaç sahipsiz kalmasın
         run_overlay(**parse_overlay_argv(sys.argv[2:]))
@@ -87,6 +90,8 @@ def main():
     from backend.api import JamDeckAPI
 
     api = JamDeckAPI()
+    # oyun üstü kapı/şerit alt sürecini önceden ısıt (ilk sunumda soğuk açılış + antivirüs taraması yok)
+    api._prewarm_overlay()
     html_path = resource_path("frontend/index.html")
 
     window = webview.create_window(

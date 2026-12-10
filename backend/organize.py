@@ -1130,21 +1130,43 @@ def _meta_says_vr(meta):
     return False
 
 
+def _godot_embedded(path):
+    """Godot 4'ün varsayılan "Embed PCK" dışa aktarımı: exe'nin son 12 baytı = u64 pck boyu + "GDPC"."""
+    try:
+        size = os.path.getsize(path)
+        if size < 32:
+            return False
+        with open(path, "rb") as f:
+            f.seek(size - 4)
+            return f.read(4) == b"GDPC"
+    except OSError:
+        return False
+
+
 def detect_engine(folder):
-    for _r, ds, fs in _walk(folder):
+    unreal_root = False
+    for r, ds, fs in _walk(folder):
         _prune_dirs(ds)
         for d in ds:
             if d.endswith("_Data"):
                 return "unity"
+        names = {d.lower() for d in ds}
         for f in fs:
             low = f.lower()
             if low.endswith(".pck"):
                 return "godot"
-            if low in ("ue4game.exe", "ue5game.exe"):
+            if low in ("ue4game.exe", "ue5game.exe") or low.endswith("-shipping.exe"):
                 return "unreal"
             if low == "gamemaker_game.dll" or low == "data.win":
                 return "gamemaker"
-    return "other"
+            if low.endswith(".exe"):
+                stem = low[:-4]
+                # UE paket kökü: Oyun.exe + Engine/ + Oyun/Binaries (gömülü yardımcı exe'ler değil)
+                if "engine" in names and stem in names and os.path.isdir(os.path.join(r, f[:-4], "Binaries")):
+                    unreal_root = True
+                elif _godot_embedded(os.path.join(r, f)):
+                    return "godot"       # gömülü pck: klasörde .pck yok, exe sonunda "GDPC"
+    return "unreal" if unreal_root else "other"
 
 
 def find_web_index(folder):

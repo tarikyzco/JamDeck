@@ -111,7 +111,12 @@ def check_argv():
     step("adlı biçim gidiş-dönüş", r == {"minutes_str": "2.5", "accent_color": "#ff5a1f", "parent_pid": "99",
                                        "done_text": "-Süre bitti", "number": "07", "mode": "light",
                                        "gate_dir": None, "gate_label": None, "gate_title": None,
-                                       "gate_dur": None, "gate_hwnd": None, "strip": True, "next_text": None}, str(r))
+                                       "gate_dur": None, "gate_hwnd": None, "strip": True, "next_text": None,
+                                       "gate_wait": None, "gate_cancel": None}, str(r))
+    r = parse_overlay_argv(overlay_argv(5, "#000", 1, "Bitti", gate="C:/g", gate_wait="Oyun açılıyor…",
+                                        gate_cancel="Esc — iptal"))
+    step("yükleniyor kapısı bayrakları gidiş-dönüş", (r["gate_wait"], r["gate_cancel"]) == ("Oyun açılıyor…", "Esc — iptal"),
+         str(r))
     r = parse_overlay_argv(overlay_argv(5, "#000", 1, "Bitti", gate="C:/t/g", gate_label="Süreyi başlat",
                                         gate_title="Oyun: -x", gate_dur="5 dk", gate_hwnd=123, strip=False))
     step("kapı bayrakları gidiş-dönüş", (r["gate_dir"], r["gate_label"], r["gate_title"], r["gate_dur"], r["gate_hwnd"], r["strip"])
@@ -242,6 +247,8 @@ def main():
             p.kill()
 
     check_gate()
+    check_gate_loading()
+    check_warmup()
 
     print("\nSONUÇ:", "HATA " + str(fails) if fails else "hepsi geçti")
     return 1 if fails else 0
@@ -318,6 +325,81 @@ def check_gate():
          wait(lambda: p.poll() is not None, 6) and os.path.exists(os.path.join(gdir, "started")), p.poll())
     parent.kill()
     shutil.rmtree(gdir, ignore_errors=True)
+
+
+GATE_LOADING_PROBE = """
+import sys, os, tkinter as tk
+from backend import overlay
+gdir, mode = sys.argv[1], sys.argv[2]
+class Root(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.after(1500, self.press)
+    def tops(self):
+        return [w for w in self.winfo_children() if isinstance(w, tk.Toplevel)]
+    def press(self):
+        for w in self.tops():                      # yüklenirken Enter: başlamamalı
+            w.event_generate("<Return>")
+        self.after(500, self.after_press)
+    def after_press(self):
+        print("early_started=" + str(os.path.exists(os.path.join(gdir, "started"))), flush=True)
+        if mode == "cancel":
+            self.tops()[0].event_generate("<Escape>")
+        else:
+            with open(os.path.join(gdir, "ready"), "w") as f:   # api: oyun penceresi göründü
+                f.write("")
+            self.after(700, self.press_ready)
+    def press_ready(self):
+        if mode == "ready-esc":
+            self.tops()[0].event_generate("<Escape>")       # hazırken Esc iptal ETMEZ
+            self.after(400, self.press_ready_enter)
+            return
+        self.press_ready_enter()
+    def press_ready_enter(self):
+        print("cancel_after_ready=" + str(os.path.exists(os.path.join(gdir, "cancel"))), flush=True)
+        self.tops()[0].event_generate("<Return>")   # kapı kapanır (pencereler yok edilir)
+tk.Tk = Root
+overlay.run_overlay("5", "#ff5a1f", gate_dir=gdir, gate_label="Süreyi başlat", gate_title="T",
+                    gate_wait="Oyun açılıyor…", gate_cancel="Esc — iptal", strip=False)
+"""
+
+
+def check_warmup():
+    """Açılışta ısıtma (--overlay --warmup): pencere GÖSTERMEDEN hızla ve temiz çıkar."""
+    p = spawn(BASE + ["--overlay", "--warmup"])
+    seen = False
+    end = time.time() + 10
+    while p.poll() is None and time.time() < end:
+        seen = seen or bool(find_windows(p.pid))
+        time.sleep(0.01)
+    step("ısıtma: pencere göstermeden çıktı", p.poll() == 0 and not seen, f"rc={p.poll()} pencere={seen}")
+
+
+def check_gate_loading():
+    """Kapı oyun yüklenirken açılır: ready gelene dek Enter süreyi başlatmaz; ready sonrası başlatır;
+    yüklenirken Esc → cancel dosyası + süreç çıkar; hazırken Esc iptal etmez."""
+    import shutil
+    import tempfile
+    for mode in ("ready", "cancel", "ready-esc"):
+        gdir = tempfile.mkdtemp(prefix="jd_gate_l_")
+        p = spawn([sys.executable, "-c", GATE_LOADING_PROBE, gdir, mode], cwd=ROOT, env=SRC_ENV,
+                  stdout=subprocess.PIPE, text=True, encoding="utf-8")
+        try:
+            out, _ = p.communicate(timeout=15)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            out = ""
+        started = os.path.exists(os.path.join(gdir, "started"))
+        cancel = os.path.exists(os.path.join(gdir, "cancel"))
+        step(f"yükleniyor kapısı [{mode}]: ready öncesi Enter başlatmadı", "early_started=False" in out, out)
+        if mode == "cancel":
+            step("yükleniyor kapısı: Esc → cancel + süreç çıktı", cancel and not started and p.returncode == 0,
+                 f"cancel={cancel} started={started} rc={p.returncode}")
+        else:
+            step(f"yükleniyor kapısı [{mode}]: ready sonrası Enter başlattı", started and not cancel
+                 and "cancel_after_ready=False" in out and p.returncode == 0,
+                 f"started={started} cancel={cancel} rc={p.returncode} {out!r}")
+        shutil.rmtree(gdir, ignore_errors=True)
 
 
 def run_all():

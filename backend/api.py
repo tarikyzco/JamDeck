@@ -148,6 +148,7 @@ DEFAULT_CONFIG = {
         "killDelay": 5,
         "timerOverlay": True,
         "kioskLock": True,
+        "forceFullscreen": True,   # motor bayrağı + kenarlıksız tam ekran zorlaması (oyun bazında kapatılabilir)
     },
     "paths": {"gamesDir": str(Path.home() / "JamGames")},
     # itch.io indirme alanları — boş başlar, kullanıcı girince hatırlanır
@@ -270,6 +271,10 @@ try:
     from backend.overlay import overlay_argv
 except ImportError:  # backend/ doğrudan sys.path'teyse
     from overlay import overlay_argv
+try:
+    from backend import fullscreen as FS
+except ImportError:
+    import fullscreen as FS
 
 
 ARCHIVE_EXTS = ORG.ARCHIVE_EXTS
@@ -404,6 +409,28 @@ def _bring_to_front(hwnd):
         u.SetForegroundWindow(hwnd)
     except Exception:
         pass
+
+
+_GATE_FALLBACK = {   # i18n.js'te app.gate_loading / app.gate_cancel yoksa
+    "tr": {"gate_loading": "Oyun açılıyor…", "gate_cancel": "Esc — iptal"},
+    "en": {"gate_loading": "Game is loading…", "gate_cancel": "Esc — cancel"},
+}
+
+
+def _gate_text(app_txt, lang, key):
+    return (app_txt or {}).get(key) or _GATE_FALLBACK.get(lang, _GATE_FALLBACK["en"])[key]
+
+
+def _write_atomic(path, text):
+    """Alt süreç yarım dosya okumasın: geçici dosyaya yaz, sonra yerine koy."""
+    try:
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.replace(tmp, path)
+        return True
+    except OSError:
+        return False
 
 
 _multi_game_subdirs = ORG.multi_game_subdirs
@@ -1270,6 +1297,12 @@ class JamDeckAPI:
             return {"ok": False, "error": "Game not found"}
 
         g = self._games[gameId]
+        # aşama aşama başlatma süresi (ms, çağrıdan itibaren) → app.log "launch" satırı + _last_launch_timing
+        t_call = time.perf_counter()
+        timing = []
+
+        def mark(name):
+            timing.append((name, round((time.perf_counter() - t_call) * 1000)))
 
         # Kill previous game / overlay / web server
         self._timer_stop.set()
@@ -1278,12 +1311,15 @@ class JamDeckAPI:
         self._stop_web_server()
         if self._active_process and self._active_process.poll() is None:
             self._kill_pid(self._active_process.pid)
+        mark("prev_closed")
 
-        if g.get("web"):
-            proc = self._launch_web(g)
-            if proc is None:
-                return {"ok": False, "error": "Web oyunu açılamadı (tarayıcı/dizin yok)"}
-        else:
+        cfg = self._load_config()
+        launcher = cfg.get("launcher", {}) or {}
+        force_fs = self._force_fullscreen_for(gameId, launcher)
+        engine = "web" if g.get("web") else None
+
+        cmd = exe_path = None
+        if not g.get("web"):
             try:
                 exe_path = g["candidates"][int(exeIndex)]
             except (IndexError, TypeError, ValueError):
@@ -1293,11 +1329,101 @@ class JamDeckAPI:
                 cmd = ORG.launch_command(exe_path)
             except ORG.RuntimeMissing as e:
                 return {"ok": False, "error": "runtime_missing", "runtime": e.runtime}
+            # TAM EKRAN (1/2): motorun kendi bayrağı (yalnız doğrudan .exe; jar/love/bat'a bayrak yok)
+            engine = "other"
+            if force_fs and cmd == [exe_path]:
+                try:
+                    engine, eng_ver = FS.engine_of_launcher(exe_path)
+                    cmd = cmd + FS.fullscreen_args(engine, eng_ver)
+                except Exception:
+                    engine = "other"
+
+        on_timeup = launcher.get("onTimeUp", "kill")
+        # Kurulum'daki "Kapatma gecikmesi" ayarı (0–30 sn). Eskiden 5'e sabitlenmişti ama
+        # arayüz kendi sayacıyla ayardaki süreyi gösterip oyunu O ANDA kapatıyordu →
+        # iki farklı süre. Artık tek kaynak bu ayar; kapatmayı yalnız backend yapar.
+        try:
+            kill_delay = max(0, min(30, int(float(launcher.get("killDelay", 5)))))
+        except (TypeError, ValueError):
+            kill_delay = 5
+        show_overlay = launcher.get("timerOverlay", True)
+        # süre sınırı uygulanan her modda (kill/warn/return) kapı çıkar; startGate=False eski davranış
+        use_gate = bool(launcher.get("startGate", True))
+        lang = (cfg.get("jam", {}) or {}).get("language", "tr")
+        try:
+            app_txt = i18n_section("app", lang) or {}
+        except Exception:
+            app_txt = {}
+        kiosk_on = bool(launcher.get("kioskLock", True))
+        accent = cfg.get("theme", {}).get("colors", {}).get("accent", "#00f2ff")
+        opts = opts if isinstance(opts, dict) else {}
+        ov_number = _overlay_number(opts.get("number"))
+        ov_mode = opts.get("mode") if opts.get("mode") in ("light", "dark") else resolve_ui_mode(cfg.get("theme"))
+        # "Süre bitti" mührünün altındaki "Sıradaki: 08 · Dash" (arayüz yerelleştirip verir); boşsa bayrak yok
+        ov_next = str(opts.get("next") or "").strip() or None
+
+        try:
+            total_secs = max(1, int(float(minutes) * 60))
+        except (TypeError, ValueError):
+            total_secs = 5 * 60
+
+        # BAŞLATMA KAPISI: süre oyun açılınca değil, "Süreyi başlat"a basılınca başlar (yükleme süresi
+        # sunumdan yemez). Kapı + şerit aynı overlay alt sürecidir. HIZ: overlay oyunla AYNI ANDA başlar —
+        # kapı oyun yüklenirken "Oyun açılıyor…" der (seyirci/organizatör bir şey olduğunu görür); oyun
+        # penceresi görününce api gate_dir/ready yazar → düğme "Süreyi başlat" olur. Overlay başlama anını
+        # gate_dir/started'a yazar; arayüzden başlatma (startTimer) gate_dir/start.req yazar. Yüklenirken
+        # Esc → gate_dir/cancel (oyun kapatılır). Zaman aşımıyla kendiliğinden başlama YOK.
+        gate_dir = tempfile.mkdtemp(prefix="jd_gate_") if use_gate else None
+        ov = {"p": None}
+
+        def spawn_overlay(loading):
+            try:
+                args = self._overlay_cmd() + overlay_argv(
+                    total_secs / 60.0, accent, os.getpid(), app_txt.get("times_up") or "",
+                    number=ov_number, mode=ov_mode, gate=gate_dir,
+                    gate_label=app_txt.get("gate_start") or "Süreyi başlat" if use_gate else None,
+                    gate_title=(g.get("name") or "") if use_gate else None,
+                    gate_dur=_fmt_minutes(total_secs, app_txt.get("min_unit") or "dk") if use_gate else None,
+                    gate_hwnd=None if loading else getattr(self, "_game_hwnd", None),
+                    strip=show_overlay, next_text=ov_next,
+                    gate_wait=_gate_text(app_txt, lang, "gate_loading") if loading else None,
+                    gate_cancel=_gate_text(app_txt, lang, "gate_cancel") if loading else None)
+                flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+                ov["p"] = subprocess.Popen(args, creationflags=flags)
+                self._active_overlay = ov["p"]
+            except Exception:
+                import traceback
+                self._log_exc("overlay", traceback.format_exc())
+
+        if use_gate:
+            spawn_overlay(loading=True)
+            mark("overlay_spawned")
+
+        def abort(err):
+            # süreç başlatılamadı: önceden açılan kapıyı sahipsiz bırakma
+            p = ov["p"]
+            if p is not None and p.poll() is None:
+                try:
+                    p.terminate()
+                except Exception:
+                    pass
+            if gate_dir:
+                shutil.rmtree(gate_dir, ignore_errors=True)
+            return err
+
+        # oyun süreci kapıdan SONRA başlar: büyük exe'lerde CreateProcess (antivirüs taraması) ~0.5 sn
+        # sürebiliyor; kapı bu sırada zaten açılıyor
+        if g.get("web"):
+            proc = self._launch_web(g)
+            if proc is None:
+                return abort({"ok": False, "error": "Web oyunu açılamadı (tarayıcı/dizin yok)"})
+        else:
             try:
                 _allow_foreground()
                 proc = subprocess.Popen(cmd, cwd=os.path.dirname(exe_path))
             except Exception as e:
-                return {"ok": False, "error": str(e)}
+                return abort({"ok": False, "error": str(e)})
+        mark("game_spawned")
 
         self._game_hwnd = None
         web_httpd = self._active_web_server  # this launch's server (None for exe)
@@ -1319,46 +1445,21 @@ class JamDeckAPI:
             except Exception:
                 pass
 
-        cfg = self._load_config()
-        launcher = cfg.get("launcher", {})
-        on_timeup = launcher.get("onTimeUp", "kill")
-        # Kurulum'daki "Kapatma gecikmesi" ayarı (0–30 sn). Eskiden 5'e sabitlenmişti ama
-        # arayüz kendi sayacıyla ayardaki süreyi gösterip oyunu O ANDA kapatıyordu →
-        # iki farklı süre. Artık tek kaynak bu ayar; kapatmayı yalnız backend yapar.
-        try:
-            kill_delay = max(0, min(30, int(float(launcher.get("killDelay", 5)))))
-        except (TypeError, ValueError):
-            kill_delay = 5
-        show_overlay = launcher.get("timerOverlay", True)
-        # süre sınırı uygulanan her modda (kill/warn/return) kapı çıkar; startGate=False eski davranış
-        use_gate = bool(launcher.get("startGate", True))
-        try:
-            app_txt = i18n_section("app", (cfg.get("jam", {}) or {}).get("language", "tr")) or {}
-        except Exception:
-            app_txt = {}
-        kiosk_on = bool(launcher.get("kioskLock", True))
-        accent = cfg.get("theme", {}).get("colors", {}).get("accent", "#00f2ff")
-        opts = opts if isinstance(opts, dict) else {}
-        ov_number = _overlay_number(opts.get("number"))
-        ov_mode = opts.get("mode") if opts.get("mode") in ("light", "dark") else resolve_ui_mode(cfg.get("theme"))
-        # "Süre bitti" mührünün altındaki "Sıradaki: 08 · Dash" (arayüz yerelleştirip verir); boşsa bayrak yok
-        ov_next = str(opts.get("next") or "").strip() or None
-
-        try:
-            total_secs = max(1, int(float(minutes) * 60))
-        except (TypeError, ValueError):
-            total_secs = 5 * 60
 
         def timer_run():
-            overlay = None
-
             def kill_own_overlay():
                 # yalnız BU başlatmanın overlay'ini kapat (yeni oyununkine dokunma)
-                if overlay is not None and overlay.poll() is None:
+                p = ov["p"]
+                if p is not None and p.poll() is None:
                     try:
-                        overlay.terminate()
+                        p.terminate()
                     except Exception:
                         pass
+
+            def log_timing(extra=""):
+                self._last_launch_timing = list(timing)
+                self._log_exc("launch", f"{gameId} engine={engine} " + " ".join(
+                    f"{n}={ms}ms" for n, ms in timing) + (" " + extra if extra else ""))
 
             def cleanup_web():
                 # kiosk kilidini yalnız HÂLÂ bu başlatma güncelse kaldır (yeni oyununkine dokunma)
@@ -1367,48 +1468,80 @@ class JamDeckAPI:
                 if web_httpd:
                     self._stop_web_server(web_httpd)
 
-            # Wait dynamically until the game's window is visible
-            if not self._wait_for_window(proc, timeout=60, stop_ev=stop_ev):
-                if not stop_ev.is_set():
-                    self._emit("game:closed", {})
-                cleanup_web()
-                return
-
+            # arayüz için: oyun yükleniyor (kapı "Oyun açılıyor…" der); pencere gelince timer:waiting
+            if not stop_ev.is_set():
+                self._emit("game:loading", {"remaining": total_secs, "engine": engine})
+            # kiosk kilidi yükleme sırasında da açık (kapı perdesi Alt+Tab ile atlanmasın); Esc serbest
             if kiosk_on and not stop_ev.is_set():
                 self._kiosk_engage()
+                mark("kiosk")
 
-            # BAŞLATMA KAPISI: süre oyun açılınca değil, "Süreyi başlat"a basılınca başlar
-            # (yükleme süresi sunumdan yemez). Kapı + şerit aynı overlay alt sürecidir; başlama
-            # anını gate_dir/started dosyasına yazar. Arayüzden başlatma (startTimer) gate_dir/
-            # start.req yazar → kapı kapanır. Zaman aşımıyla kendiliğinden başlama YOK.
-            gate_dir = tempfile.mkdtemp(prefix="jd_gate_") if use_gate else None
+            # kapıdaki Esc (gate_dir/cancel) pencere beklemesini de keser
+            wait_ev = stop_ev
+            cancel_file = os.path.join(gate_dir, "cancel") if gate_dir else None
+            if cancel_file:
+                wait_ev = threading.Event()
+
+                def watch_cancel():
+                    while not wait_ev.is_set():
+                        if stop_ev.is_set() or os.path.exists(cancel_file):
+                            wait_ev.set()
+                            return
+                        time.sleep(0.05)
+                threading.Thread(target=watch_cancel, daemon=True).start()
+
+            # oyunun ana penceresini bekle (100 ms aralıkla; eski sabit 1 sn bekleme yok)
+            found = self._wait_for_window(proc, timeout=60, stop_ev=wait_ev)
+            if wait_ev is not stop_ev:
+                wait_ev.set()          # izleyici iş parçacığı sonlansın
+            mark("window" if found else "no_window")
+
+            if cancel_file and os.path.exists(cancel_file) and not stop_ev.is_set():
+                # organizatör yüklenirken Esc'e bastı: oyunu kapat, sunum biter
+                if proc.poll() is None:
+                    self._kill_pid(proc.pid)
+                self._emit("game:closed", {"cancelled": True})
+                kill_own_overlay()
+                cleanup_web()
+                shutil.rmtree(gate_dir, ignore_errors=True)
+                log_timing("cancelled")
+                return
+            if not found and (stop_ev.is_set() or proc.poll() is not None):
+                if not stop_ev.is_set():
+                    self._emit("game:closed", {})
+                kill_own_overlay()
+                cleanup_web()
+                if gate_dir:
+                    shutil.rmtree(gate_dir, ignore_errors=True)
+                log_timing("closed_before_window")
+                return
+            # zaman aşımı ama süreç yaşıyor (pencere bulunamadı): kapı yine etkinleşir; süre bitince
+            # oyun yine kapatılır → hiçbir şey sahipsiz kalmaz (eskiden game:closed deyip süreci bırakıyordu)
+
+            hwnd = getattr(self, "_game_hwnd", None) if found else None
+            # TAM EKRAN (2/2): pencere monitörü kaplamıyorsa kenarlıksız tam ekrana zorla (arka planda,
+            # birkaç kez yeniden denetler; z-sırasına dokunmaz → kapı/şerit üstte kalır)
+            # Web oyunu: Chromium --start-fullscreen zaten tam ekran; kendi geçişi sırasında (1 px eksik
+            # ara durum) müdahale etmeyelim
+            if force_fs and hwnd and engine != "web":
+                self._start_fullscreen_enforcer(proc, stop_ev, engine, gameId)
+
             gate_req = threading.Event()
             my_gate = {"stop": stop_ev, "req": gate_req, "dir": gate_dir} if use_gate else None
-            self._gate = my_gate
+            if not stop_ev.is_set():
+                self._gate = my_gate
 
             def clear_gate():   # yalnız KENDİ kapımı temizle (yeni oyununkine dokunma)
                 if self._gate is my_gate:
                     self._gate = None
 
-            if (use_gate or show_overlay) and not stop_ev.is_set():
-                flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
-                try:
-                    args = [sys.executable]
-                    if sys.executable.lower().endswith(("python.exe", "pythonw.exe")):
-                        args.append(sys.argv[0])
-                    args.append("--overlay")
-                    args.extend(overlay_argv(
-                        total_secs / 60.0, accent, os.getpid(), app_txt.get("times_up") or "",
-                        number=ov_number, mode=ov_mode, gate=gate_dir,
-                        gate_label=app_txt.get("gate_start") or "Süreyi başlat" if use_gate else None,
-                        gate_title=(g.get("name") or "") if use_gate else None,
-                        gate_dur=_fmt_minutes(total_secs, app_txt.get("min_unit") or "dk") if use_gate else None,
-                        gate_hwnd=getattr(self, "_game_hwnd", None) if use_gate else None,
-                        strip=show_overlay, next_text=ov_next))
-                    overlay = subprocess.Popen(args, creationflags=flags)
-                    self._active_overlay = overlay
-                except Exception:
-                    pass
+            if gate_dir:
+                _write_atomic(os.path.join(gate_dir, "ready"), str(hwnd or ""))
+                mark("gate_ready")
+            elif show_overlay and not stop_ev.is_set():
+                spawn_overlay(loading=False)     # kapısız (startGate=False): şerit pencereyle birlikte
+                mark("overlay_spawned")
+            log_timing()
 
             t0 = time.time()
             if use_gate:
@@ -1488,6 +1621,101 @@ class JamDeckAPI:
 
         threading.Thread(target=timer_run, daemon=True).start()
         return {"ok": True}
+
+    # ------------------------------------------------------------- başlatma yardımcıları
+
+    def _overlay_cmd(self):
+        """Overlay alt sürecinin komut başı: frozen exe kendini `--overlay` ile; dev'de python main.py."""
+        args = [sys.executable]
+        if sys.executable.lower().endswith(("python.exe", "pythonw.exe")):
+            args.append(sys.argv[0])
+        args.append("--overlay")
+        return args
+
+    def _prewarm_overlay(self):
+        """Uygulama açılışında overlay alt sürecini bir kez pencere göstermeden çalıştır (--warmup):
+        exe/DLL'ler disk önbelleğine girer, antivirüs ilk taramayı şimdi yapar → ilk sunumda kapı
+        soğuk açılıştaki ~1.9 sn yerine ~0.5 sn'de görünür. Hata olursa sessizce vazgeçer."""
+        try:
+            flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+            subprocess.Popen(self._overlay_cmd() + ["--warmup"], creationflags=flags,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return True
+        except Exception:
+            return False
+
+    def _force_fullscreen_for(self, gameId, launcher=None):
+        """Bu oyunda tam ekran zorlansın mı: launcher.forceFullscreen (varsayılan açık) VE oyun bazında
+        game_overrides.json → {id: {"noForceFullscreen": true}} yoksa."""
+        if launcher is None:
+            launcher = (self._load_config().get("launcher", {}) or {})
+        if not bool(launcher.get("forceFullscreen", True)):
+            return False
+        entry = self._load_overrides().get(gameId)
+        return not (isinstance(entry, dict) and entry.get("noForceFullscreen"))
+
+    GAME_OPTIONS = ("noForceFullscreen",)
+
+    def setGameOption(self, gameId, key, value):
+        """Oyun bazında seçenek (kalıcı, game_overrides.json). Şimdilik: "noForceFullscreen" (bool) —
+        bu oyunu tam ekrana zorlama (motor bayrağı da eklenmez)."""
+        if key not in self.GAME_OPTIONS:
+            return {"ok": False, "error": "unknown_option"}
+        if not gameId:
+            return {"ok": False, "error": "Game not found"}
+        ov = self._load_overrides()
+        entry = ov.get(gameId) if isinstance(ov.get(gameId), dict) else {}
+        if value:
+            entry[key] = True
+        else:
+            entry.pop(key, None)
+        if entry:
+            ov[gameId] = entry
+        else:
+            ov.pop(gameId, None)
+        try:
+            self._save_overrides(ov)
+        except OSError as e:
+            return {"ok": False, "error": str(e)}
+        return {"ok": True, "gameId": gameId, key: bool(value)}
+
+    def getGameOptions(self, gameId):
+        entry = self._load_overrides().get(gameId)
+        entry = entry if isinstance(entry, dict) else {}
+        return {k: bool(entry.get(k)) for k in self.GAME_OPTIONS}
+
+    def _proc_pids(self, proc):
+        """Sürecin ve tüm alt süreçlerinin pid'leri; süreç yoksa None (launcher → asıl oyun exe'si)."""
+        pids = {proc.pid}
+        try:
+            import psutil
+            for child in psutil.Process(proc.pid).children(recursive=True):
+                pids.add(child.pid)
+        except ImportError:
+            pass
+        except Exception:
+            return None
+        return pids
+
+    def _start_fullscreen_enforcer(self, proc, stop_ev, engine, gameId):
+        """Arka planda FS.enforce: oyun ana penceresini birkaç sn boyunca denetler, kaplamıyorsa zorlar.
+        Oyun pencereyi yeniden yaratırsa yenisi izlenir (ve kapı/odak için _game_hwnd güncellenir)."""
+        def get_hwnd():
+            pids = self._proc_pids(proc)
+            cur = FS.find_main_window(pids) if pids else None
+            if cur and self._timer_stop is stop_ev:
+                self._game_hwnd = cur
+            return cur
+
+        def run():
+            try:
+                res = FS.enforce(get_hwnd, lambda: stop_ev.is_set() or proc.poll() is not None)
+                self._last_fullscreen = {"gameId": gameId, "engine": engine, "results": res}
+                self._log_exc("fullscreen", f"{gameId} engine={engine} " + ",".join(res))
+            except Exception:
+                import traceback
+                self._log_exc("fullscreen", traceback.format_exc())
+        threading.Thread(target=run, daemon=True).start()
 
     def shutdown(self):
         """Pencere kapanınca çağrılır (main.py). Eskiden hiçbir şey kapatılmıyordu:
@@ -2207,6 +2435,225 @@ class JamDeckAPI:
         threading.Thread(target=shutdown, daemon=True).start()
         return {"ok": True}
 
+    # ------------------------------------------------------------- telefondan yönetim
+    # Organizatör telefonundan sunum/oylama/tören/sayaç yönetimi. Panel oylama sunucusunun
+    # /admin yollarında çalışır (backend/admin_panel.py: token, eşleştirme, oturum, hız sınırı).
+    # Eşleştirme: telefon kendi ekranında kod görür, organizatör masaüstünde onaylar
+    # (adminApprove — YALNIZ pywebview köprüsü; HTTP'de onay ucu yoktur). Masaüstünde sır yok.
+    # İş parçacığı modeli: HTTP isteği kendi iş parçacığında _admin_exec'i çağırır.
+    #  - Oylamayı kapat/aç doğrudan çağrılır (finalizeVoting/reopenVoting) — pywebview
+    #    köprüsü de bu yöntemleri ayrı iş parçacıklarından çağırır; aynı güvenlik düzeyi.
+    #  - Sunum/sahne/tören/sayaç durumu masaüstü arayüzündedir (sıra, sunuldu/ertelendi,
+    #    seçili oyun, sahne görünümü): komut "admin:cmd" olayıyla (aynı _emit kanalı,
+    #    timer iş parçacıklarının da kullandığı evaluate_js) masaüstüne gider, arayüz
+    #    düğmelerin çağırdığı işlevlerin AYNISINI çalıştırır, adminAck ile sonucu döndürür.
+    #    Böylece masaüstü telefondaki her değişikliği anında yansıtır.
+    #  - Aynı anda tek komut (AdminPanel.begin_command); çift dokunma / iki telefon yarışmaz.
+    #  - Dosya yolu, komut, ayar, indirme, güncelleme, sıfırlama alan HİÇBİR eylem yok.
+    _ADMIN_FORWARD = frozenset({
+        "present.start", "timer.start", "present.finish", "present.close", "present.select",
+        "present.skip", "present.undefer", "present.order", "stage.show", "cer.start", "cer.next", "cer.prev",
+        "cer.exit", "cer.all", "results.open", "cd.start", "cd.stop"})
+    _ADMIN_DIRECT = frozenset({"vote.close", "vote.open"})
+    _ADMIN_CONFIRM = frozenset({"present.close", "vote.close", "cd.stop"})
+    _ADMIN_VIEWS = ("present", "qr", "countdown", "off")
+    _ADMIN_ERR_RE = re.compile(r"^[a-z_]{1,40}$")
+
+    def _admin(self):
+        p = getattr(self, "_admin_p", None)
+        if p is None:
+            try:
+                from backend.admin_panel import AdminPanel
+            except ImportError:
+                from admin_panel import AdminPanel
+            p = AdminPanel(DATA_DIR, log_path=str(DATA_DIR / "app.log"), emit=self._emit)
+            p.executor = self._admin_exec
+            self._admin_p = p
+        self._admin_register(p)
+        return p
+
+    def _admin_register(self, p):
+        """Paneli oylama sunucusu modülüne kaydet (çalışan sunucunun modülü dahil)."""
+        mods = []
+        try:
+            mods.append(self._vs_mod())
+        except Exception:
+            pass
+        if self._voting is not None:
+            m = sys.modules.get(type(self._voting).__module__)
+            if m is not None and m not in mods:
+                mods.append(m)
+        for m in mods:
+            if hasattr(m, "set_admin_panel") and m.get_admin_panel() is not p:
+                m.set_admin_panel(p)
+
+    def adminInfo(self):
+        """Masaüstü "Telefondan yönetim" kartı: açık mı, bağlantı (QR; sır değil), bekleyen
+        bağlanma istekleri (kod + cihaz özeti), bağlı cihazlar."""
+        p = self._admin()
+        info = p.info()
+        running = self._voting is not None and self._voting.is_running
+        vi = self._voting_info if isinstance(self._voting_info, dict) else {}
+        url = local = None
+        if info.get("token"):
+            if vi.get("publicUrl"):
+                url = "%s/admin/%s" % (str(vi["publicUrl"]).rstrip("/"), info["token"])
+            if running and vi.get("port"):
+                local = "http://127.0.0.1:%d/admin/%s" % (int(vi["port"]), info["token"])
+        info.pop("token", None)
+        return {**info, "running": running, "url": url, "localUrl": local}
+
+    def adminSetEnabled(self, on):
+        p = self._admin()
+        if on:
+            p.enable()
+        else:
+            p.disable()
+        return self.adminInfo()
+
+    def adminRegenerate(self):
+        self._admin().regenerate()
+        return self.adminInfo()
+
+    def adminApprove(self, reqId):
+        """Bekleyen bağlanma isteğini onayla (organizatör kendi telefonundaki kodla eşleşeni)."""
+        r = self._admin().approve(reqId)
+        return {**self.adminInfo(), "result": r}
+
+    def adminReject(self, reqId):
+        r = self._admin().reject(reqId)
+        return {**self.adminInfo(), "result": r}
+
+    def adminRejectAll(self):
+        r = self._admin().reject_all()
+        return {**self.adminInfo(), "result": r}
+
+    def adminKick(self, deviceId):
+        """Bağlı bir cihazı çıkar; eski çerezi anında geçersiz olur."""
+        r = self._admin().kick(deviceId)
+        return {**self.adminInfo(), "result": r}
+
+    def adminReport(self, state):
+        """Masaüstü arayüzünün anlık sunum/sahne durumu (telefona gider)."""
+        p = getattr(self, "_admin_p", None)
+        if p is None or not p.enabled:
+            return {"ok": False}
+        return p.set_desk_state(state)
+
+    def adminAck(self, cmdId, result):
+        p = getattr(self, "_admin_p", None)
+        if p is None:
+            return {"ok": False}
+        return p.ack(cmdId, result)
+
+    def _admin_clean(self, action, args, desk):
+        """Eylem + parametre doğrulaması. Temiz argümanlar ya da (None, hata) döner.
+        Yalnız tanınan anahtarlar kopyalanır; gelen başka hiçbir alan iletilmez."""
+        def gid(v):
+            if isinstance(v, str) and 0 < len(v) <= 400 and v in self._games:
+                return v
+            return None
+        def num(v, lo, hi):
+            if isinstance(v, bool) or not isinstance(v, (int, float)):
+                return None
+            if isinstance(v, int) and not (lo <= v <= hi):
+                return None              # dev tamsayı: float() OverflowError → "internal" + kayıtsız
+            v = float(v)
+            return v if (v == v and lo <= v <= hi) else None
+        if action in self._ADMIN_CONFIRM and args.get("confirm") is not True:
+            return None, "confirm"
+        out = {}
+        if action in ("present.start", "present.select", "present.skip", "present.undefer"):
+            g = gid(args.get("gameId"))
+            if g is None:
+                return None, "unknown_game"
+            out["gameId"] = g
+            if action == "present.start" and args.get("minutes") is not None:
+                m = num(args.get("minutes"), 0.5, 60)
+                if m is None:
+                    return None, "bad_minutes"
+                out["minutes"] = round(m * 2) / 2
+        elif action == "present.order":
+            order = args.get("order")
+            if not isinstance(order, list) or not order or len(order) > 5000:
+                return None, "bad_order"
+            if any(gid(x) is None for x in order) or len(set(order)) != len(order):
+                return None, "bad_order"
+            shown = [g.get("id") for g in (desk.get("games") or []) if isinstance(g, dict)]
+            if not shown or set(shown) != set(order) or len(shown) != len(order):
+                return None, "bad_order"
+            out["order"] = list(order)
+        elif action == "stage.show":
+            v = args.get("view")
+            if v not in self._ADMIN_VIEWS:
+                return None, "bad_view"
+            out["view"] = v
+        elif action == "cer.start":
+            d = args.get("depth")
+            if isinstance(d, bool) or not isinstance(d, int) or not (1 <= d <= 100):
+                return None, "bad_depth"
+            out["depth"] = d
+        elif action == "cd.start":
+            if args.get("hours") is not None:
+                h = num(args.get("hours"), 1, 168)
+                if h is None:
+                    return None, "bad_hours"
+                out["hours"] = round(h * 2) / 2
+        return out, None
+
+    def _admin_exec(self, action, args, sess, ip):
+        """HTTP iş parçacığından: beyaz liste + doğrulama + yürütme + denetim kaydı."""
+        p = self._admin()
+        if not isinstance(action, str) or (action not in self._ADMIN_FORWARD
+                                           and action not in self._ADMIN_DIRECT):
+            p.audit("cmd.unknown", sess, ip, "rejected")
+            return {"ok": False, "error": "unknown_action", "_status": 400}
+        desk, desk_ts, _ = p.desk_state()
+        clean, err = self._admin_clean(action, args, desk)
+        if err:
+            p.audit("cmd." + action, sess, ip, err)
+            return {"ok": False, "error": err, "_status": 400}
+        cid = p.begin_command()
+        if cid is None:
+            return {"ok": False, "error": "busy", "_status": 409}
+        try:
+            res = self._admin_run(p, cid, action, clean, desk, desk_ts)
+        except Exception:
+            import traceback
+            self._log_exc("admin:" + action, traceback.format_exc())
+            res = {"ok": False, "error": "internal"}
+        finally:
+            p.end_command(cid)
+        err = res.get("error")
+        out = {"ok": bool(res.get("ok"))}
+        if not out["ok"]:
+            out["error"] = err if isinstance(err, str) and self._ADMIN_ERR_RE.match(err) else "failed"
+        p.audit("cmd." + action, sess, ip, "ok" if out["ok"] else out["error"])
+        return out
+
+    def _admin_run(self, p, cid, action, args, desk, desk_ts):
+        if action in ("vote.close", "vote.open"):
+            if self._voting is None or not self._voting.is_running:
+                return {"ok": False, "error": "not_running"}
+            if action == "vote.close":
+                if not (self._voting.get_results().get("games") or []):
+                    return {"ok": False, "error": "no_votes"}
+                r = self.finalizeVoting()
+            else:
+                r = self.reopenVoting()
+            if r.get("ok"):
+                self._voting._admin_res = None   # panel durumu bir sonraki okumada tazelensin
+                self._emit("admin:sync", {"closed": action == "vote.close"})
+            return r
+        # masaüstüne iletilen eylemler: arayüz açık ve yakın zamanda durum bildirmiş olmalı
+        if not self._window or not desk_ts or time.time() - desk_ts > 15:
+            return {"ok": False, "error": "no_desktop"}
+        if action == "present.start" and desk.get("liveId"):
+            return {"ok": False, "error": "live"}
+        self._emit("admin:cmd", {"id": cid, "action": action, "args": args})
+        r = p.wait_ack(cid)
+        return r if isinstance(r, dict) else {"ok": False, "error": "timeout"}
+
     # ------------------------------------------------------------- countdown
     # Sayaç sayfası: tarayıcı sekmesi / OBS Browser Source için lokal HTTP.
     # Sayfa /config.json'u poll ettiğinden launcher'daki değişiklikler canlı yansır.
@@ -2298,57 +2745,41 @@ class JamDeckAPI:
                 pass
 
     def _wait_for_window(self, proc, timeout=60, stop_ev=None):
+        """Oyunun ANA penceresi görünene dek bekle → self._game_hwnd, öne alınır. Dönüş: bulundu mu.
+
+        Hız: 100 ms aralıkla yoklar (eski: 500 ms + bulduktan sonra sabit 1 sn bekleme → ortalama
+        ~1.25 sn boşa). Seçim: oyun ağacının (launcher → asıl exe) görünür, sahipsiz, araç olmayan en
+        büyük üst düzey penceresi; konsol/açılış görseli sayılmaz. Hata/mesaj kutusu (#32770) yalnız
+        3 sn boyunca tek pencere kalırsa kabul edilir (asıl pencere sonra gelebilir)."""
         if stop_ev is None:
             stop_ev = self._timer_stop
         if sys.platform != "win32":
-            time.sleep(3)
-            return True
-            
-        import ctypes
-        import ctypes.wintypes
-        import psutil
-        
-        start_time = time.time()
-        try:
-            EnumWindows = ctypes.windll.user32.EnumWindows
-            EnumWindowsProc = ctypes.WINFUNCTYPE(ctypes.wintypes.BOOL, ctypes.wintypes.HWND, ctypes.wintypes.LPARAM)
-            GetWindowThreadProcessId = ctypes.windll.user32.GetWindowThreadProcessId
-            IsWindowVisible = ctypes.windll.user32.IsWindowVisible
-        except Exception:
-            time.sleep(3)
-            return True
+            return not stop_ev.wait(3)
 
-        while time.time() - start_time < timeout:
+        start = time.monotonic()
+        dialog_since = None
+        while time.monotonic() - start < timeout:
             if proc.poll() is not None or stop_ev.is_set():
                 return False
-                
-            pids = set([proc.pid])
-            try:
-                parent = psutil.Process(proc.pid)
-                for child in parent.children(recursive=True):
-                    pids.add(child.pid)
-            except psutil.NoSuchProcess:
+            pids = self._proc_pids(proc)
+            if pids is None:
                 return False
-                
-            found_window = None
-            def foreach_window(hwnd, lParam):
-                nonlocal found_window
-                if IsWindowVisible(hwnd):
-                    pid = ctypes.wintypes.DWORD()
-                    GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
-                    if pid.value in pids:
-                        found_window = hwnd
-                        return False
+            hwnd = None
+            try:
+                hwnd = FS.find_main_window(pids)
+                if not hwnd:
+                    dlg = FS.find_main_window(pids, allow_dialog=True)
+                    if dlg:
+                        dialog_since = dialog_since or time.monotonic()
+                        if time.monotonic() - dialog_since >= 3:
+                            hwnd = dlg
+                    else:
+                        dialog_since = None
+            except Exception:
+                hwnd = None
+            if hwnd:
+                self._game_hwnd = hwnd
+                _bring_to_front(hwnd)
                 return True
-
-            EnumWindows(EnumWindowsProc(foreach_window), 0)
-
-            if found_window:
-                self._game_hwnd = found_window
-                time.sleep(1) # Allow window to render its first frame
-                _bring_to_front(found_window)
-                return True
-                
-            time.sleep(0.5)
-            
+            stop_ev.wait(0.1)
         return False

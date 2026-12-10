@@ -235,7 +235,8 @@ chk("tarama: özel başlatıcı ilk aday, oynanır",
     and gm["mac"]["exes"][0] == cexe.replace("\\", "/"), str({k: gm["mac"][k] for k in ("platform", "exes", "runnable")}))
 calls.clear()
 r = api.launchGame("mac", 0, 5)
-chk("özel başlatıcı ile başlatma", r.get("ok") is True and calls and calls[0] == [cexe], str(calls[:1]))
+game_calls = [c for c in calls if "--overlay" not in c]     # kapı (overlay) oyundan önce başlatılır
+chk("özel başlatıcı ile başlatma", r.get("ok") is True and game_calls and game_calls[0] == [cexe], str(game_calls[:1]))
 api.stopGame()
 time.sleep(0.3)
 chk("clearCustomLauncher", api.clearCustomLauncher("mac").get("ok") is True)

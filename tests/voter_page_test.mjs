@@ -1,5 +1,6 @@
-// Telefon oy sayfası ("Tabela" düzeni): gerçek VotingServer + mobil tarayıcı.
-// Kontroller: oyun numarası + adı bandın en büyük öğesi, ekranda tek kategori + adım/özet,
+// Telefon oy sayfası ("Pusula" düzeni): gerçek VotingServer + mobil tarayıcı.
+// Kontroller: oyun numarası + adı sayfanın en büyük öğesi, pusula listesi (açık kategori tek,
+// puanlanan satır mühürlü, kalanlar boş daire), mühür mürekkebi kontrastı,
 // alt eylem çubuğu, kaydırınca üst şerit, oy gönderme + gönderildi ekranı, yeni oyun geçişi,
 // yenileyince kayıtlı puanlar, bant yazısı kontrastı, kod kapısı, isim kapısı (uçtan uca), ölçek 5.
 // Çalıştır: node tests/voter_page_test.mjs
@@ -57,7 +58,7 @@ try {
   chk('uzun oyun adı taşmıyor', nameOk);
   const noFs = await p.$eval('#gNo', e => parseFloat(getComputedStyle(e).fontSize));
   chk('oyun numarası bantta, addan büyük', (await p.textContent('#gNo')) === '01' && noFs > fs1, noFs + 'px');
-  chk('ölçek 5 → kategori başına 5 buton', (await p.$$('.cat-block:first-child .rating button')).length === 5);
+  chk('ölçek 5 → kategori başına 5 buton', (await p.$$('#sumList li:first-child .rating button')).length === 5);
   chk('ekranda tek kategori', (await p.$$eval('.cat-block', bs => bs.filter(b => b.offsetParent !== null).length)) === 1);
   chk('hata ayıklama satırı gizli', !(await p.isVisible('#dbg')));
   chk('başta Gönder yok, birincil düğme sıradaki kategori', !(await p.isVisible('#submitBtn')) && await p.isVisible('#nextCatBtn') && (await p.$eval('#submitBtn', e => e.disabled)));
@@ -68,6 +69,10 @@ try {
   for (let i = 0; i < 7; i++) {
     await p.click('.cat-block.cur .rating button:nth-child(' + (i % 5 + 1) + ')');
     if (i < 6) await p.click('#nextCatBtn');
+    if (i === 0) {
+      chk('puanlanan kategori mühürlü satıra indi', await p.isVisible('#sumList li:first-child .picked') && !(await p.isVisible('#sumList li:first-child .cat-block')));
+      chk('kalan kategoriler boş daire', await p.isVisible('#sumList li:last-child .pend'));
+    }
   }
   chk('ilerleme 7/7', (await p.textContent('#heroProg')).includes('7/7'), await p.textContent('#heroProg'));
   chk('özet listesinde puan görünür', (await p.textContent('#sumList li[data-cid="overall"] .picked')).startsWith('1'));
@@ -105,6 +110,17 @@ try {
       const a = lum(h), b = lum(ink), cr = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); w = Math.min(w, cr); }
     R.style.removeProperty('--accent'); jdInk(); return w; });
   chk('bant yazısı kontrastı her vurguda ≥4.5', worst >= 4.5, worst.toFixed(2));
+  // mühür mürekkebi (--stamp: numara, mühür, ilerleme) açık ve koyu kâğıtta okunur
+  const stampWorst = await p.evaluate(() => {
+    const R = document.documentElement, hex = ['#ff5a1f', '#5b34e6', '#ffe14a', '#9ad1f0', '#14213d', '#ffffff', '#777777', '#00f2ff'];
+    const lum = h => { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4)); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
+    const was = R.classList.contains('light'); let w = 99;
+    for (const light of [false, true]) { R.classList.toggle('light', light);
+      for (const h of hex) { R.style.setProperty('--accent', h); jdInk();
+        const st = R.style.getPropertyValue('--stamp').trim(), sh = getComputedStyle(R).getPropertyValue('--sheet').trim();
+        const a = lum(st), b = lum(sh); w = Math.min(w, (Math.max(a, b) + .05) / (Math.min(a, b) + .05)); } }
+    R.classList.toggle('light', was); R.style.removeProperty('--accent'); jdInk(); return w; });
+  chk('mühür mürekkebi kâğıtta ≥4.5 (açık+koyu, her vurgu)', stampWorst >= 4.5, stampWorst.toFixed(2));
 
   // kod kapısı
   const p2 = await ctx.newPage();

@@ -19,6 +19,7 @@ const log = [];
 const step = (n, ok, x='') => log.push(`${ok ? 'PASS' : 'FAIL'}  ${n}${x ? ' — ' + x : ''}`);
 
 // kart + sürüm tek kaynaktan
+await page.evaluate(()=>suTab('app')); // Pusula: güncelleme "Uygulama" sekmesinde
 step('update card renders', !!(await page.$('#suUpdCheck')));
 const sideVer = await page.textContent('#sideVersion');
 step('sidebar version from getAppInfo', sideVer.includes('v2.0.0'), sideVer);

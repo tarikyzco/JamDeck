@@ -36,6 +36,7 @@ const ranges = await page.$$('[data-grp-w]');
 step('weight sliders present', ranges.length === 3, `count=${ranges.length}`);
 
 // 4. toggle a group off updates CONFIG + class
+await page.evaluate(()=>vtTab('groups')); // Pusula: ayar sekmeleri
 await page.click('.group-row[data-grp="team"] input[data-grp-en="team"]');
 await page.waitForTimeout(150);
 const teamEnabled = await page.evaluate(() => CONFIG.voting.groups.team.enabled);
@@ -91,6 +92,7 @@ await typeCoef('[data-grp-win="jury"]', '80');
 const catRows = (await page.$$('.cat-row')).length;
 step('6 category rows render', catRows === 6, `count=${catRows}`);
 const catLen0 = await page.evaluate(()=>CONFIG.voting.categories.length);
+await page.evaluate(()=>vtTab('cats')); // Pusula: ayar sekmeleri
 await page.click('#voteAddCat'); await page.waitForTimeout(120);
 const catLenAdd = await page.evaluate(()=>CONFIG.voting.categories.length);
 step('add category', catLenAdd === catLen0+1 && (await page.$$('.cat-row')).length === catLen0+1, `len=${catLenAdd}`);
@@ -107,6 +109,7 @@ const accessSegs = (await page.$$('[data-grp-access]')).length;
 step('access segment per group', accessSegs === 3, `count=${accessSegs}`);
 const juryAccess0 = await page.evaluate(()=>CONFIG.voting.groups.jury.access);
 step('jury default access = codes', juryAccess0 === 'codes', juryAccess0);
+await page.evaluate(()=>vtTab('groups')); // Pusula: ayar sekmeleri
 await page.click('[data-grp-access="jury"] button[data-val="pin"]');
 await page.waitForTimeout(150);
 const juryAccessPin = await page.evaluate(()=>CONFIG.voting.groups.jury.access);
@@ -122,6 +125,7 @@ step('switch -> Codes shows code-count field', !!(await page.$('[data-grp-count=
 
 // 6. start server -> status chip ok; Online (funnel) public links appear after tunnel ready
 // (LAN modu kaldırıldı; tek yol Online. Mock funnel ~450ms'de public URL verir.)
+await page.evaluate(()=>vtTab('box')); // Pusula: ayar sekmeleri
 await page.click('#voteToggle');
 await page.waitForTimeout(1000);
 const statusOn = !!(await page.$('#voteStatus .chip-ok'));
@@ -145,6 +149,7 @@ step('current-game banner shows active game', curName.length > 0, `name="${curNa
 // 7c. codes panel: reveal one-time codes while server running
 await page.evaluate(()=>{ const c=document.querySelector('[data-grp-count="jury"]'); c.value=4; c.dispatchEvent(new Event('input',{bubbles:true})); });
 await page.waitForTimeout(150);
+await page.evaluate(()=>vtTab('groups')); // Pusula: ayar sekmeleri
 await page.click('[data-grp-codesbtn="jury"]');
 await page.waitForTimeout(400);
 const codeChips = (await page.$$('.vg-codes-panel[data-grp-panel="jury"] .code-chip')).length;
@@ -215,6 +220,7 @@ step('confirm -> resetVotes called', (await page.evaluate(() => Bridge ? Bridge.
 step('after reset live counter empties', !!(await page.$('#voteResults .vote-empty')));
 
 // 8. stop server -> status off, links cleared
+await page.evaluate(()=>vtTab('box')); // Pusula: ayar sekmeleri
 await page.click('#voteToggle');
 await page.waitForTimeout(300);
 const statusOff = !(await page.$('#voteStatus .chip-ok'));

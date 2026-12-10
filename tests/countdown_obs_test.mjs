@@ -49,18 +49,43 @@ async function openPage(transparent){
 let page = await openPage(false);
 const fx = await page.$eval('#fx', el => ({ cw: el.clientWidth, bw: el.width, disp: getComputedStyle(el).display }));
 step('effect canvas sized by controller (width set)', fx.cw > 0 && fx.bw > 800 && fx.disp !== 'none', JSON.stringify(fx));
-const digitsTxt = await page.$eval('#digits', el => el.textContent.replace(/\s/g,''));
+// birim etiketleri (saat/dakika/saniye) #digits içinde: yalnız rakam ve ayırıcıları oku
+const digitsTxt = await page.$eval('#digits', el => { const c = el.cloneNode(true); c.querySelectorAll('.cd-u').forEach(u => u.remove()); return c.textContent.replace(/\s/g,''); });
 step('digits show a countdown value', /\d\d:\d\d:\d\d/.test(digitsTxt), digitsTxt);
+// Pusula ölçeği: --t-clock = clamp(110px, 15vw, 300px) → 1400w'de ~210px (eski ~182px tavanının üstünde)
 const fpx = await page.$eval('#digits', el => parseFloat(getComputedStyle(el).fontSize));
-step('digits FILL width (grew past old ~182px cap on 1400w)', fpx > 230, `fontSize=${Math.round(fpx)}px`);
+step('digits sized to stage scale (past old ~182px cap on 1400w)', fpx > 200, `fontSize=${Math.round(fpx)}px`);
 const digitsW = await page.$eval('#digits', el => el.scrollWidth);
-step('digits span most of the screen width', digitsW > 1400 * 0.8, `w=${digitsW}`);
+step('digits span most of the screen width (with side margin)', digitsW > 1400 * 0.6 && digitsW <= 1400 * 0.92, `w=${digitsW}`);
+const st = await page.$eval('#stage', el => ({ cls: el.className, units: el.querySelectorAll('.cd-u').length,
+  font: getComputedStyle(el.querySelector('.cd-n')).fontFamily }));
+step('removed style "neon" falls back to Pusula with unit labels', /cd-style-pusula/.test(st.cls) && st.units === 3, JSON.stringify(st));
+step('Pusula digits use Alfa Slab One', /Alfa Slab One/.test(st.font), st.font);
+const bg = await page.evaluate(() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.documentElement).getPropertyValue('--stage-bg').trim()]);
+// tema zemini koyu (#050a14) → koyu sahne: vurgu %30 + karbon, düz hex (color-mix yok)
+step('dark stage background derived as plain hex', /^#[0-9a-f]{6}$/.test(bg[1]) && bg[1] !== '#00f2ff', JSON.stringify(bg));
 await page.close();
 
-// ── şeffaf (OBS overlay) mod: efekt kapalı ──
+// ── kayıtlı eski "tabela" kimliği bozulmaz ──
+CFG.countdown.style = 'tabela';
+page = await openPage(false);
+const tab = await page.$eval('#stage', el => el.className);
+step('saved style id "tabela" still renders (as Pusula)', /cd-style-pusula/.test(tab), tab);
+await page.close();
+CFG.countdown.style = 'pixel';
+page = await openPage(false);
+const pix = await page.$eval('#stage', el => [el.className, el.querySelectorAll('.cd-px').length]);
+step('other styles keep their id and character (pixel grid)', /cd-style-pixel/.test(pix[0]) && pix[1] >= 8, JSON.stringify(pix));
+await page.close();
+CFG.countdown.style = 'neon';
+
+// ── şeffaf (OBS overlay) mod: efekt kapalı, sol-alt plaka ──
 page = await openPage(true);
 const fxT = await page.$eval('#fx', el => getComputedStyle(el).display);
 step('transparent mode hides effect canvas', fxT === 'none', `display=${fxT}`);
+const plate = await page.evaluate(() => { const p = document.querySelector('.cd-plate'); const d = document.getElementById('digits');
+  return p && d ? { body: getComputedStyle(document.body).backgroundColor, txt: d.textContent.replace(/\s/g,''), b: p.getBoundingClientRect().bottom, l: p.getBoundingClientRect().left } : null; });
+step('transparent mode shows bottom-left plate over a clear page', !!plate && /\d\d:\d\d:\d\d/.test(plate.txt) && plate.body === 'rgba(0, 0, 0, 0)' && plate.l < 100 && plate.b > 800, JSON.stringify(plate));
 await page.close();
 
 await browser.close();

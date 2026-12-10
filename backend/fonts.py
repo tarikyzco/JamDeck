@@ -1,4 +1,4 @@
-"""Bundled UI fonts (Barlow + Barlow Condensed, SIL OFL 1.1), served offline.
+"""Bundled UI fonts (Sora + Alfa Slab One, SIL OFL 1.1), served offline.
 
 The desktop UI loads them straight from frontend/fonts/; the phone voter page
 and the OBS countdown page fetch them from their own HTTP servers at /fonts/<file>.
@@ -7,18 +7,14 @@ import sys
 from pathlib import Path
 
 FONT_FILES = (
-    "barlow-400.woff2", "barlow-500.woff2", "barlow-600.woff2",
-    "barlowc-600.woff2", "barlowc-700.woff2",
+    "sora-var.woff2", "alfaslab-400.woff2",
 )
 
 # @font-face block for pages served over HTTP (voter page, countdown page).
 # font-display:swap → text is readable immediately on a slow phone connection.
 FONT_FACE_CSS = (
-    '@font-face{font-family:"Barlow";src:url("/fonts/barlow-400.woff2") format("woff2");font-weight:400;font-display:swap}'
-    '@font-face{font-family:"Barlow";src:url("/fonts/barlow-500.woff2") format("woff2");font-weight:500;font-display:swap}'
-    '@font-face{font-family:"Barlow";src:url("/fonts/barlow-600.woff2") format("woff2");font-weight:600;font-display:swap}'
-    '@font-face{font-family:"Barlow Condensed";src:url("/fonts/barlowc-600.woff2") format("woff2");font-weight:600;font-display:swap}'
-    '@font-face{font-family:"Barlow Condensed";src:url("/fonts/barlowc-700.woff2") format("woff2");font-weight:700;font-display:swap}'
+    '@font-face{font-family:"Sora";src:url("/fonts/sora-var.woff2") format("woff2");font-weight:100 800;font-display:swap}'
+    '@font-face{font-family:"Alfa Slab One";src:url("/fonts/alfaslab-400.woff2") format("woff2");font-weight:400;font-display:swap}'
 )
 
 _cache = {}

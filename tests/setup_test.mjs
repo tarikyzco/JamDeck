@@ -91,6 +91,7 @@ step('mode segment switches back to dark', await page.evaluate(()=>document.docu
 
 // 9. language switch TR/EN
 // dil seçici artık 7 dilli açılır liste (eskiden TR/EN butonları)
+await page.evaluate(()=>suTab('app')); // Pusula: dil/dışa aktar "Uygulama" sekmesinde
 await page.selectOption('#suLang', 'en').catch(()=>{});
 await page.waitForTimeout(250);
 const saveLabel = await page.$eval('#suSave [data-t="save"]', el=>el.textContent).catch(()=>'');

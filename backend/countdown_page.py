@@ -28,148 +28,137 @@ PAGE = r"""<!doctype html>
 <link rel="icon" type="image/png" href="data:image/png;base64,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">
 <style>
 /*__FONTS__*/
-/* sahne kuralları frontend/index.html "EKRAN: countdown" bloğuyla AYNI; burada yalnız sayfa kabuğu farklı */
+/* PUSULA sahnesi. Sahne kuralları frontend/index.html "EKRAN: countdown" bloğuyla eşlenmeli; burada yalnız sayfa kabuğu farklı.
+   OBS'in gömülü Chromium'u eski olabilir: color-mix() YOK, türetilmiş renkler JS'te düz hex hesaplanıp :root'a yazılır. */
 :root{
-  --accent:#ff5a1f; --accent-ink:#111312; --accent-text:#ff5a1f; --accent-2:#1f7a8c;
-  --bg:#0d0e0d; --bg-2:#0d0e0d; --surface:#181a19; --text:#f2f4f1;   /* efekt motoru bunları okur */
-  --font-text:"Barlow","Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif;
-  --font-num:"Barlow Condensed","Barlow","Segoe UI","Yu Gothic UI",sans-serif;
-  --font-code:ui-monospace,"Cascadia Mono",Consolas,monospace;
-  --r:3px; --r-pict:2px;
+  --accent:#ff5a1f; --accent-ink:#141414; --accent-2:#1f7a8c;
+  --stage-bg:#ff5a1f; --stage-ink:#141414; --stage-soft:#e14f1d; --mark-bg:#141414; --mark-ink:#ff5a1f;
+  --fx-accent:#141414; --fx-accent2:#1f7a8c; --fx-text:#141414; --fx-bg:#ff5a1f;   /* efekt motoru bunları okur */
+  --f-ui:"Sora","Segoe UI","Yu Gothic UI","Meiryo",system-ui,sans-serif;
+  --f-num:"Alfa Slab One",Georgia,serif;
+  --f-serial:"Ubuntu Mono","Cascadia Mono",Consolas,ui-monospace,monospace;
+  --r:3px; --ease:cubic-bezier(.2,.8,.2,1);
 }
+:lang(ja){--f-ui:"Yu Gothic UI","Meiryo","Sora","Segoe UI",system-ui,sans-serif}
 *,*::before,*::after{box-sizing:border-box}
 *{margin:0;padding:0}
 html,body{height:100%}
-body{background:#0d0e0d; color:#f2f4f1; overflow:hidden; font-family:var(--font-text);
-  -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility}
+body{background:var(--stage-bg); color:var(--stage-ink); overflow:hidden; font-family:var(--f-ui);
+  letter-spacing:-.005em; font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility}
 body.transparent{background:transparent}
 /* arka plan fotoğrafı + efekt tuvali sahnenin ALTINDA, sabit (yeniden çizimde efekt sıfırlanmasın) */
-#cdBg{position:fixed; inset:0; z-index:0; display:none; pointer-events:none}
-#fx{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none}
+#cdBg{position:fixed; inset:0; z-index:0; display:none; pointer-events:none; background-size:cover; background-position:center}
+#cdBg::after{content:""; position:absolute; inset:0; background:rgba(0,0,0,var(--bg-dim,.22))}
+/* efekt yalnız sahne süsü: metnin arkasında, en fazla %35 */
+#fx{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; opacity:.35}
 body.transparent #cdBg{display:none !important}
-#frame{position:relative; z-index:1; width:100vw; height:100vh}
+#frame{position:relative; z-index:1; width:100vw; height:100vh; animation:cdIn .4s ease-out both}
+@keyframes cdIn{from{opacity:0}}
 #frame .cd-stage{background:transparent}
 @media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.001ms !important; animation-iteration-count:1 !important}
+  *,*::before,*::after{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition:none !important}
 }
-/* sahne her zaman koyu nötrlerle çizilir: karanlık salon + projektör; 9 eski stil koyu zemin için çizildi */
-.cd-dk{--bg:#0d0e0d; --surface:#181a19; --ink:#f2f4f1; --ink-2:#a8ada9; --hair:#353936; --field:#7d837f;
-  --ok:#5fd08a; --crit:#ff8478; --pict:#f2f4f1; --pict-ink:#0d0e0d;
-  --tint-2:color-mix(in srgb, #f2f4f1 12%, transparent); color-scheme:dark}
 .cd-frame{position:relative; width:100%; height:100%; container-type:size; overflow:hidden}
 .cd-stage{position:relative; width:100%; height:100%; display:grid; grid-template-rows:auto minmax(0,1fr) auto;
-  padding:4cqh 4cqw 3.6cqh; overflow:hidden; background:var(--bg); color:var(--ink); font-family:var(--font-text)}
-.cd-stage.is-transparent{background:transparent}
+  padding:4cqh 4cqw; overflow:hidden; background:var(--stage-bg); color:var(--stage-ink); font-family:var(--f-ui)}
 .cd-stage>*{position:relative; z-index:1; min-width:0}
 .cd-stage>.cd-bg,.cd-stage>.cd-fx{position:absolute; inset:0; z-index:0; pointer-events:none}
 .cd-bg{background-size:cover; background-position:center; background-repeat:no-repeat}
 .cd-bg::after{content:""; position:absolute; inset:0; background:rgba(0,0,0,var(--bg-dim,.22))}
-.cd-fx{width:100%; height:100%; display:block}
-.is-transparent>:is(.cd-bg,.cd-fx){display:none}
-/* üst sıra: sol logo · orta logo + jam adı · sağ logo */
-.cd-top{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:3cqw}
-.cd-side{display:flex; align-items:center; height:9cqh; min-width:0}
+.cd-fx{width:100%; height:100%; display:block; opacity:.35}
+
+/* üst sıra: sol logo · jam işareti/orta logo + jam adı · sağ logo */
+.cd-top{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:3cqw;
+  font-size:clamp(16px,2.4cqh,26px); line-height:1.2}
+.cd-side{display:flex; align-items:center; height:8cqh; min-width:0; opacity:.9}
 .cd-side.r{justify-content:flex-end}
 .cd-side img{max-height:100%; max-width:100%; object-fit:contain; display:block}
-.cd-mid{display:flex; align-items:center; justify-content:center; gap:1.6cqw; min-width:0; max-width:56cqw}
-.cd-mid img{max-height:12cqh; max-width:22cqw; object-fit:contain; display:block; flex:none}
-.cd-name{font:600 5.6cqh/1.05 var(--font-text); letter-spacing:-.015em; text-wrap:balance; overflow-wrap:anywhere; min-width:0}
-/* eski stiller: büyük orta logo; logo varken ad yazılmaz (ad yalnız logo yoksa tipografik durur) */
-.cd-stage:not(.cd-style-tabela) .cd-mid img{max-height:24cqh; max-width:46cqw}
-.cd-stage:not(.cd-style-tabela) .cd-mid img~.cd-name{display:none}
-.is-transparent .cd-name{display:none}
-/* orta: faz başlığı + sayaç (kullanıcı boyut/konum ayarı bu bloğu taşır) */
-.cd-body{display:grid; align-items:end; justify-items:center; min-height:0}
-.cd-style-tabela .cd-body{align-items:center}
-.cd-bottom{display:flex; flex-direction:column; align-items:center; gap:1.8cqh; min-width:0}
-.cd-style-tabela .cd-bottom{align-items:flex-start}
-.cd-phase{display:flex; align-items:center; gap:1.2cqw; font:600 3.6cqh/1.1 var(--font-text); color:var(--ink)}
+.cd-mid{display:flex; align-items:center; justify-content:center; gap:.6em; min-width:0; max-width:56cqw; font-size:1.3em}
+.cd-mid img{max-height:9cqh; max-width:24cqw; object-fit:contain; display:block; flex:none}
+.cd-mark{display:grid; place-items:center; flex:none; width:2.2em; height:2.2em; border-radius:50%;
+  background:var(--mark-bg); color:var(--mark-ink); font:.7em/1 var(--f-num); letter-spacing:0}
+.cd-name{font-weight:700; letter-spacing:-.015em; text-wrap:balance; overflow-wrap:anywhere; min-width:0}
+
+/* orta: faz başlığı + sayaç (kullanıcı boyut/konum ayarı .cd-bottom bloğunu taşır) */
+.cd-body{display:grid; align-items:center; justify-items:center; min-height:0}
+.cd-bottom{display:flex; flex-direction:column; align-items:center; gap:1.2cqh; min-width:0}
+.cd-phase{font:400 clamp(20px,3.7cqh,44px)/1.15 var(--f-ui); letter-spacing:-.01em; text-align:center}
 .cd-phase[hidden]{display:none}
-.cd-pict{display:grid; place-items:center; flex:none; width:5.4cqh; height:5.4cqh; border-radius:var(--r-pict);
-  background:var(--pict); color:var(--pict-ink)}
-.cd-pict svg{width:3.4cqh; height:3.4cqh; stroke-width:2}
-.is-transparent .cd-phase{background:var(--bg); padding:.8cqh 1.6cqw .8cqh .8cqh; border-radius:var(--r)}
-.cd-digit-wrap{position:relative}
-.cd-digits{position:relative; z-index:1; display:flex; font-family:var(--font-text); font-weight:600;
-  font-size:100px; line-height:1; letter-spacing:.02em; font-variant-numeric:tabular-nums; color:var(--ink)}
+.cd-digit-wrap{position:relative; --dpx:100px}
+.cd-digits{position:relative; z-index:1; display:flex; align-items:flex-start; justify-content:center;
+  font-family:var(--f-num); font-weight:400; font-size:100px; line-height:.9; letter-spacing:-.01em;
+  font-variant-numeric:tabular-nums; color:inherit; white-space:nowrap}
 /* sabit hane genişliği: rakam değişince sayaç yatayda OYNAMAZ */
 .cd-d,.cd-sep{display:inline-block; text-align:center}
-.cd-d{width:.64em}
-.cd-sep{width:.38em}
-.cd-ghost{display:none; position:absolute; inset:0; z-index:0; opacity:.1; pointer-events:none;
-  font-weight:600; line-height:1; letter-spacing:.02em; font-variant-numeric:tabular-nums}
+.cd-d{width:.72em}
+.cd-sep{width:.36em; opacity:.45}
+.cd-ghost{display:none; position:absolute; inset:0; z-index:0; opacity:.08; pointer-events:none;
+  justify-content:center; line-height:.9; font-variant-numeric:tabular-nums; white-space:nowrap}
 .cd-cursor{display:none}
 .cd-bar{display:none}
-.cd-done-msg{font:600 6cqh/1.1 var(--font-text); letter-spacing:-.015em; text-align:center;
-  background:var(--crit); color:#0d0e0d; padding:1.4cqh 2.4cqw; border-radius:var(--r)}
+.cd-idle{display:flex; align-items:center; gap:.7em; max-width:72cqw; font:400 clamp(20px,4cqh,44px)/1.3 var(--f-ui); text-align:left}
+.cd-pict{display:grid; place-items:center; flex:none; width:2.2em; height:2.2em; border-radius:50%;
+  border:3px solid currentColor; transform:rotate(-8deg); position:relative}
+.cd-pict::before{content:""; position:absolute; inset:4px; border-radius:50%; border:1.5px solid currentColor}
+.cd-pict svg{width:50%; height:50%}
+
+/* süre doldu: rakamlar söner, üstüne eğik çift çerçeveli mühür basılır */
+.cd-done-msg{position:absolute; z-index:2; left:50%; top:50%; max-width:92cqw;
+  font:700 calc(var(--dpx) * .2)/1.1 var(--f-ui); letter-spacing:-.015em; text-align:center; text-wrap:balance;
+  background:var(--stage-bg); color:var(--stage-ink); padding:.45em .8em;
+  border:.11em solid currentColor; outline:.04em solid currentColor; outline-offset:-.24em; border-radius:var(--r);
+  transform:translate(-50%,-50%) rotate(-4deg); animation:cdStamp .32s var(--ease) both}
+@keyframes cdStamp{0%{transform:translate(-50%,-50%) rotate(-4deg) scale(1.5); opacity:0}
+  60%{transform:translate(-50%,-50%) rotate(-4deg) scale(.94); opacity:1}
+  100%{transform:translate(-50%,-50%) rotate(-4deg) scale(1)}}
 .cd-done-msg[hidden]{display:none}
-.cd-stage.done:not(.cd-style-tabela) .cd-digits{color:var(--crit)}
-.cd-idle{display:flex; align-items:center; gap:1.4cqw; max-width:72cqw; font:600 4cqh/1.25 var(--font-text); color:var(--ink)}
+.cd-stage.done .cd-digits,.cd-stage.done .cd-ghost{opacity:.22}
+.cd-stage.done .cd-bottom>.cd-phase{visibility:hidden}   /* mühür aynı şeyi söylüyor; yer korunur */
 
-/* ── TABELA (varsayılan): vurgu plakası, hücre başına saat/dakika/saniye ── */
-.cd-style-tabela .cd-digits{display:inline-grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
-  background:var(--accent); color:var(--accent-ink); border-radius:var(--r);
-  font-family:var(--font-num); font-weight:700; letter-spacing:-.02em}
-.cd-cell{display:grid; align-content:start; gap:.07em; padding:.14em .16em .1em .12em; min-width:0}
-.cd-cell+.cd-cell{border-left:max(2px,.012em) solid color-mix(in srgb, var(--accent-ink) 82%, transparent)}
-.cd-n{display:block; line-height:.8; white-space:nowrap}
-.cd-u{display:block; font-family:var(--font-text); font-weight:600; font-size:max(14px,.09em); line-height:1.15; letter-spacing:0; white-space:nowrap}
-.cd-stage.done.cd-style-tabela .cd-digits{background:var(--ink); color:var(--bg)}
-.cd-stage.done.cd-style-tabela .cd-cell+.cd-cell{border-left-color:color-mix(in srgb, var(--bg) 45%, transparent)}
-.cd-style-tabela .cd-done-msg{display:none}
+/* ── PUSULA / NUMARATÖR (varsayılan; eski "tabela" kimliği buraya düşer): Alfa Slab hane + altında birim ── */
+.cd-style-pusula .cd-digits{gap:.06em}
+.cd-cell{display:grid; justify-items:center; min-width:0}
+.cd-n{display:flex; line-height:.9; white-space:nowrap}
+/* Alfa Slab'ın rakamları orantılı (tnum yok): sabit kutu, saniye değişince sayaç kaymaz */
+.cd-style-pusula .cd-d{width:.7em}
+.cd-u{display:block; font:400 max(14px,.1em)/1.2 var(--f-ui); letter-spacing:0; opacity:.8; margin-top:.1em; white-space:nowrap}
+.cd-style-pusula .cd-sep{width:auto; font-size:.67em; line-height:1.2; padding:0 .06em}
+
 /* alt cetvel: başlangıç · ilerleme · teslim */
-.cd-foot{display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:2cqw;
-  border-top:.4cqh solid var(--ink); padding-top:2cqh; font:500 2.6cqh/1.2 var(--font-text); white-space:nowrap}
-.cd-foot b{font-weight:600}
-.cd-track{height:1.4cqh; background:color-mix(in srgb, var(--ink) 18%, transparent)}
-.cd-track i{display:block; height:100%; width:0; background:var(--ink)}
-.cd-foot-done{font:600 5.4cqh/1 var(--font-text); letter-spacing:-.02em}
-.is-transparent .cd-foot{display:none}
+.cd-foot{display:grid; gap:1.3cqh}
+.cd-track{display:block; height:max(8px,1.1cqh); border-radius:99px; overflow:hidden; background:var(--stage-soft)}
+.cd-track i{display:block; height:100%; width:0; border-radius:99px; background:currentColor}
+.cd-foot-l{display:grid; grid-template-columns:1fr auto 1fr; gap:2cqw; font:400 clamp(14px,2.05cqh,22px)/1.2 var(--f-ui); opacity:.85; white-space:nowrap}
+.cd-foot-l>:last-child{text-align:right}
+.cd-foot-l>:nth-child(2){text-align:center}
 
-/* ── 9 kullanıcı stili (karakterleri korunur; yalnız token adları Tabela'ya çevrildi) ──
+/* ── diğer 7 kullanıcı stili: karakter korunur, Pusula sahnesine uyarlanır (parıltı/degrade yok) ──
    :is(.cd-digits,.cd-mini) hem sahnede hem stil seçici kartında geçerli */
-.cd-style-neon :is(.cd-digits,.cd-mini){color:var(--accent-text);
-  text-shadow:0 0 14px color-mix(in srgb, var(--accent) 75%, transparent),
-              0 0 60px color-mix(in srgb, var(--accent) 40%, transparent)}
-.cd-style-minimal :is(.cd-digits,.cd-mini){font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif; font-weight:200; letter-spacing:.02em}
-.cd-style-segment :is(.cd-digits,.cd-mini){font-family:var(--font-code); font-weight:700; color:#ff7a18;
-  text-shadow:0 0 16px rgba(255,122,24,.45)}
-.cd-style-segment .cd-ghost{display:flex; font-family:var(--font-code); font-weight:700; color:#ff7a18}
-/* Flip: kutu/kenarlık/orta çizgi YOK — düz beyaz, kalın rakamlar */
-.cd-style-flip :is(.cd-digits,.cd-mini){color:#ffffff; gap:.06em}
-/* Buz: kalın rakam, buz dolgu, koyu çerçeve, hafif parıltı */
-.cd-style-ice :is(.cd-digits,.cd-mini){font-family:Impact,"Arial Black","Segoe UI",sans-serif; font-weight:400;
-  letter-spacing:0; color:#e6f7ff; filter:drop-shadow(0 0 .07em rgba(140,210,255,.55)) drop-shadow(0 .03em 0 #05080f)}
-.cd-style-ice .cd-d{width:.56em}
-.cd-style-ice .cd-sep{width:.3em}
-.cd-style-ice :is(.cd-d,.cd-sep,.cd-mini){
-  background:linear-gradient(110deg,#bfe9ff 0%,#ffffff 30%,#8fd6ff 46%,#ffffff 52%,#bfe9ff 70%,#e9f9ff 100%);
-  background-size:260% 100%; background-position:100% 0;
-  -webkit-background-clip:text; background-clip:text; color:transparent;
-  -webkit-text-stroke:.032em #05080f;
-  animation:cdIceShine 7s ease-in-out infinite}
-@keyframes cdIceShine{0%,55%{background-position:100% 0} 100%{background-position:-160% 0}}
-.cd-stage.done.cd-style-ice :is(.cd-d,.cd-sep,.cd-mini){background:linear-gradient(180deg,#ffd0d6,#ff4d6d); -webkit-background-clip:text; background-clip:text; animation:none}
-.cd-style-terminal :is(.cd-digits,.cd-mini){font-family:var(--font-code); font-weight:700; color:#33ff66;
-  text-shadow:0 0 12px rgba(51,255,102,.55)}
-.cd-style-terminal.cd-stage::before{content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
-  background:repeating-linear-gradient(0deg, transparent 0 2px, rgba(0,0,0,.16) 2px 4px)}
-.cd-style-terminal .cd-cursor{display:inline-block; width:.45em; background:#33ff66; margin-left:.12em;
+.cd-style-minimal :is(.cd-digits,.cd-mini){font-family:var(--f-ui); font-weight:300; letter-spacing:-.02em; line-height:1}
+.cd-style-minimal .cd-d{width:.64em}
+.cd-style-minimal .cd-sep{width:.3em}
+.cd-style-segment :is(.cd-digits,.cd-mini){font-family:var(--f-serial); font-weight:700; letter-spacing:0; line-height:1}
+.cd-style-segment .cd-d{width:.6em}
+.cd-style-segment .cd-sep{width:.42em}
+.cd-style-segment .cd-ghost{display:flex; font-family:var(--f-serial); font-weight:700; line-height:1}
+/* Kayan kart: her hane mürekkep dolgulu kart, rakam zemin renginde */
+.cd-style-flip :is(.cd-digits,.cd-mini){font-family:var(--f-ui); font-weight:800; letter-spacing:0; gap:.05em; line-height:1}
+.cd-style-flip .cd-d{width:.74em; padding:.06em 0 .04em; background:var(--stage-ink); color:var(--stage-bg); border-radius:max(3px,.04em)}
+.cd-style-flip .cd-sep{width:.3em}
+.cd-style-terminal :is(.cd-digits,.cd-mini){font-family:var(--f-serial); font-weight:700; letter-spacing:0; line-height:1}
+.cd-style-terminal .cd-d{width:.6em}
+.cd-style-terminal .cd-sep{width:.5em; opacity:1}
+.cd-style-terminal .cd-cursor{display:inline-block; width:.5em; height:.1em; align-self:flex-end; margin:0 0 .08em .08em; background:currentColor;
   animation:cdBlink 1.1s steps(2,start) infinite}
-@keyframes cdBlink{50%{opacity:.12}}
+@keyframes cdBlink{50%{opacity:.15}}
 /* PIXEL (8-bit): rakamlar 5×7 piksel ızgarasından çizilir */
+.cd-style-pixel :is(.cd-digits,.cd-mini){gap:.12em}
 .cd-d.cd-px{width:.78em; height:1em; display:grid; grid-template-columns:repeat(5,1fr);
   grid-auto-rows:1fr; gap:7%; padding:.02em 0}
 .cd-px.sep{width:.5em}
-.cd-px i{border-radius:18%}
-.cd-px i.on{background:currentColor; box-shadow:0 0 .03em currentColor}
-.cd-style-pixel :is(.cd-digits,.cd-mini){color:var(--accent-text); gap:.12em}
-.cd-style-pixel.cd-stage::before{content:""; position:absolute; inset:0; z-index:2; pointer-events:none;
-  background:repeating-linear-gradient(0deg, transparent 0 3px, rgba(0,0,0,.12) 3px 6px)}
-.is-transparent.cd-stage::before{display:none}
-/* GLITCH: RGB ayrışması + aralıklı arıza sıçramaları */
-.cd-style-glitch :is(.cd-digits,.cd-mini){color:var(--ink);
-  text-shadow:.035em 0 var(--crit), -.035em 0 var(--accent);
+.cd-px i.on{background:currentColor}
+/* GLITCH: tek başına text-shadow taşıyan stil; ikinci renk + aralıklı sıçrama */
+.cd-style-glitch :is(.cd-digits,.cd-mini){text-shadow:.035em 0 var(--accent-2), -.035em 0 var(--glitch-b,#fff);
   animation:cdGlitch 2.4s steps(1) infinite}
 @keyframes cdGlitch{
   0%,84%,100%{transform:none}
@@ -178,15 +167,26 @@ body.transparent #cdBg{display:none !important}
   92%{transform:translate(.008em,0)}
   94%{transform:none}
 }
-/* HP BAR (RPG): kalan süre = can barı; azaldıkça yeşil→kırmızı */
-.cd-style-hpbar .cd-bar{display:block; width:min(72cqw,920px); border:2px solid var(--hair); border-radius:999px;
-  padding:4px; background:color-mix(in srgb, var(--surface) 75%, transparent)}
-.cd-bar i{display:block; height:clamp(14px,2.6cqh,26px); width:100%; border-radius:999px;
-  background:linear-gradient(90deg,#16a34a,#a3e635); transition:width .9s linear}
-.cd-bar.low i{background:linear-gradient(90deg,#dc2626,#f97316); animation:cdBlink 1s steps(2,start) infinite}
-.cd-style-hpbar :is(.cd-digits,.cd-mini){color:var(--ink)}
+/* CAN BARI: kalan süre = düz dolgulu çubuk */
+.cd-style-hpbar .cd-bar{display:block; width:min(72cqw,920px); border:max(2px,.3cqh) solid currentColor; border-radius:99px; padding:max(3px,.45cqh)}
+.cd-bar i{display:block; height:clamp(14px,2.6cqh,26px); width:100%; border-radius:99px; background:currentColor; transition:width .9s linear}
+.cd-bar.low i{opacity:.55}
 
-/* sahne ölçerek boyutlanır/yerleşir: geçiş OLMAMALI (ölçüm eski boyutu okurdu). HP bar dolumu kendi geçişini korur. */
+/* ── SAYDAM (OBS katmanı): yayının sol-altına binen plaka ── */
+.cd-plate{position:absolute; left:3cqw; bottom:5cqh; display:flex; align-items:stretch; max-width:94cqw;
+  box-shadow:0 12px 30px -12px rgba(0,0,0,.6); border-radius:var(--r); overflow:hidden}
+.cd-who{background:var(--accent); color:var(--accent-ink); padding:1.4cqh 1.4cqw; display:grid; align-content:center; gap:.3cqh;
+  font:400 clamp(14px,1.9cqh,20px)/1.25 var(--f-ui); min-width:0}
+.cd-who b{font-size:1.3em; font-weight:700; letter-spacing:-.015em; overflow-wrap:anywhere}
+.cd-t{background:#fff; color:#17181c; padding:1cqh 1.6cqw; display:grid; align-content:center; gap:.2cqh; min-width:0}
+.cd-t small{font:400 clamp(12px,1.6cqh,17px)/1.2 var(--f-ui); color:#5b5f69}
+.cd-t .cd-digits{font-size:clamp(40px,6.4cqh,72px); justify-content:flex-start; --stage-ink:#17181c; --stage-bg:#fff}
+.cd-t .cd-sep{opacity:1}
+.cd-t .cd-idle{font-size:clamp(14px,2.2cqh,22px); max-width:40cqw}
+.cd-t .cd-bar{display:none}
+.cd-pdone{font:700 clamp(22px,4.2cqh,44px)/1.15 var(--f-ui); letter-spacing:-.015em; max-width:44cqw; text-wrap:balance}
+
+/* sahne ölçerek boyutlanır/yerleşir: geçiş OLMAMALI (ölçüm eski boyutu okurdu). Can barı dolumu kendi geçişini korur. */
 .cd-stage :is(.cd-bottom,.cd-digit-wrap,.cd-digits,.cd-ghost,.cd-d,.cd-sep,.cd-phase,.cd-cell){transition:none !important}
 </style>
 </head>
@@ -206,9 +206,8 @@ if(TRANSPARENT) document.body.classList.add("transparent");
 function themeColors(){
   const cs=getComputedStyle(document.documentElement);
   const g=v=>cs.getPropertyValue(v).trim()||"#ffffff";
-  const acc=g("--accent");
-  return { accent:acc, accent2:(g("--accent-2")||acc), text:g("--text"),
-           bg:g("--bg"), bg2:(g("--bg-2")||g("--bg")), surface:g("--surface") };
+  const acc=g("--fx-accent"), bg=g("--fx-bg");
+  return { accent:acc, accent2:(g("--fx-accent2")||acc), text:g("--fx-text"), bg, bg2:bg, surface:bg };
 }
 function hexToRgb(hex){ hex=(hex||"#000").replace("#",""); if(hex.length===3) hex=hex.split("").map(c=>c+c).join("");
   const n=parseInt(hex.slice(0,6),16); return {r:(n>>16)&255,g:(n>>8)&255,b:n&255}; }
@@ -312,15 +311,15 @@ function applyEffect(){
   fxCtl.setEnabled(e.enabled!==false);
 }
 
-/* ── SAHNE MOTORU — frontend/index.html ile birebir (cdStageHTML / cdStageSync / cdStageFit …) ── */
-const CD_STYLE_IDS=["tabela","neon","minimal","segment","flip","terminal","pixel","glitch","hpbar","ice"];
-const CD_DEFAULT_STYLE="tabela";
-function cdStyleOf(cd){ return CD_STYLE_IDS.includes(cd&&cd.style)?cd.style:CD_DEFAULT_STYLE; }
+/* ── SAHNE MOTORU — frontend/index.html ile eşlenmeli (cdStageHTML / cdStageSync / cdStageFit …) ── */
+/* "pusula" = Numaratör (varsayılan). Kayıtlı eski kimlikler BOZULMAZ: "tabela" ve tasarımdan çıkan
+   "neon"/"ice" (parıltı/degrade) aynı Pusula görünümüne düşer. */
+const CD_STYLE_IDS=["pusula","minimal","segment","flip","terminal","pixel","glitch","hpbar"];
+const CD_STYLE_ALIAS={tabela:"pusula", neon:"pusula", ice:"pusula"};
+const CD_DEFAULT_STYLE="pusula";
+function cdStyleOf(cd){ const s=cd&&cd.style; const a=CD_STYLE_ALIAS[s]||s; return CD_STYLE_IDS.includes(a)?a:CD_DEFAULT_STYLE; }
 const CD_PICT={
-  clock:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
-  play:`<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M8 5v14l11-7z"/></svg>`,
-  flag:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><path d="M5 21V4h13l-3 4.5 3 4.5H5"/></svg>`,
-  copy:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><rect x="8" y="8" width="12" height="12"/><path d="M16 8V4H4v12h4"/></svg>`
+  clock:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5v4.5l3 2"/></svg>`
 };
 const CD_PIX={
   "0":"01110"+"10001"+"10011"+"10101"+"11001"+"10001"+"01110",
@@ -337,10 +336,12 @@ const CD_PIX={
   "-":"00000"+"00000"+"00000"+"01110"+"00000"+"00000"+"00000"
 };
 function cdEsc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
-function cdDigitsHTML(str,style,T){
-  if(style==="tabela"){
+/* compact: OBS plakası — birim etiketleri yok */
+function cdDigitsHTML(str,style,T,compact){
+  if(style==="pusula"&&!compact){
     const parts=str.split(":"), u=parts.length===4?["unit_d","unit_h","unit_m","unit_s"]:["unit_h","unit_m","unit_s"];
-    return parts.map((p,i)=>`<span class="cd-cell"><span class="cd-n">${p}</span><span class="cd-u">${cdEsc(T?T(u[i]):"")}</span></span>`).join("");
+    return parts.map((p,i)=>(i?`<span class="cd-sep">:</span>`:"")
+      +`<span class="cd-cell"><span class="cd-n">${[...p].map(d=>`<span class="cd-d">${d}</span>`).join("")}</span><span class="cd-u">${cdEsc(T?T(u[i]):"")}</span></span>`).join("");
   }
   if(style==="pixel")
     return [...str].map(ch=>{
@@ -365,6 +366,14 @@ function cdWhen(ms,lang){
   try{ return new Date(ms).toLocaleString(lang||undefined,{weekday:"long",hour:"2-digit",minute:"2-digit"}); }
   catch(e){ return new Date(ms).toLocaleString(); }
 }
+function cdPct(f,lang){
+  try{ return new Intl.NumberFormat(lang||undefined,{style:"percent",maximumFractionDigits:0}).format(f); }
+  catch(e){ return Math.round(f*100)+"%"; }
+}
+function cdInitials(name){
+  const w=String(name||"").trim().split(/\s+/).filter(x=>/^\p{L}/u.test(x));
+  return (w.length>1?w[0][0]+w[1][0]:(w[0]||"").slice(0,2)).toLocaleUpperCase();
+}
 function cdBgDim(cd){ const v=Number(cd&&cd.bgDim); return isNaN(v)||cd.bgDim==null?22:Math.max(0,Math.min(80,v)); }
 function cdBgBright(cd){ const v=Number(cd&&cd.bgBright); return isNaN(v)||cd.bgBright==null?100:Math.max(50,Math.min(200,v)); }
 function cdBgStyle(cd){ return `--bg-dim:${cdBgDim(cd)/100};filter:brightness(${cdBgBright(cd)/100})`; }
@@ -388,48 +397,66 @@ function cdScaledPx(autoPx,fitW,cd){
   const L=cdClockLayout(cd);
   return Math.max(24, Math.min(autoPx*L.s/100, Math.max(autoPx, fitW*1.04)));
 }
+function cdPhaseKey(phase){ return phase==="pre"?"pre":phase==="done"?"over":"main"; }
+/* saydam OBS katmanı: sol-alt plaka (vurgu: jam adı + teslim; beyaz: faz + süre) */
+function cdPlateHTML(c,st,style,id){
+  const cd=c.cd||{}, T=c.T, tm=cdTimes(cd);
+  const sub=tm?`${cdEsc(T("deadline"))} · ${cdEsc(cdWhen(tm.end,c.lang))}`:"";
+  const who=(c.jamName||sub)?`<div class="cd-who">${c.jamName?`<b>${cdEsc(c.jamName)}</b>`:""}${sub?`<span>${sub}</span>`:""}</div>`:"";
+  const t=st.phase==="idle"
+    ?`<div class="cd-t"><div class="cd-idle">${cdEsc(T("empty"))}</div></div>`
+    :st.phase==="done"
+    ?`<div class="cd-t"><small>${cdEsc(T("over"))}</small><b class="cd-pdone" role="status">${cdEsc(T("done"))}</b></div>`
+    :`<div class="cd-t"><small${id("phase")}${cd.showPhase===false?" hidden":""}>${cdEsc(T(cdPhaseKey(st.phase)))}</small>
+       <div class="cd-digit-wrap"><div class="cd-ghost"${id("ghost")} aria-hidden="true"></div><div class="cd-digits"${id("digits")}></div></div></div>`;
+  return `<div class="cd-plate${st.phase==="done"?" done":""}">${who}${t}</div>`;
+}
 function cdStageHTML(c,st){
   const cd=c.cd||{}, style=cdStyleOf(cd), T=c.T;
   const id=n=>c.ids==null?"":` id="${c.ids?c.ids+n[0].toUpperCase()+n.slice(1):n}"`;
+  const cls=`cd-stage cd-style-${style}${st.phase==="done"?" done":""}${c.transparent?" is-transparent":""}`;
+  if(c.transparent)
+    return `<div class="${cls}" data-phase="${st.phase}"${id("stage")}>${cdPlateHTML(c,st,style,id)}</div>`;
   const img=src=>src?`<img src="${cdEsc(src)}" alt="">`:"";
   const center=cd.logoCenter||c.jamLogo;
   const bg=(c.bg&&cd.background)?`<div class="cd-bg"${id("bg")} style="background-image:url('${cdEsc(cd.background)}');${cdBgStyle(cd)}"></div>`:"";
   const fx=c.fx?`<canvas class="cd-fx"${id("fx")}></canvas>`:"";
+  const ini=cdInitials(c.jamName);
+  const mark=center?img(center):(ini?`<span class="cd-mark" aria-hidden="true">${cdEsc(ini)}</span>`:"");
   const top=`<div class="cd-top"><div class="cd-side">${img(cd.logoLeft)}</div>
-    <div class="cd-mid">${img(center)}${c.jamName?`<span class="cd-name">${cdEsc(c.jamName)}</span>`:""}</div>
+    <div class="cd-mid">${mark}${c.jamName?`<span class="cd-name">${cdEsc(c.jamName)}</span>`:""}</div>
     <div class="cd-side r">${img(cd.logoRight)}</div></div>`;
   let body, foot="";
   if(st.phase==="idle"){
-    body=`<div class="cd-idle"><span class="cd-pict">${CD_PICT.clock}</span><span>${cdEsc(T("empty"))}</span></div>`;
+    body=`<div class="cd-idle"><span class="cd-pict" aria-hidden="true">${CD_PICT.clock}</span><span>${cdEsc(T("empty"))}</span></div>`;
   } else {
-    const pk=st.phase==="pre"?"play":st.phase==="done"?"flag":"clock";
-    const phk=st.phase==="pre"?"pre":st.phase==="done"?"over":"main";
     body=`<div class="cd-bottom"${id("bottom")}>
-      <div class="cd-phase"${id("phase")}${cd.showPhase===false?" hidden":""}><span class="cd-pict">${CD_PICT[pk]}</span><span class="cd-phase-t">${cdEsc(T(phk))}</span></div>
-      <div class="cd-digit-wrap"><div class="cd-ghost"${id("ghost")} aria-hidden="true"></div><div class="cd-digits"${id("digits")}></div></div>
+      <div class="cd-phase"${id("phase")}${cd.showPhase===false?" hidden":""}>${cdEsc(T(cdPhaseKey(st.phase)))}</div>
+      <div class="cd-digit-wrap"><div class="cd-ghost"${id("ghost")} aria-hidden="true"></div><div class="cd-digits"${id("digits")}></div>
+        <div class="cd-done-msg" role="status"${id("doneMsg")}${st.phase==="done"?"":" hidden"}>${cdEsc(T("done"))}</div></div>
       <div class="cd-bar"${id("bar")}><i></i></div>
-      <div class="cd-done-msg"${id("doneMsg")}${st.phase==="done"?"":" hidden"}>${cdEsc(T("done"))}</div>
     </div>`;
     const tm=cdTimes(cd);
-    if(style==="tabela"&&tm){
-      const w=ms=>`<b>${cdEsc(cdWhen(ms,c.lang))}</b>`;
-      const left=st.phase==="done"?`<span class="cd-foot-done">${cdEsc(T("done"))}</span>`
-        :`<span>${cdEsc(T(st.phase==="pre"?"starts":"started"))} ${w(tm.start)}</span>`;
-      const right=`<span>${cdEsc(T("deadline"))} ${w(tm.end)}${st.phase==="pre"?` · ${tm.hours} ${cdEsc(T("unit_h"))}`:""}</span>`;
-      foot=`<div class="cd-foot">${left}<span class="cd-track"><i></i></span>${right}</div>`;
+    if(tm){
+      const w=ms=>cdEsc(cdWhen(ms,c.lang));
+      const left=`<span>${cdEsc(T(st.phase==="pre"?"starts":"started"))} · ${w(tm.start)}</span>`;
+      const mid=st.phase==="pre"?`<span>${tm.hours} ${cdEsc(T("unit_h"))}</span>`:`<span class="cd-pct"></span>`;
+      const right=`<span>${cdEsc(T("deadline"))} · ${w(tm.end)}</span>`;
+      foot=`<div class="cd-foot"><span class="cd-track"><i></i></span><div class="cd-foot-l">${left}${mid}${right}</div></div>`;
     }
   }
-  const cls=`cd-stage cd-dk cd-style-${style}${st.phase==="done"?" done":""}${c.transparent?" is-transparent":""}`;
-  const sty=c.accentText?` style="--accent-text:${cdEsc(c.accentText)}"`:"";
-  return `<div class="${cls}" data-phase="${st.phase}"${id("stage")}${sty}>${bg}${fx}${top}<div class="cd-body">${body}</div>${foot}</div>`;
+  return `<div class="${cls}" data-phase="${st.phase}"${id("stage")}>${bg}${fx}${top}<div class="cd-body">${body}</div>${foot}</div>`;
 }
 function cdStageSync(el,c,st){
   if(!el||el.dataset.phase!==st.phase) return false;
   if(st.phase==="idle") return true;
   const cd=c.cd||{}, style=cdStyleOf(cd), tm=cdTimes(cd);
   const span=tm?tm.end-tm.start:48*3600e3;
+  const f=Math.max(0,Math.min(1,st.phase==="main"?1-st.deltaMs/span:st.phase==="done"?1:0));
   const tr=el.querySelector(".cd-track i");
-  if(tr){ const f=st.phase==="main"?1-st.deltaMs/span:st.phase==="done"?1:0; tr.style.width=(Math.max(0,Math.min(1,f))*100).toFixed(2)+"%"; }
+  if(tr) tr.style.width=(f*100).toFixed(2)+"%";
+  const pc=el.querySelector(".cd-pct");
+  if(pc){ const s=cdPct(Math.floor(f*100)/100,c.lang); if(pc.textContent!==s) pc.textContent=s; }
   const bar=el.querySelector(".cd-bar");
   if(bar){ let frac=st.phase==="main"?st.deltaMs/span:st.phase==="pre"?1:0; frac=Math.max(0,Math.min(1,frac));
     bar.classList.toggle("low", st.phase!=="pre"&&frac<=.25); bar.querySelector("i").style.width=(frac*100)+"%"; }
@@ -438,7 +465,8 @@ function cdStageSync(el,c,st){
   if(dg&&dg.dataset.v!==str){
     const lenChanged=(dg.dataset.v||"").length!==str.length;
     dg.dataset.v=str;
-    dg.innerHTML=cdDigitsHTML(str,style,c.T);
+    const compact=el.classList.contains("is-transparent");
+    dg.innerHTML=cdDigitsHTML(str,style,c.T,compact);
     const gh=el.querySelector(".cd-ghost");
     if(gh) gh.innerHTML=[...str].map(ch=>ch===":"?`<span class="cd-sep">:</span>`:`<span class="cd-d">8</span>`).join("");
     if(lenChanged) cdStageFit(el,cd);
@@ -447,20 +475,23 @@ function cdStageSync(el,c,st){
 }
 function cdStageFit(el,cd){
   const dg=el&&el.querySelector(".cd-digits"); if(!dg) return;
+  if(el.classList.contains("is-transparent")) return;   // plaka sabit ölçülü (CSS clamp)
   const W=el.clientWidth, H=el.clientHeight;
   if(W<80||H<80) return;   // küçültülmüş/gizli pencere: yanlış ölçü kalıcı olmasın
-  const tab=el.classList.contains("cd-style-tabela");
   const gh=el.querySelector(".cd-ghost"), bottom=el.querySelector(".cd-bottom"), body=el.querySelector(".cd-body");
+  const wrap=el.querySelector(".cd-digit-wrap");
   dg.style.fontSize="100px"; if(gh) gh.style.fontSize="100px";
   const w=dg.scrollWidth||1, h=dg.offsetHeight||100;
   const cs=getComputedStyle(el);
-  const availW=tab?W-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight):W*0.94;
+  const availW=W-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
   const fitW=100*availW/w;
   const other=bottom?Math.max(0,bottom.offsetHeight-h):0;
   const availH=(body?body.clientHeight:H*0.6)-other;
-  let px=Math.min(fitW, 100*availH/h, H*0.46);
+  /* Pusula ölçeği: --t-clock = clamp(110px, 15vw, 300px); kenarda nefes payı kalır. Büyütmek için boyut ayarı (%130'a kadar). */
+  let px=Math.min(fitW*0.9, 100*availH/h, H*0.46, Math.max(110, Math.min(W*0.15, 300)));
   px=cdScaledPx(Math.max(24,px), fitW, cd);
   dg.style.fontSize=px+"px"; if(gh) gh.style.fontSize=px+"px";
+  if(wrap) wrap.style.setProperty("--dpx", px+"px");
   cdPlaceBottom(bottom, el, cd);
 }
 
@@ -468,17 +499,17 @@ function cdStageFit(el,cd){
 /* yedek metinler: eski sunucu / eksik cdtext alanı için (asıl kaynak frontend/i18n.js → state.cdtext) */
 const L={
   tr:{pre:"Başlamasına", main:"Kalan süre", over:"Süre doldu", done:"Süre doldu. Teslim zamanı.",
-      empty:"Başlangıç zamanı ayarlanmadı — Sayaç sekmesinden kurun.",
+      empty:"Başlangıç zamanı ayarlanmadı. Sayaç bölümünden kurun.",
       unit_d:"gün", unit_h:"saat", unit_m:"dakika", unit_s:"saniye", started:"Başladı", starts:"Başlangıç", deadline:"Teslim"},
   en:{pre:"Starts in", main:"Time remaining", over:"Time's up", done:"Time's up. Submit now.",
-      empty:"No start time set — configure it in the Countdown tab.",
+      empty:"No start time set. Configure it in the Countdown section.",
       unit_d:"days", unit_h:"hours", unit_m:"minutes", unit_s:"seconds", started:"Started", starts:"Starts", deadline:"Deadline"}
 };
 let CFG=null, lastApplied="";
 function lang(){ return (CFG&&CFG.jam&&CFG.jam.language)||"tr"; }
 function strings(){ return Object.assign({}, L[lang()]||L.en, (CFG&&CFG.cdtext)||{}); }
 
-/* renk yardımcıları — frontend/index.html'deki inkOn/textSafe ile aynı (sahne her zaman koyu) */
+/* renk yardımcıları — Pusula türetmesi (DESIGN-taslak-pusula 2.1/2.2), düz hex (eski OBS Chromium'unda color-mix yok) */
 function normHex(hex){
   let c=String(hex||"").trim().replace("#","");
   if(c.length===3) c=c.split("").map(x=>x+x).join("");
@@ -490,12 +521,28 @@ function relLum(hex){
   return 0.2126*ch[0]+0.7152*ch[1]+0.0722*ch[2];
 }
 function contrastRatio(a,b){ const A=relLum(a),B=relLum(b); return (Math.max(A,B)+0.05)/(Math.min(A,B)+0.05); }
-function inkOn(hex){ return contrastRatio(hex,"#ffffff") > contrastRatio(hex,"#111312") ? "#ffffff" : "#111312"; }
+/* sabit parlaklık eşiği YOK: siyah/beyazdan vurguyla kontrastı yüksek olan */
+function inkOn(hex){ return contrastRatio(hex,"#141414") >= contrastRatio(hex,"#ffffff") ? "#141414" : "#ffffff"; }
 function mixHex(a,b,t){ const A=hexToRgb(a),B=hexToRgb(b),h=v=>Math.round(v).toString(16).padStart(2,"0");
   return "#"+h(A.r+(B.r-A.r)*t)+h(A.g+(B.g-A.g)*t)+h(A.b+(B.b-A.b)*t); }
-function textSafeDark(hex){
-  for(let t=0;t<=1.0001;t+=0.1){ const c=mixHex(hex,"#f2f4f1",t); if(contrastRatio(c,"#0d0e0d")>=4.5) return c; }
-  return "#f2f4f1";
+/* mod: ?mode=light|dark > theme.mode > tema zemininin parlaklığı */
+function stageMode(theme){
+  const q=qs.get("mode"); if(q==="light"||q==="dark") return q;
+  const m=theme&&theme.mode; if(m==="light"||m==="dark") return m;
+  const bg=normHex(theme&&theme.colors&&theme.colors.bg);
+  return bg&&relLum(bg)>0.4?"light":"dark";
+}
+/* sahne zemini — açık: vurgunun kendisi; koyu: vurgu %30 + karbon */
+function stageColors(acc,acc2,mode){
+  const accInk=inkOn(acc);
+  const bg=mode==="light"?acc:mixHex("#0c0d11",acc,0.30);
+  const ink=mode==="light"?accInk:"#ffffff";
+  return { "--accent":acc, "--accent-ink":accInk, "--accent-2":acc2,
+    "--stage-bg":bg, "--stage-ink":ink, "--stage-soft":mixHex(bg,ink,0.18),
+    "--mark-bg":mode==="light"?ink:acc, "--mark-ink":mode==="light"?bg:accInk,
+    "--glitch-b":mixHex(bg,ink,0.55),
+    /* efekt: açık sahnede vurgu rengi zeminle aynı → efekt mürekkeple çizilir */
+    "--fx-accent":mode==="light"?ink:acc, "--fx-accent2":acc2, "--fx-text":ink, "--fx-bg":bg };
 }
 
 function ctx(){
@@ -522,15 +569,16 @@ function render(){
 function apply(){
   if(!CFG) return;
   const cd=CFG.countdown||{};
-  const sig=JSON.stringify([CFG.theme&&CFG.theme.colors, cd, CFG.jam, CFG.cdtext,
+  const sig=JSON.stringify([CFG.theme, cd, CFG.jam, CFG.cdtext,
     CFG.effect&&[CFG.effect.name,CFG.effect.intensity,CFG.effect.enabled]]);
   if(sig===lastApplied) return;
   lastApplied=sig;
-  const colors=(CFG.theme&&CFG.theme.colors)||{};
+  const theme=CFG.theme||{}, colors=theme.colors||{};
   const acc=normHex(colors.accent)||"#ff5a1f", acc2=normHex(colors.accent2)||"#1f7a8c";
-  const rs=document.documentElement.style;
-  rs.setProperty("--accent",acc); rs.setProperty("--accent-ink",inkOn(acc));
-  rs.setProperty("--accent-text",textSafeDark(acc)); rs.setProperty("--accent-2",acc2);
+  const mode=stageMode(theme);
+  const root=document.documentElement, rs=root.style;
+  root.lang=lang(); root.dataset.mode=mode;
+  for(const [k,v] of Object.entries(stageColors(acc,acc2,mode))) rs.setProperty(k,v);
   applyEffect();   // launcher'daki arka plan efekti (renkler set edildikten SONRA)
   const bgEl=document.getElementById("cdBg");
   if(cd.background){ bgEl.style.backgroundImage=`url("${cd.background}")`; bgEl.style.display="block";
@@ -547,7 +595,7 @@ window.addEventListener("focus",refit);
 document.addEventListener("visibilitychange",()=>{ if(!document.hidden) refit(); });
 if(window.ResizeObserver) new ResizeObserver(refit).observe(document.getElementById("frame"));
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(refit);
-if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener("loadingdone",refit);   // Barlow ilk kullanımda yüklenir
+if(document.fonts&&document.fonts.addEventListener) document.fonts.addEventListener("loadingdone",refit);   // Sora / Alfa Slab ilk kullanımda yüklenir
 function tick(){
   if(!CFG) return;
   const st=computeState();

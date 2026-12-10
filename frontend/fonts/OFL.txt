@@ -1,4 +1,7 @@
-Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
+Sora — Copyright 2019 The Sora Project Authors (https://github.com/sora-xor/sora-font)
+Alfa Slab One — Copyright (c) 2011, JM Solé (http://jmsole.cl), with Reserved Font Name "Alfa Slab One"
+
+All of the font files in this folder (sora-var.woff2, alfaslab-400.woff2, alfaslab-400.ttf) are licensed under the SIL Open Font License, Version 1.1.
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

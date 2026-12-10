@@ -38,6 +38,15 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 ; NOT: LAN güvenlik duvarı görevi KALDIRILDI — oylama artık online (tünel/localhost),
 ; gelen-bağlantı (inbound) kuralına gerek yok → kurulumda UAC izni istenmez.
 
+[InstallDelete]
+; Eski sürümlerin Barlow yazı tipleri (Sora + Alfa Slab'a geçildi). Üstüne kurulumda
+; [Files] yalnız yeni dosyaları yazar; kalanları burada siliyoruz. PyInstaller onedir
+; düzeni {app}\_internal\frontend; eski/düz düzen için {app}\frontend de kapsanır.
+Type: files; Name: "{app}\_internal\frontend\fonts\barlow-*.woff2"
+Type: files; Name: "{app}\_internal\frontend\fonts\barlowc-*.woff2"
+Type: files; Name: "{app}\frontend\fonts\barlow-*.woff2"
+Type: files; Name: "{app}\frontend\fonts\barlowc-*.woff2"
+
 [Files]
 Source: "dist\JamDeck\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 

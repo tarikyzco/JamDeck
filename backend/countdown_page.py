@@ -84,6 +84,11 @@ body.transparent #cdBg{display:none !important}
 .cd-bottom{display:flex; flex-direction:column; align-items:center; gap:1.2cqh; min-width:0}
 .cd-phase{font:400 clamp(20px,3.7cqh,44px)/1.15 var(--f-ui); letter-spacing:-.01em; text-align:center}
 .cd-phase[hidden]{display:none}
+/* jam teması ("Tema: …"): sayacın altında; tema boşsa ya da başlamadan önce satır hiç yok */
+.cd-theme{font:400 clamp(18px,3cqh,36px)/1.25 var(--f-ui); letter-spacing:-.01em; text-align:center;
+  max-width:80cqw; text-wrap:balance; overflow-wrap:anywhere; margin-top:.6cqh}
+.cd-theme b{font-weight:700}
+.cd-stage.done .cd-theme{visibility:hidden}
 .cd-digit-wrap{position:relative; --dpx:100px}
 .cd-digits{position:relative; z-index:1; display:flex; align-items:flex-start; justify-content:center;
   font-family:var(--f-num); font-weight:400; font-size:100px; line-height:.9; letter-spacing:-.01em;
@@ -178,6 +183,7 @@ body.transparent #cdBg{display:none !important}
 .cd-who{background:var(--accent); color:var(--accent-ink); padding:1.4cqh 1.4cqw; display:grid; align-content:center; gap:.3cqh;
   font:400 clamp(14px,1.9cqh,20px)/1.25 var(--f-ui); min-width:0}
 .cd-who b{font-size:1.3em; font-weight:700; letter-spacing:-.015em; overflow-wrap:anywhere}
+.cd-who .cd-wtheme b{font-size:1em}
 .cd-t{background:#fff; color:#17181c; padding:1cqh 1.6cqw; display:grid; align-content:center; gap:.2cqh; min-width:0}
 .cd-t small{font:400 clamp(12px,1.6cqh,17px)/1.2 var(--f-ui); color:#5b5f69}
 .cd-t .cd-digits{font-size:clamp(40px,6.4cqh,72px); justify-content:flex-start; --stage-ink:#17181c; --stage-bg:#fff}
@@ -399,10 +405,18 @@ function cdScaledPx(autoPx,fitW,cd){
 }
 function cdPhaseKey(phase){ return phase==="pre"?"pre":phase==="done"?"over":"main"; }
 /* saydam OBS katmanı: sol-alt plaka (vurgu: jam adı + teslim; beyaz: faz + süre) */
+/* "Tema: …" — şablonun {t} yeri kalın; tema boşsa ya da başlamadan önceyse (tema açıklanmadı) yok */
+function cdThemeLine(c,st){
+  const th=String(c.jamTheme||"").trim();
+  if(!th||st.phase==="pre"||st.phase==="idle") return "";
+  const tpl=c.T("theme_line")||"{t}", k=tpl.indexOf("{t}");
+  return k<0?`${cdEsc(tpl)} <b>${cdEsc(th)}</b>`:`${cdEsc(tpl.slice(0,k))}<b>${cdEsc(th)}</b>${cdEsc(tpl.slice(k+3))}`;
+}
 function cdPlateHTML(c,st,style,id){
   const cd=c.cd||{}, T=c.T, tm=cdTimes(cd);
   const sub=tm?`${cdEsc(T("deadline"))} · ${cdEsc(cdWhen(tm.end,c.lang))}`:"";
-  const who=(c.jamName||sub)?`<div class="cd-who">${c.jamName?`<b>${cdEsc(c.jamName)}</b>`:""}${sub?`<span>${sub}</span>`:""}</div>`:"";
+  const th=cdThemeLine(c,st);
+  const who=(c.jamName||sub||th)?`<div class="cd-who">${c.jamName?`<b>${cdEsc(c.jamName)}</b>`:""}${th?`<span class="cd-wtheme">${th}</span>`:""}${sub?`<span>${sub}</span>`:""}</div>`:"";
   const t=st.phase==="idle"
     ?`<div class="cd-t"><div class="cd-idle">${cdEsc(T("empty"))}</div></div>`
     :st.phase==="done"
@@ -435,6 +449,7 @@ function cdStageHTML(c,st){
       <div class="cd-digit-wrap"><div class="cd-ghost"${id("ghost")} aria-hidden="true"></div><div class="cd-digits"${id("digits")}></div>
         <div class="cd-done-msg" role="status"${id("doneMsg")}${st.phase==="done"?"":" hidden"}>${cdEsc(T("done"))}</div></div>
       <div class="cd-bar"${id("bar")}><i></i></div>
+      ${(th=>th?`<div class="cd-theme"${id("theme")}>${th}</div>`:"")(cdThemeLine(c,st))}
     </div>`;
     const tm=cdTimes(cd);
     if(tm){
@@ -500,10 +515,10 @@ function cdStageFit(el,cd){
 const L={
   tr:{pre:"Başlamasına", main:"Kalan süre", over:"Süre doldu", done:"Süre doldu. Teslim zamanı.",
       empty:"Başlangıç zamanı ayarlanmadı. Sayaç bölümünden kurun.",
-      unit_d:"gün", unit_h:"saat", unit_m:"dakika", unit_s:"saniye", started:"Başladı", starts:"Başlangıç", deadline:"Teslim"},
+      unit_d:"gün", unit_h:"saat", unit_m:"dakika", unit_s:"saniye", started:"Başladı", starts:"Başlangıç", deadline:"Teslim", theme_line:"Tema: {t}"},
   en:{pre:"Starts in", main:"Time remaining", over:"Time's up", done:"Time's up. Submit now.",
       empty:"No start time set. Configure it in the Countdown section.",
-      unit_d:"days", unit_h:"hours", unit_m:"minutes", unit_s:"seconds", started:"Started", starts:"Starts", deadline:"Deadline"}
+      unit_d:"days", unit_h:"hours", unit_m:"minutes", unit_s:"seconds", started:"Started", starts:"Starts", deadline:"Deadline", theme_line:"Theme: {t}"}
 };
 let CFG=null, lastApplied="";
 function lang(){ return (CFG&&CFG.jam&&CFG.jam.language)||"tr"; }
@@ -525,7 +540,7 @@ function contrastRatio(a,b){ const A=relLum(a),B=relLum(b); return (Math.max(A,B
 function inkOn(hex){ return contrastRatio(hex,"#141414") >= contrastRatio(hex,"#ffffff") ? "#141414" : "#ffffff"; }
 function mixHex(a,b,t){ const A=hexToRgb(a),B=hexToRgb(b),h=v=>Math.round(v).toString(16).padStart(2,"0");
   return "#"+h(A.r+(B.r-A.r)*t)+h(A.g+(B.g-A.g)*t)+h(A.b+(B.b-A.b)*t); }
-/* mod: ?mode=light|dark > theme.mode > tema zemininin parlaklığı */
+/* mod: ?mode=light|dark > theme.mode (backend arayüzün GERÇEK modunu gönderir) > eski sunucu için zemin parlaklığı */
 function stageMode(theme){
   const q=qs.get("mode"); if(q==="light"||q==="dark") return q;
   const m=theme&&theme.mode; if(m==="light"||m==="dark") return m;
@@ -547,7 +562,7 @@ function stageColors(acc,acc2,mode){
 
 function ctx(){
   const S=strings(), jam=(CFG&&CFG.jam)||{};
-  return {cd:(CFG&&CFG.countdown)||{}, jamName:jam.name||"", jamLogo:jam.logo||null, lang:lang(),
+  return {cd:(CFG&&CFG.countdown)||{}, jamName:jam.name||"", jamLogo:jam.logo||null, jamTheme:jam.theme||"", lang:lang(),
           T:k=>S[k]||"", transparent:TRANSPARENT, ids:"", bg:false, fx:false};
 }
 function computeState(){

@@ -547,7 +547,13 @@ window.JAMDECK_I18N =
       "qr_people": "kişi bağlı",
       "qr_votes": "oy",
       "tu_closing": "Oyun {n} saniye içinde kapanıyor",
-      "close": "Kapat"
+      "close": "Kapat",
+      "gate_start": "Süreyi başlat",
+      "ll_gate_wait": "Süre başlatılmadı",
+      "ll_time_left": "Kalan",
+      "cd_theme_line": "Tema: {t}",
+      "dl_row_skip": "Zaten var",
+      "su_pv_sample": "Örnek · tıklanmaz"
     },
     "voter": {
       "voting_word": "Oylaması",
@@ -635,7 +641,8 @@ window.JAMDECK_I18N =
       "unit_s": "saniye",
       "started": "Başladı",
       "starts": "Başlangıç",
-      "deadline": "Teslim"
+      "deadline": "Teslim",
+      "theme_line": "Tema: {t}"
     },
     "vote_defaults": {
       "cat": {
@@ -1197,7 +1204,13 @@ window.JAMDECK_I18N =
       "qr_people": "connected",
       "qr_votes": "votes",
       "tu_closing": "The game closes in {n} s",
-      "close": "Close"
+      "close": "Close",
+      "gate_start": "Start the timer",
+      "ll_gate_wait": "Timer not started",
+      "ll_time_left": "Left",
+      "cd_theme_line": "Theme: {t}",
+      "dl_row_skip": "Already here",
+      "su_pv_sample": "Sample · not clickable"
     },
     "voter": {
       "voting_word": "Voting",
@@ -1285,7 +1298,8 @@ window.JAMDECK_I18N =
       "unit_s": "seconds",
       "started": "Started",
       "starts": "Starts",
-      "deadline": "Deadline"
+      "deadline": "Deadline",
+      "theme_line": "Theme: {t}"
     },
     "vote_defaults": {
       "cat": {
@@ -1847,7 +1861,13 @@ window.JAMDECK_I18N =
       "qr_people": "connectés",
       "qr_votes": "votes",
       "tu_closing": "Le jeu se ferme dans {n} s",
-      "close": "Fermer"
+      "close": "Fermer",
+      "gate_start": "Lancer le chrono",
+      "ll_gate_wait": "Chrono non lancé",
+      "ll_time_left": "Restant",
+      "cd_theme_line": "Thème : {t}",
+      "dl_row_skip": "Déjà là",
+      "su_pv_sample": "Aperçu · non cliquable"
     },
     "voter": {
       "voting_word": "Vote",
@@ -1935,7 +1955,8 @@ window.JAMDECK_I18N =
       "unit_s": "secondes",
       "started": "Débuté",
       "starts": "Début",
-      "deadline": "Rendu"
+      "deadline": "Rendu",
+      "theme_line": "Thème : {t}"
     },
     "vote_defaults": {
       "cat": {
@@ -2497,7 +2518,13 @@ window.JAMDECK_I18N =
       "qr_people": "verbunden",
       "qr_votes": "Stimmen",
       "tu_closing": "Das Spiel schließt in {n} s",
-      "close": "Schließen"
+      "close": "Schließen",
+      "gate_start": "Zeit starten",
+      "ll_gate_wait": "Zeit läuft noch nicht",
+      "ll_time_left": "Übrig",
+      "cd_theme_line": "Thema: {t}",
+      "dl_row_skip": "Schon da",
+      "su_pv_sample": "Beispiel · nicht klickbar"
     },
     "voter": {
       "voting_word": "Abstimmung",
@@ -2585,7 +2612,8 @@ window.JAMDECK_I18N =
       "unit_s": "Sekunden",
       "started": "Gestartet",
       "starts": "Start",
-      "deadline": "Abgabe"
+      "deadline": "Abgabe",
+      "theme_line": "Thema: {t}"
     },
     "vote_defaults": {
       "cat": {
@@ -3147,7 +3175,13 @@ window.JAMDECK_I18N =
       "qr_people": "conectados",
       "qr_votes": "votos",
       "tu_closing": "El juego se cierra en {n} s",
-      "close": "Cerrar"
+      "close": "Cerrar",
+      "gate_start": "Iniciar el tiempo",
+      "ll_gate_wait": "Tiempo sin iniciar",
+      "ll_time_left": "Quedan",
+      "cd_theme_line": "Tema: {t}",
+      "dl_row_skip": "Ya estaba",
+      "su_pv_sample": "Muestra · no se puede pulsar"
     },
     "voter": {
       "voting_word": "Votación",
@@ -3235,7 +3269,8 @@ window.JAMDECK_I18N =
       "unit_s": "segundos",
       "started": "Empezó",
       "starts": "Inicio",
-      "deadline": "Entrega"
+      "deadline": "Entrega",
+      "theme_line": "Tema: {t}"
     },
     "vote_defaults": {
       "cat": {
@@ -3797,7 +3832,13 @@ window.JAMDECK_I18N =
       "qr_people": "conectados",
       "qr_votes": "votos",
       "tu_closing": "O jogo fecha em {n} s",
-      "close": "Fechar"
+      "close": "Fechar",
+      "gate_start": "Iniciar o tempo",
+      "ll_gate_wait": "Tempo não iniciado",
+      "ll_time_left": "Restam",
+      "cd_theme_line": "Tema: {t}",
+      "dl_row_skip": "Já existe",
+      "su_pv_sample": "Exemplo · não clicável"
     },
     "voter": {
       "voting_word": "Votação",
@@ -3885,7 +3926,8 @@ window.JAMDECK_I18N =
       "unit_s": "segundos",
       "started": "Começou",
       "starts": "Início",
-      "deadline": "Entrega"
+      "deadline": "Entrega",
+      "theme_line": "Tema: {t}"
     },
     "vote_defaults": {
       "cat": {
@@ -4447,7 +4489,13 @@ window.JAMDECK_I18N =
       "qr_people": "人が接続中",
       "qr_votes": "票",
       "tu_closing": "あと{n}秒でゲームを終了します",
-      "close": "閉じる"
+      "close": "閉じる",
+      "gate_start": "タイマー開始",
+      "ll_gate_wait": "タイマー未開始",
+      "ll_time_left": "残り",
+      "cd_theme_line": "テーマ：{t}",
+      "dl_row_skip": "取得済み",
+      "su_pv_sample": "見本・クリック不可"
     },
     "voter": {
       "voting_word": "投票",
@@ -4535,7 +4583,8 @@ window.JAMDECK_I18N =
       "unit_s": "秒",
       "started": "開始",
       "starts": "開始",
-      "deadline": "締切"
+      "deadline": "締切",
+      "theme_line": "テーマ：{t}"
     },
     "vote_defaults": {
       "cat": {

@@ -214,6 +214,63 @@ def _deep_merge(base, override):
     return result
 
 
+def _hex_lum(hex_color):
+    c = str(hex_color or "").strip().lstrip("#")
+    if len(c) == 3:
+        c = "".join(ch * 2 for ch in c)
+    try:
+        r, g, b = (int(c[i:i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        return None
+    return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
+
+
+def resolve_ui_mode(theme):
+    """Arayüzün geçerli açık/koyu modu — frontend applyConfig/applyTheme ile aynı öncelik:
+    theme.uiMode (bant düğmesi) > hazır temanın modu (themeFromPreset theme.mode'a yazar) >
+    özel renklerde zemin parlaklığı > "dark"."""
+    theme = theme if isinstance(theme, dict) else {}
+    if theme.get("uiMode") in ("light", "dark"):
+        return theme["uiMode"]
+    preset = theme.get("preset")
+    if preset and preset != "custom" and theme.get("mode") in ("light", "dark"):
+        return theme["mode"]
+    lum = _hex_lum((theme.get("colors") or {}).get("bg"))
+    if lum is not None:
+        return "light" if lum > 0.5 else "dark"
+    return theme.get("mode") if theme.get("mode") in ("light", "dark") else "dark"
+
+
+def _overlay_number(n):
+    """Sunum sıra numarası → şerit için iki haneli metin; geçersizse None."""
+    try:
+        v = int(str(n).strip())
+    except (TypeError, ValueError):
+        return None
+    return f"{v:02d}" if 0 < v < 1000 else None
+
+
+def _fmt_minutes(total_secs, unit):
+    """Kapıdaki süre etiketi: tam dakika → "5 dk"; küsuratlı → dilden bağımsız "1:30"."""
+    total_secs = max(0, int(total_secs))
+    if total_secs and total_secs % 60 == 0:
+        return f"{total_secs // 60} {unit}".strip()
+    return f"{total_secs // 60}:{total_secs % 60:02d}"
+
+
+def jam_theme_text(jam):
+    """Sayaç sahnesindeki "Tema: …" satırı: Kurulum'daki "Tema / slogan" alanı.
+    Boş ya da dokunulmamış varsayılan ("Game Jam") ise satır gösterilmez."""
+    tag = str((jam or {}).get("tagline") or "").strip()
+    return "" if tag == DEFAULT_CONFIG["jam"]["tagline"] else tag
+
+
+try:
+    from backend.overlay import overlay_argv
+except ImportError:  # backend/ doğrudan sys.path'teyse
+    from overlay import overlay_argv
+
+
 ARCHIVE_EXTS = (".zip", ".rar", ".7z", ".tar.gz", ".tgz", ".tar", ".tar.bz2", ".tar.xz")
 _TAR_EXTS = (".tar.gz", ".tgz", ".tar", ".tar.bz2", ".tar.xz")
 _NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -316,6 +373,87 @@ def _itch_url_label(url):
         return (f"{slug} ({dev})" if slug and dev else (slug or dev or url))[:60]
     except Exception:
         return url[:60]
+
+
+_ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-_]")
+_CTRL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+_TQDM_RE = re.compile(r"^(?P<desc>.*?):\s*(?P<pct>\d+)%\|")
+_LOGPFX_RE = re.compile(r"(?=INFO:root:|WARNING:root:|ERROR:root:)")
+
+
+class ItchProgressParser:
+    """itch-dl (tqdm + logging) çıktısını arayüz olaylarına çevirir. Saf; test edilebilir.
+
+    - tqdm ilerleme çubukları \r ile aynı satırı yeniler ve iç içe çubuklar ESC[A (imleç yukarı)
+      kaçışı yazar → ANSI/denetim karakterleri temizlenir; çubuk satırları log olayında
+      "progress" anahtarı taşır (arayüz aynı çubuğun önceki satırının ÜSTÜNE yazar).
+    - Oyun sırası: "Games: n/N" çubuğu TAMAMLANAN oyun sayısıdır (indirilen oyun n+1'incidir);
+      eskiden satır numarası bundan alındığı için 1. ve 2. oyun ikisi de "01" oluyordu.
+      Artık her "Downloading <oyun>" ve "Skipping already-downloaded game" satırı sıradaki işi
+      başlatır → index = 1'den başlayan iş sırası; aynı oyunun birden çok dosyası (upload)
+      yeni satır açmaz.
+    """
+
+    def __init__(self):
+        self.index = 0      # şu an işlenen oyunun sırası (1'den)
+        self.total = 0
+        self.done = 0       # tamamlanan (tqdm n)
+        self.speed = ""
+        self.name = ""
+        self.skipped = False
+
+    def _progress(self, skipped=None):
+        if skipped is not None:
+            self.skipped = skipped
+        return ("download:progress", {
+            "current": self.index, "index": self.index, "total": self.total or max(1, self.index),
+            "done": self.done, "name": self.name, "speed": self.speed, "skipped": self.skipped})
+
+    def feed(self, raw):
+        out = []
+        text = _ANSI_RE.sub("", str(raw or ""))
+        for seg in re.split(r"[\r\n]+", text):
+            seg = _CTRL_RE.sub("", seg).strip()
+            if not seg:
+                continue
+            for line in _LOGPFX_RE.split(seg):
+                line = line.strip()
+                if line:
+                    out.extend(self._line(line))
+        return out
+
+    def _line(self, line):
+        out = []
+        bar = _TQDM_RE.match(line)
+        if bar:
+            desc = bar.group("desc").strip()
+            spd = re.search(r"(\d+(?:\.\d+)?\s*[kKMGT]?i?B/s)", line)
+            if desc == "Games":
+                m = re.search(r"\|\s*(\d+)/(\d+)\b", line)
+                if m and 0 < int(m.group(2)) < 5000:
+                    self.done, self.total = int(m.group(1)), int(m.group(2))
+            elif spd:
+                self.speed = spd.group(1)
+            if self.index:   # hız/tamamlanan değişti: üst sayaç + hız güncellensin (yeni satır açmaz)
+                out.append(self._progress())
+            out.append(("log", {"channel": "download", "level": "info", "line": line,
+                                "progress": desc[:120] or "bar"}))
+            return out
+        m = re.match(r"(?:INFO:root:)?Will process (\d+) URL", line)
+        if m:
+            self.total = int(m.group(1))
+        dm = re.search(r"Downloading\s+(https?://\S+)", line)
+        sk = re.search(r"Skipping already-downloaded game for URL:\s*(https?://\S+)", line)
+        if dm or sk:
+            self.index += 1
+            self.name = _itch_url_label((dm or sk).group(1))
+            self.speed = ""
+            out.append(self._progress(skipped=bool(sk)))
+        level = "warning" if line.startswith("WARNING") else ("error" if line.startswith("ERROR") else "info")
+        out.append(("log", {"channel": "download", "level": level,
+                            "line": re.sub(r"^(INFO|WARNING|ERROR):root:", "", line)}))
+        return out
+
 
 
 def _allow_foreground():
@@ -571,20 +709,36 @@ def _flatten_folder(folder):
                       if os.path.isfile(os.path.join(folder, i)) and not _is_sidecar(i)]
         if len(subdirs) == 1 and not real_files:
             inner = os.path.join(folder, subdirs[0])
+            # Sarmalayıcıyı önce benzersiz bir ada al: içindeki bir öge sarmalayıcıyla aynı adı
+            # taşıyabilir (itch slug'ı "unbunny", zip'in kök klasörü "UnBunny" — Windows'ta aynı
+            # yol). Eskiden bu çakışma "kopya" sanılıp OYUNUN KENDİSİ siliniyordu.
+            tmp = os.path.join(folder, "__jd_flat_%d" % os.getpid())
+            try:
+                os.rename(inner, tmp)
+                inner = tmp
+            except Exception:
+                break
             for c in os.listdir(inner):
                 src, dst = os.path.join(inner, c), os.path.join(folder, c)
                 try:
                     if os.path.exists(dst):
-                        # keep the root sidecar (e.g. metadata.json); drop the inner dup
-                        if os.path.isdir(src):
-                            shutil.rmtree(src, ignore_errors=True)
-                        else:
+                        # yalnız kökteki yan dosyanın (metadata.json, cover.*) iç kopyası atılır;
+                        # gerçek oyun içeriği asla silinmez (çakışırsa sarmalayıcıda kalır)
+                        if _is_sidecar(c) and os.path.isfile(src):
                             os.remove(src)
                     else:
-                        shutil.move(src, folder)
+                        shutil.move(src, dst)
                 except Exception:
                     pass
-            shutil.rmtree(inner, ignore_errors=True)
+            try:
+                os.rmdir(inner)          # yalnız boşsa silinir
+            except OSError:
+                # taşınamayan içerik kaldı: sarmalayıcıyı eski adına döndür, düzleştirmeyi bırak
+                try:
+                    os.rename(inner, os.path.join(folder, subdirs[0]))
+                except Exception:
+                    pass
+                break
             fixed += 1
         else:
             break
@@ -637,6 +791,8 @@ class JamDeckAPI:
         self._cancel_dl = False
         self._timer_stop = threading.Event()
         self._active_overlay = None
+        self._gate = None        # başlatma kapısı bekleniyorsa {"stop", "req", "dir"}
+        self._game_hwnd = None   # son oyunun ana penceresi (kapı monitörü + odak geri verme)
         self._voting = None  # VotingServer instance (lazy)
         self._voting_info = {}
         self._tunnel = None  # Cloudflare quick tunnel (internet voting)
@@ -894,35 +1050,13 @@ class JamDeckAPI:
                     creationflags=flags, cwd=games_dir,
                 )
                 self._active_process = proc
-                current = 0
-                total = 0
+                parser = ItchProgressParser()
 
                 for raw in proc.stdout:
                     if self._cancel_dl:
                         break
-                    # itch-dl'ın tqdm ilerleme çubuğu ile log mesajı aynı satıra yapışık
-                    # gelir ("Games: 8%|.. 1/13 [..]INFO:root:Downloading https://…") →
-                    # konsolda iki ayrı satır olarak göster
-                    for line in re.split(r"(?=INFO:root:|WARNING:root:|ERROR:root:)", raw.strip()):
-                        line = line.strip()
-                        if not line:
-                            continue
-                        m = re.search(r"\b(\d+)/(\d+)\b", line)
-                        if m and "Games:" in line:
-                            c, t = int(m.group(1)), int(m.group(2))
-                            if 0 < t < 2000:
-                                current, total = c, t
-                        spd_m = re.search(r"(\d+\.?\d*\s*[kKMGT]?B/s)", line)
-                        speed_str = spd_m.group(1) if spd_m else ""
-                        dm = re.search(r"Downloading\s+(https?://\S+)", line)
-                        if dm:
-                            self._emit("download:progress", {
-                                "current": current, "total": total or 1,
-                                "name": _itch_url_label(dm.group(1)), "speed": speed_str,
-                            })
-                        level = "warning" if line.startswith("WARNING") else ("error" if line.startswith("ERROR") else "info")
-                        self._emit("log", {"channel": "download", "level": level,
-                                           "line": re.sub(r"^(INFO|WARNING|ERROR):root:", "", line)})
+                    for ev, payload in parser.feed(raw):
+                        self._emit(ev, payload)
 
                 if self._cancel_dl:
                     # kullanıcı iptal etti: süreci kapat, "hata" değil "iptal" bildir
@@ -1273,7 +1407,10 @@ class JamDeckAPI:
             self._games[gameId]["name"] = name
         return {"ok": True}
 
-    def launchGame(self, gameId, exeIndex, minutes):
+    def launchGame(self, gameId, exeIndex, minutes, opts=None):
+        """opts (isteğe bağlı, eski 3 argümanlı çağrı da çalışır):
+        {"number": Sunum programındaki sıra no, "mode": "light"|"dark" arayüz modu}
+        → oyun üstü süre şeridine iletilir."""
         if gameId not in self._games:
             return {"ok": False, "error": "Game not found"}
 
@@ -1302,6 +1439,7 @@ class JamDeckAPI:
             except Exception as e:
                 return {"ok": False, "error": str(e)}
 
+        self._game_hwnd = None
         web_httpd = self._active_web_server  # this launch's server (None for exe)
         self._active_process = proc
         self._active_game_id = gameId
@@ -1332,8 +1470,17 @@ class JamDeckAPI:
         except (TypeError, ValueError):
             kill_delay = 5
         show_overlay = launcher.get("timerOverlay", True)
+        # süre sınırı uygulanan her modda (kill/warn/return) kapı çıkar; startGate=False eski davranış
+        use_gate = bool(launcher.get("startGate", True))
+        try:
+            app_txt = i18n_section("app", (cfg.get("jam", {}) or {}).get("language", "tr")) or {}
+        except Exception:
+            app_txt = {}
         kiosk_on = bool(launcher.get("kioskLock", True))
         accent = cfg.get("theme", {}).get("colors", {}).get("accent", "#00f2ff")
+        opts = opts if isinstance(opts, dict) else {}
+        ov_number = _overlay_number(opts.get("number"))
+        ov_mode = opts.get("mode") if opts.get("mode") in ("light", "dark") else resolve_ui_mode(cfg.get("theme"))
 
         try:
             total_secs = max(1, int(float(minutes) * 60))
@@ -1368,30 +1515,80 @@ class JamDeckAPI:
             if kiosk_on and not stop_ev.is_set():
                 self._kiosk_engage()
 
-            if show_overlay and not stop_ev.is_set():
+            # BAŞLATMA KAPISI: süre oyun açılınca değil, "Süreyi başlat"a basılınca başlar
+            # (yükleme süresi sunumdan yemez). Kapı + şerit aynı overlay alt sürecidir; başlama
+            # anını gate_dir/started dosyasına yazar. Arayüzden başlatma (startTimer) gate_dir/
+            # start.req yazar → kapı kapanır. Zaman aşımıyla kendiliğinden başlama YOK.
+            gate_dir = tempfile.mkdtemp(prefix="jd_gate_") if use_gate else None
+            gate_req = threading.Event()
+            my_gate = {"stop": stop_ev, "req": gate_req, "dir": gate_dir} if use_gate else None
+            self._gate = my_gate
+
+            def clear_gate():   # yalnız KENDİ kapımı temizle (yeni oyununkine dokunma)
+                if self._gate is my_gate:
+                    self._gate = None
+
+            if (use_gate or show_overlay) and not stop_ev.is_set():
                 flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
                 try:
                     args = [sys.executable]
                     if sys.executable.lower().endswith(("python.exe", "pythonw.exe")):
                         args.append(sys.argv[0])
-                    try:
-                        done_text = i18n_section("app", (cfg.get("jam", {}) or {}).get("language", "tr")).get("times_up") or ""
-                    except Exception:
-                        done_text = ""
-                    args.extend(["--overlay", str(total_secs / 60.0), accent, str(os.getpid())])
-                    if done_text:
-                        args.append(done_text)
+                    args.append("--overlay")
+                    args.extend(overlay_argv(
+                        total_secs / 60.0, accent, os.getpid(), app_txt.get("times_up") or "",
+                        number=ov_number, mode=ov_mode, gate=gate_dir,
+                        gate_label=app_txt.get("gate_start") or "Süreyi başlat" if use_gate else None,
+                        gate_title=(g.get("name") or "") if use_gate else None,
+                        gate_dur=_fmt_minutes(total_secs, app_txt.get("min_unit") or "dk") if use_gate else None,
+                        gate_hwnd=getattr(self, "_game_hwnd", None) if use_gate else None,
+                        strip=show_overlay))
                     overlay = subprocess.Popen(args, creationflags=flags)
                     self._active_overlay = overlay
                 except Exception:
                     pass
 
+            t0 = time.time()
+            if use_gate:
+                self._emit("timer:waiting", {"remaining": total_secs})
+                started_file = os.path.join(gate_dir, "started")
+                t0 = None
+                while not stop_ev.is_set():
+                    if os.path.exists(started_file):
+                        try:
+                            t0 = float(open(started_file, encoding="utf-8").read().strip())
+                        except (OSError, ValueError):
+                            t0 = None
+                        if t0 is not None:
+                            break
+                    if gate_req.is_set():
+                        t0 = my_gate.get("t0") or time.time()
+                        break
+                    if proc.poll() is not None:     # oyun kapı beklerken kapandı/çöktü
+                        clear_gate()
+                        self._emit("game:closed", {})
+                        kill_own_overlay()
+                        cleanup_web()
+                        shutil.rmtree(gate_dir, ignore_errors=True)
+                        return
+                    time.sleep(0.1)
+                if t0 is not None and not stop_ev.is_set():
+                    _bring_to_front(getattr(self, "_game_hwnd", None))
+            clear_gate()
+            if gate_dir:
+                # kapı arayüzden açıldıysa start.req'i overlay okusun diye dizini hemen silme
+                threading.Timer(3.0, lambda d=gate_dir: shutil.rmtree(d, ignore_errors=True)).start()
+
+            if not stop_ev.is_set():
+                self._emit("timer:started", {"remaining": total_secs})
+            # duvar saatine göre say: toplam süre tam (yavaş tik/uyku kaydırmaz)
+            end_at = (t0 or time.time()) + total_secs
             remaining = total_secs
             while remaining > 0 and not stop_ev.is_set():
                 self._emit("timer:tick", {"remaining": remaining})
-                if stop_ev.wait(1):
+                if stop_ev.wait(max(0.0, min(1.0, end_at - time.time() - (remaining - 1)))):
                     break
-                remaining -= 1
+                remaining = max(0, int(-(-(end_at - time.time()) // 1)))
                 if proc.poll() is not None:
                     self._emit("game:closed", {})
                     kill_own_overlay()
@@ -1485,6 +1682,21 @@ class JamDeckAPI:
                 k.stop()
             except Exception:
                 pass
+
+    def startTimer(self):
+        """Arayüzden "Süreyi başlat": bekleyen başlatma kapısını aç, süreyi şimdi başlat."""
+        gate = self._gate
+        if not gate or gate["stop"].is_set():
+            return {"ok": False, "error": "no_gate"}
+        gate.setdefault("t0", time.time())
+        if gate.get("dir"):
+            try:   # başlama anı dosyada: şerit api ile aynı andan saysın
+                with open(os.path.join(gate["dir"], "start.req"), "w", encoding="utf-8") as f:
+                    f.write(repr(gate["t0"]))
+            except OSError:
+                pass
+        gate["req"].set()
+        return {"ok": True}
 
     def stopGame(self):
         self._timer_stop.set()
@@ -2049,9 +2261,12 @@ class JamDeckAPI:
         lang = jam.get("language", "tr")
         return {
             "countdown": cfg.get("countdown", {}),
+            # theme: jam teması ("Tema: …" satırı; boşsa satır yok)
             "jam": {"name": jam.get("name"), "logo": jam.get("logo"),
-                    "language": lang},
-            "theme": {"colors": cfg.get("theme", {}).get("colors", {})},
+                    "language": lang, "theme": jam_theme_text(jam)},
+            # mode: arayüzün GERÇEK açık/koyu modu (sayfa artık zeminden tahmin etmez)
+            "theme": {"colors": cfg.get("theme", {}).get("colors", {}),
+                      "mode": resolve_ui_mode(cfg.get("theme"))},
             # launcher'daki arka plan efekti tarayıcı/OBS sayfasına da yansısın
             "effect": cfg.get("effect", {}),
             # tek kaynak i18n.json'dan çözülmüş sayaç metinleri (pre/main/done/empty)
@@ -2173,6 +2388,7 @@ class JamDeckAPI:
             EnumWindows(EnumWindowsProc(foreach_window), 0)
 
             if found_window:
+                self._game_hwnd = found_window
                 time.sleep(1) # Allow window to render its first frame
                 _bring_to_front(found_window)
                 return True

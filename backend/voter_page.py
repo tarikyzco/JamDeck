@@ -359,7 +359,7 @@ body[data-state="waiting"] #waitMsg{display:flex}
   </section>
 
   <section class="note" id="disabledMsg">
-    <span class="big-ic" aria-hidden="true"><svg class="ic"><use id="disabledIc" href="#i-ban"/></svg></span>
+    <span class="big-ic" aria-hidden="true"><svg class="ic"><use id="disabledIc" href="#i-lock"/></svg></span>
     <h1 id="disabledTitle"></h1>
     <p class="sub" id="disabledSub"></p>
   </section>
@@ -690,7 +690,7 @@ function setDisabledMsg(title,sub,icon){
 function renderGame(){
   const gate=document.getElementById('gate');
   if(groupId){ const gl=localGrpLabel(groupId,groupLabel); if(gl) document.getElementById('grpLabel').textContent=gl; }
-  if(!enabled){setState('closed');setDisabledMsg(S.closed_title,S.closed_sub,'#i-ban');return;}
+  if(!enabled){setState('closed');setDisabledMsg(S.closed_title,S.closed_sub,'#i-lock');return;}
   if(full){setState('full');setDisabledMsg(S.full_title,S.full_sub,'#i-users');return;}
   if(access!=='open'&&!authed){
     setState(access==='pin'?'gate-pin':(access==='names'?'gate-name':'gate-code'));

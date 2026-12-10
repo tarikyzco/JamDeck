@@ -118,12 +118,272 @@ def _pick_font(root, candidates=NUM_FONTS):
     return "Segoe UI"
 
 
+GATE_DIM = "#0c0d11"      # kapı perdesi: karbon, oyun arkada soluk görünür
+GATE_DIM_ALPHA = 0.76
+
+
+def _monitor_rects():
+    """[(x, y, w, h, primary)] — Windows'ta tüm monitörler; başka yerde boş liste."""
+    if sys.platform != "win32":
+        return []
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class MONITORINFO(ctypes.Structure):
+            _fields_ = [("cbSize", wintypes.DWORD), ("rcMonitor", wintypes.RECT),
+                        ("rcWork", wintypes.RECT), ("dwFlags", wintypes.DWORD)]
+        u32 = ctypes.windll.user32
+        out = []
+        PROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HMONITOR, wintypes.HDC,
+                                  ctypes.POINTER(wintypes.RECT), wintypes.LPARAM)
+
+        def cb(hmon, _hdc, _rc, _lp):
+            mi = MONITORINFO()
+            mi.cbSize = ctypes.sizeof(MONITORINFO)
+            if u32.GetMonitorInfoW(hmon, ctypes.byref(mi)):
+                r = mi.rcMonitor
+                out.append((hmon, r.left, r.top, r.right - r.left, r.bottom - r.top, bool(mi.dwFlags & 1)))
+            return True
+        u32.EnumDisplayMonitors(None, None, PROC(cb), 0)
+        return out
+    except Exception:
+        return []
+
+
+def _game_monitor(hwnd):
+    """Oyun penceresinin monitörü (x, y, w, h); bilinmiyorsa birincil monitör ya da None."""
+    mons = _monitor_rects()
+    if not mons:
+        return None
+    try:
+        import ctypes
+        u32 = ctypes.windll.user32
+        u32.MonitorFromWindow.restype = ctypes.c_void_p
+        h = int(hwnd) if hwnd not in (None, "") else u32.GetForegroundWindow()
+        hm = u32.MonitorFromWindow(ctypes.c_void_p(h), 1)   # MONITOR_DEFAULTTOPRIMARY
+        for m in mons:
+            if m[0] and hm and int(m[0]) == int(hm):
+                return m[1:5]
+    except Exception:
+        pass
+    prim = next((m for m in mons if m[5]), mons[0])
+    return prim[1:5]
+
+
+def _focus_game(hwnd):
+    """Kapı kapanınca odağı oyuna geri ver (ön plandaki süreç olduğumuz için izinli)."""
+    if sys.platform != "win32" or hwnd in (None, ""):
+        return
+    try:
+        import ctypes
+        u = ctypes.windll.user32
+        h = ctypes.c_void_p(int(hwnd))
+        if u.IsIconic(h):
+            u.ShowWindow(h, 9)       # SW_RESTORE
+        u.BringWindowToTop(h)
+        u.SetForegroundWindow(h)
+    except Exception:
+        pass
+
+
+def _write_started(gate_dir, t0):
+    """Başlama anını atomik yaz (api yarım dosya okumasın)."""
+    try:
+        tmp = os.path.join(gate_dir, "started.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write(repr(t0))
+        os.replace(tmp, os.path.join(gate_dir, "started"))
+    except Exception:
+        pass
+
+
+def _run_gate(root, gate_dir, on_start, label, title, dur, hwnd, num, mode,
+              accent, accent_ink, ui_family, num_family):
+    """Oyunun monitörünü kaplayan, girdiyi oyuna geçirmeyen başlatma kapısı.
+
+    İki pencere: soluk karbon perde (tüm monitör, tıklamaları yutar) + üstünde opak kâğıt plaka
+    (oyun no · ad, vurgu renkli tek "Süreyi başlat" düğmesi, süre). İkisi de en üstte; oyun
+    kendini öne iterse diye en üstte olma her 400 ms yeniden istenir.
+    """
+    sheet, text, muted, rule = SHEET.get(mode if mode in SHEET else "dark")
+    mon = _game_monitor(hwnd)
+    if mon is None:
+        mon = (0, 0, root.winfo_screenwidth(), root.winfo_screenheight())
+    mx, my, mw, mh = mon
+    done = {"v": False}
+
+    dim = tk.Toplevel(root)
+    dim.overrideredirect(True)
+    dim.configure(bg=GATE_DIM, cursor="arrow")
+    dim.geometry(f"{mw}x{mh}+{mx}+{my}")
+    try:
+        dim.attributes("-alpha", GATE_DIM_ALPHA)
+    except Exception:
+        pass
+    dim.attributes("-topmost", True)
+
+    plate = tk.Toplevel(root)
+    plate.overrideredirect(True)
+    plate.configure(bg=rule)
+    plate.attributes("-topmost", True)
+    inner = tk.Frame(plate, bg=sheet, padx=56, pady=40)
+    inner.pack(padx=1, pady=1)
+
+    head = " · ".join(x for x in (num, str(title or "").strip()) if x)
+    if head:
+        tk.Label(inner, text=head, bg=sheet, fg=muted, font=(ui_family, -20),
+                 wraplength=min(900, mw - 200), justify="center").pack(pady=(0, 22))
+    btn = tk.Label(inner, text=str(label or "Süreyi başlat"), bg=accent, fg=accent_ink,
+                   font=(ui_family, -40, "bold"), padx=48, pady=20, cursor="hand2",
+                   highlightthickness=0, bd=0)
+    btn.pack()
+    if dur:
+        tk.Label(inner, text=str(dur), bg=sheet, fg=muted, font=(num_family, -26)).pack(pady=(22, 0))
+
+    plate.update_idletasks()
+    pw, ph = plate.winfo_reqwidth(), plate.winfo_reqheight()
+    plate.geometry(f"{pw}x{ph}+{mx + (mw - pw) // 2}+{my + (mh - ph) // 2}")
+
+    def start(_e=None, t0=None):
+        if done["v"]:
+            return "break"
+        done["v"] = True
+        t0 = t0 or time.time()
+        _write_started(gate_dir, t0)
+        for w in (plate, dim):
+            try:
+                w.destroy()
+            except Exception:
+                pass
+        _focus_game(hwnd)
+        try:
+            on_start(t0)
+        except Exception:
+            # şerit kurulamadıysa görünmez bir Tk süreci asla geride kalmasın
+            try:
+                root.destroy()
+            except Exception:
+                pass
+        return "break"
+
+    for w in (btn,):
+        w.bind("<Button-1>", start)
+    for w in (dim, plate):
+        w.bind("<Return>", start)
+        w.bind("<KP_Enter>", start)
+        w.bind("<space>", start)
+
+    req = os.path.join(gate_dir, "start.req")
+
+    def keep_on_top():
+        if done["v"]:
+            return
+        if not os.path.isdir(gate_dir):
+            # api kapı dizinini sildi (oyun kapandı / yeni oyun / durdur) ya da hiç yok: sahipsiz
+            # kalma — ebeveyn izleyicisinden bağımsız ikinci emniyet
+            root.destroy()
+            return
+        if os.path.exists(req):          # arayüzden "Süreyi başlat" (içerik: api'nin başlama anı)
+            try:
+                t_req = float(open(req, encoding="utf-8").read().strip())
+            except (OSError, ValueError):
+                t_req = None
+            start(t0=t_req)
+            return
+        try:
+            dim.attributes("-topmost", True)
+            plate.attributes("-topmost", True)
+            dim.lift()
+            plate.lift()
+        except Exception:
+            return
+        root.after(150, keep_on_top)
+
+    def grab_focus():
+        if not done["v"]:
+            try:
+                plate.focus_force()
+                btn.focus_set()
+            except Exception:
+                pass
+
+    root.after(50, grab_focus)
+    root.after(600, grab_focus)
+    root.after(150, keep_on_top)
+
+
+OVERLAY_FLAGS = ("minutes", "accent", "parent", "done", "number", "mode",
+                 "gate", "gate-label", "gate-title", "gate-dur", "gate-hwnd", "strip")
+
+
+def overlay_argv(minutes, accent, parent_pid=None, done_text=None, number=None, mode=None,
+                 gate=None, gate_label=None, gate_title=None, gate_dur=None, gate_hwnd=None, strip=None):
+    """`--overlay`'den SONRA gelecek argümanlar: adlı ve `--ad=değer` biçiminde.
+
+    Konumsal biçim kırılgandı (done_text isteğe bağlı olduğundan ondan sonra gelen her şey
+    kayardı). `=` biçimi, "-" ile başlayan değerleri (ör. yerelleştirilmiş metin) de güvenle taşır.
+    Boş/None değerler hiç yazılmaz.
+    """
+    vals = {"minutes": minutes, "accent": accent, "parent": parent_pid,
+            "done": done_text, "number": number, "mode": mode,
+            "gate": gate, "gate-label": gate_label, "gate-title": gate_title, "gate-dur": gate_dur,
+            "gate-hwnd": gate_hwnd, "strip": None if strip is None else int(bool(strip))}
+    return [f"--{k}={vals[k]}" for k in OVERLAY_FLAGS if vals[k] not in (None, "")]
+
+
+def parse_overlay_argv(args):
+    """`--overlay`'den sonraki argümanları run_overlay anahtar sözcüklerine çevirir.
+
+    Yeni biçim: --minutes=5 --accent=#hex --parent=PID --done=METİN --number=03 --mode=light
+    (`--ad değer` de kabul edilir). Eski konumsal biçim (eski sürüm / elle çalıştırma) korunur:
+    DAKİKA [VURGU [PID [BİTTİ_METNİ]]]. Tanınmayan bayraklar yok sayılır.
+    """
+    args = list(args or [])
+    out = {"minutes_str": "5", "accent_color": "#00f2ff", "parent_pid": None,
+           "done_text": None, "number": None, "mode": None,
+           "gate_dir": None, "gate_label": None, "gate_title": None, "gate_dur": None,
+           "gate_hwnd": None, "strip": True}
+    key_of = {"minutes": "minutes_str", "accent": "accent_color", "parent": "parent_pid",
+              "done": "done_text", "number": "number", "mode": "mode",
+              "gate": "gate_dir", "gate-label": "gate_label", "gate-title": "gate_title",
+              "gate-dur": "gate_dur", "gate-hwnd": "gate_hwnd", "strip": "strip"}
+    if not args or not str(args[0]).startswith("--"):
+        for k, v in zip(("minutes_str", "accent_color", "parent_pid", "done_text"), args):
+            out[k] = v
+        return out
+    i = 0
+    while i < len(args):
+        a = str(args[i])
+        i += 1
+        if not a.startswith("--"):
+            continue
+        name, eq, val = a[2:].partition("=")
+        if not eq:
+            if i < len(args) and not str(args[i]).startswith("--"):
+                val = args[i]
+                i += 1
+            else:
+                val = ""
+        if name in key_of:
+            out[key_of[name]] = val
+    if out["mode"] not in ("light", "dark"):
+        out["mode"] = None
+    out["strip"] = str(out["strip"]).strip().lower() not in ("0", "false", "no", "")
+    return out
+
+
 def run_overlay(minutes_str, accent_color="#ff5a1f", parent_pid=None, done_text=None,
-                number=None, mode=None):
-    """Oyunun üstünde kalan süre şeridi.
+                number=None, mode=None, gate_dir=None, gate_label=None, gate_title=None,
+                gate_dur=None, gate_hwnd=None, strip=True):
+    """Oyunun üstünde kalan süre şeridi (+ isteğe bağlı başlatma kapısı).
 
     number: sahnedeki oyunun sıra numarası (isteğe bağlı; verilmezse yalnız süre görünür).
     mode: "light" | "dark" düzenleyici teması (verilmezse koyu karbon şerit: oyun üstünde sakin durur).
+    gate_dir: verilirse önce oyunun ekranını kaplayan "Süreyi başlat" kapısı çıkar; süre ancak
+      düğmeye (ya da Enter/Boşluk) basınca ya da api gate_dir/start.req yazınca başlar. Başlama
+      anı gate_dir/started dosyasına (epoch sn) yazılır — api asıl zamanlayıcıyı buradan başlatır.
+    strip: False → kapıdan sonra şerit gösterilmez, süreç kapı geçilince çıkar.
     """
     parent_alive = _parent_watcher(parent_pid)
     try:
@@ -217,6 +477,17 @@ def run_overlay(minutes_str, accent_color="#ff5a1f", parent_pid=None, done_text=
 
     end_time = time.time() + (minutes * 60)
 
+    def start_strip(t0):
+        nonlocal end_time
+        end_time = t0 + minutes * 60
+        if not strip:
+            root.destroy()
+            return
+        root.deiconify()
+        root.attributes("-topmost", True)
+        update()
+
+
     def update():
         rem = int(end_time - time.time())
         if rem <= 0:
@@ -257,5 +528,14 @@ def run_overlay(minutes_str, accent_color="#ff5a1f", parent_pid=None, done_text=
         label.config(text=f"{m:02d}:{s:02d}")
         root.after(200, update)
 
+    if gate_dir:
+        root.withdraw()
+        _run_gate(root, gate_dir, start_strip, gate_label, gate_title, gate_dur, gate_hwnd,
+                  num, mode, accent_color, accent_ink, ui_family, family)
+        root.mainloop()
+        return
+    if not strip:   # kapısız + şeritsiz: yapacak iş yok
+        root.destroy()
+        return
     update()
     root.mainloop()

@@ -59,7 +59,7 @@ def wait(cond, timeout):
 
 
 def start(minutes, pid):
-    return subprocess.Popen(BASE + ["--overlay", str(minutes), "#00f2ff", str(pid)])
+    return spawn(BASE + ["--overlay", str(minutes), "#00f2ff", str(pid)])
 
 
 def post(p, *messages):
@@ -102,9 +102,36 @@ overlay.run_overlay("5" if early else "0.03", "#00f2ff")
 """
 
 
+def check_argv():
+    """Komut satırı biçimi: adlı bayraklar + eski konumsal biçim (saf fonksiyon, pencere yok)."""
+    sys.path.insert(0, str(ROOT))
+    from backend.overlay import overlay_argv, parse_overlay_argv
+    a = overlay_argv(2.5, "#ff5a1f", 99, "-Süre bitti", number="07", mode="light")
+    r = parse_overlay_argv(a)
+    step("adlı biçim gidiş-dönüş", r == {"minutes_str": "2.5", "accent_color": "#ff5a1f", "parent_pid": "99",
+                                       "done_text": "-Süre bitti", "number": "07", "mode": "light",
+                                       "gate_dir": None, "gate_label": None, "gate_title": None,
+                                       "gate_dur": None, "gate_hwnd": None, "strip": True}, str(r))
+    r = parse_overlay_argv(overlay_argv(5, "#000", 1, "Bitti", gate="C:/t/g", gate_label="Süreyi başlat",
+                                        gate_title="Oyun: -x", gate_dur="5 dk", gate_hwnd=123, strip=False))
+    step("kapı bayrakları gidiş-dönüş", (r["gate_dir"], r["gate_label"], r["gate_title"], r["gate_dur"], r["gate_hwnd"], r["strip"])
+         == ("C:/t/g", "Süreyi başlat", "Oyun: -x", "5 dk", "123", False), str(r))
+    r = parse_overlay_argv(overlay_argv(5, "#000", 1, None, number="03"))
+    step("bitti metni yokken numara kaymaz", r["number"] == "03" and r["done_text"] is None, str(r))
+    r = parse_overlay_argv(["--minutes", "3", "--mode", "dark", "--bilinmeyen=1"])
+    step("'--ad değer' + bilinmeyen bayrak", r["minutes_str"] == "3" and r["mode"] == "dark", str(r))
+    r = parse_overlay_argv(["--mode=mor"])
+    step("geçersiz mod düşer", r["mode"] is None, str(r))
+    r = parse_overlay_argv(["4", "#00f2ff", "123", "Time's up"])
+    step("eski konumsal biçim", (r["minutes_str"], r["parent_pid"], r["done_text"], r["number"]) == ("4", "123", "Time's up", None), str(r))
+    r = parse_overlay_argv([])
+    step("argümansız varsayılan", r["minutes_str"] == "5" and r["parent_pid"] is None, str(r))
+
+
 def main():
+    check_argv()
     me = os.getpid()
-    parent = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    parent = spawn([sys.executable, "-c", "import time; time.sleep(60)"])
 
     p = start(5, parent.pid)
     step("sayaç penceresi açıldı", wait(lambda: find_windows(p.pid), 15))
@@ -118,6 +145,18 @@ def main():
     step("ana süreç ölünce kapanıyor", wait(lambda: p.poll() is not None, 5), p.poll())
     if p.poll() is None:
         p.kill()   # hata durumunda sahipsiz sayaç test koşucusunu asılı bırakmasın
+
+    # yeni adlı biçim: numaralı şerit (200 px) + açık mod; ana süreç ölünce yine kapanır
+    parent = spawn([sys.executable, "-c", "import time; time.sleep(60)"])
+    p = spawn(BASE + ["--overlay", "--minutes=5", "--accent=#ff5a1f", f"--parent={parent.pid}",
+                                 "--done=Süre bitti", "--number=04", "--mode=light"])
+    step("adlı bayraklarla açıldı (numaralı şerit geniş)",
+         wait(lambda: any(190 <= w <= 260 for _, w in find_windows(p.pid)), 15), str(find_windows(p.pid)))
+    parent.kill()
+    parent.wait()
+    step("adlı biçimde ana süreç ölünce kapanıyor", wait(lambda: p.poll() is not None, 5), p.poll())
+    if p.poll() is None:
+        p.kill()
 
     p = start(0.03, me)
 
@@ -133,7 +172,7 @@ def main():
     # Tk, PostMessage ile gelen girdiyi güvenilir işlemez: olayı Tk içinden üret
     for name, ev in (("tıklama", "<Button-1>"), ("Esc", "<Escape>")):
         for early in (True, False):
-            p = subprocess.Popen([sys.executable, "-c", INPROC, ev, str(int(early))], cwd=ROOT, env=SRC_ENV)
+            p = spawn([sys.executable, "-c", INPROC, ev, str(int(early))], cwd=ROOT, env=SRC_ENV)
             closed = wait(lambda: p.poll() is not None, 6)
             if early:
                 step(name + " sayarken kapatmıyor", not closed, p.poll())
@@ -141,9 +180,94 @@ def main():
                 step(name + " süre bitince kapatıyor", closed and p.returncode == 0, p.poll())
             p.kill()
 
+    check_gate()
+
     print("\nSONUÇ:", "HATA " + str(fails) if fails else "hepsi geçti")
     return 1 if fails else 0
 
 
+SPAWNED = []
+
+
+def spawn(args, **kw):
+    p = subprocess.Popen(args, **kw)
+    SPAWNED.append(p)
+    return p
+
+
+def gate_proc(gdir, parent_pid, strip=True, minutes=5):
+    return spawn(BASE + ["--overlay", f"--minutes={minutes}", "--accent=#ff5a1f", f"--parent={parent_pid}",
+                         "--done=Süre bitti", "--number=02", "--mode=dark", f"--gate={gdir}",
+                         "--gate-label=Süreyi başlat", "--gate-title=Test Oyunu", "--gate-dur=5 dk",
+                         f"--strip={int(strip)}"])
+
+
+def check_gate():
+    """Başlatma kapısı: basılmadan başlamaz; arayüz isteğiyle başlar; ebeveyn ölünce ya da
+    kapı dizini silinince sahipsiz kalmaz; şeritsiz modda kapı geçilince süreç biter."""
+    import shutil
+    import tempfile
+    sleeper = [sys.executable, "-c", "import time; time.sleep(60)"]
+
+    # 1) beklerken kendiliğinden başlamaz; start.req → started yazılır, şerit görünür
+    parent = spawn(sleeper)
+    gdir = tempfile.mkdtemp(prefix="jd_gate_t_")
+    p = gate_proc(gdir, parent.pid)
+    step("kapı: pencereleri açıldı", wait(lambda: len(find_windows(p.pid)) >= 2, 15), str(find_windows(p.pid)))
+    time.sleep(2.0)
+    step("kapı: basılmadan süre başlamıyor", not os.path.exists(os.path.join(gdir, "started")))
+    t_req = time.time()
+    with open(os.path.join(gdir, "start.req"), "w", encoding="utf-8") as f:
+        f.write(repr(t_req))
+    ok = wait(lambda: os.path.exists(os.path.join(gdir, "started")), 5)
+    t0 = float(open(os.path.join(gdir, "started"), encoding="utf-8").read()) if ok else None
+    step("kapı: arayüz isteğiyle başladı (başlama anı api'ninki)", ok and abs(t0 - t_req) < 1e-3, str(t0))
+    step("kapı: kapandı, yalnız şerit kaldı",
+         wait(lambda: [w for _, w in find_windows(p.pid)] and all(w <= 260 for _, w in find_windows(p.pid)), 5),
+         str(find_windows(p.pid)))
+    parent.kill()
+    parent.wait()
+    step("kapı sonrası şerit: ebeveyn ölünce kapanıyor", wait(lambda: p.poll() is not None, 5), p.poll())
+    shutil.rmtree(gdir, ignore_errors=True)
+
+    # 2) kapı beklerken ebeveyn ölürse kapı kapanır
+    parent = spawn(sleeper)
+    gdir = tempfile.mkdtemp(prefix="jd_gate_t_")
+    p = gate_proc(gdir, parent.pid)
+    wait(lambda: find_windows(p.pid), 15)
+    parent.kill()
+    parent.wait()
+    step("kapı: beklerken ebeveyn ölünce kapanıyor", wait(lambda: p.poll() is not None, 5), p.poll())
+    shutil.rmtree(gdir, ignore_errors=True)
+
+    # 3) ebeveyn yaşıyor ama api kapı dizinini sildi (oyun kapandı / yeni oyun) → kapanır
+    parent = spawn(sleeper)
+    gdir = tempfile.mkdtemp(prefix="jd_gate_t_")
+    p = gate_proc(gdir, parent.pid)
+    wait(lambda: find_windows(p.pid), 15)
+    shutil.rmtree(gdir, ignore_errors=True)
+    step("kapı: dizin silinince kapanıyor", wait(lambda: p.poll() is not None, 5), p.poll())
+
+    # 4) şerit kapalı (timerOverlay=False): kapı geçilince süreç temiz çıkar
+    gdir = tempfile.mkdtemp(prefix="jd_gate_t_")
+    p = gate_proc(gdir, parent.pid, strip=False)
+    wait(lambda: find_windows(p.pid), 15)
+    open(os.path.join(gdir, "start.req"), "w").close()
+    step("şeritsiz kapı: başlayınca süreç çıkıyor",
+         wait(lambda: p.poll() is not None, 6) and os.path.exists(os.path.join(gdir, "started")), p.poll())
+    parent.kill()
+    shutil.rmtree(gdir, ignore_errors=True)
+
+
+def run_all():
+    try:
+        return main()
+    finally:
+        # hiçbir deneme penceresi kullanıcının ekranında kalmasın
+        for p in SPAWNED:
+            if p.poll() is None:
+                p.kill()
+
+
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(run_all())

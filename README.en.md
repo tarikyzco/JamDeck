@@ -42,55 +42,102 @@ updates use the internet. Customizable for any jam.
 
 ## 🆕 What's in v3.0.0
 
-- **New interface ("Tabela", Turkish for signboard):** every desktop screen, the phone voting page,
-  the code board, results, the award ceremony, the countdown and the OBS page
-  were redesigned. Top-band navigation, accent-colored panels, light/dark look,
-  bundled Barlow font (works offline).
-- **Name-list access:** enter the participants' names for a group; each person
-  joins the voting page by typing their own name.
-- **Bonus points:** extra points and a note per game on top of the voting result.
-- **Results show ranking only:** no scores on the stage; scores are in the Excel report.
-- **Theme Fit multiplier:** a category can multiply the result instead of being weighted.
-- **Game picker on the phone**, plus **size/position and background image**
-  settings for the countdown.
+- **New interface ("Pusula", Turkish for compass/ballot):** a numbered lineup,
+  ballot-and-stamp visuals, Sora + Alfa Slab One typefaces (bundled, work
+  offline). The numbered menu on the left collapses to icons with <kbd>Ctrl+B</kbd>.
+- **New stage:** a large lineup number (“/ 14”), game name, team and engine label;
+  the cover is framed without cropping; the time and a single main button at the
+  bottom. <kbd>←</kbd>/<kbd>→</kbd> move between games, <kbd>Esc</kbd> leaves. No
+  separate window: the projector mirrors the laptop screen.
+- **Start-the-timer gate:** the timer does not start when the game opens. While
+  the game loads, “Game is opening…” is shown (<kbd>Esc</kbd> cancels); once it's
+  ready, the game can't be used until someone presses **Start the timer** in the middle.
+- **Force full screen:** Godot/Unity games get a fullscreen launch flag; otherwise
+  the game window is stretched borderless over the screen. Toggle it with
+  **Force games to full screen** in Setup › Presentation, or turn it off for a
+  single misbehaving game with **Force full screen** on its sheet.
+- **Lineup control:** **Edit order** (drag and drop, **Shuffle**, **Default order**);
+  **Skip · present later** for a team that isn't ready; an “Up next” interlude
+  card with the voting QR between two presentations.
+- **Platforms:** Windows exe, web (HTML5/WebGL) games, Java (.jar) and LÖVE (.love).
+  Linux/Mac/Android builds are recognized and marked as not running on this
+  computer; for those, use **Choose launcher…** to point at another exe, or
+  **Start manual presentation** (the team presents from its own computer; the
+  timer and voting work the same). VR builds are labeled “VR · headset needed”
+  and launched normally.
+- **New extraction pipeline:** archives are first unpacked into a separate folder
+  and moved without overwriting; game content is never deleted at any step.
+  Problem submissions are listed with the reason (no exe, archive couldn't be
+  extracted, web files missing, empty, Java/LÖVE not installed, unsupported
+  platform). The Download screen shows the target folder path and an
+  **Open Folder** button for folders that don't belong to the jam.
+- **Stage effects** (snow, stars, matrix… or **None**) only play on screens meant
+  for the projector: the presentation stage, QR screen, award ceremony, results
+  stage and countdown. They never appear on the admin screens.
+- **Close voting and finalize** closes voting; **Reopen voting** opens it again.
+  No scores are shown on the results screen or in the ceremony.
+- **Ballot receipt on the phone:** after voting, the voter sees their scores on a
+  “Your ballot” receipt and can fix them with **Change my scores**.
+- **Phone control:** an optional phone remote (off by default, turned on from the
+  **Phone control** card on the Voting screen while the voting server runs) for
+  presenting, voting, the ceremony and the countdown. When a phone scans the QR, it
+  shows a 4-digit code on its own screen; the organizer finds the same code under
+  **Connection requests** on the desktop and presses **Approve** (or **Reject**); an
+  unapproved request expires after 2 minutes. Only approve the code shown on your own
+  phone. No secret is shown on the desktop, so the QR may be projected. Connected
+  devices can be removed one by one. Phones need the voting link's internet address
+  (Tailscale Funnel) to reach the panel; without it the link only opens on this computer.
+- **Performance:** scaled-down covers in the download list; games start faster
+  because the timer-gate window is prepared in advance.
+- **From the fork:** name-list access, per-game bonus points, the Theme Fit
+  multiplier, a game picker on the phone, countdown size/position and background image.
 
-See the release notes for the full list: [Releases](../../releases).
+Full list: [release notes (Turkish)](release/notlar-v3.0.0.md) · [Releases](../../releases).
 
 ## ✨ Features
 
 | | |
 |---|---|
-| 📥 **Download & Prepare** | One-click itch.io jam archive download, extracts zip/rar/7z/tar and nested archives, pulls game name + cover automatically, flags broken submissions |
-| 🎬 **Presentation** | Fullscreen stage: game list + giant cover + one-click launch; auto-close on time-up, web (HTML5/WebGL) games included |
-| 🗳️ **Internet Voting** | Jury / Audience / Team vote from their phones over the internet via a **stable public link/QR** (Tailscale Funnel, free; in a local load test the server handled 1000 concurrent connections with zero errors, plus a live load indicator on the voting screen). Voters install nothing; the organizer signs into Tailscale once on first use. Whole-number category weights (a category can be a **multiplier**, e.g. Theme Fit), per-group access: open, PIN, single-use codes or a **name list**; **live code board** (used codes flip instantly for everyone), game picker on the phone, per-game **bonus points** |
-| 🏆 **Results** | The stage shows **ranking only** (scores hidden): Top 3 / Top 5 / All, an **award ceremony** that reveals from last to first, PNG results visual; scores and group/category breakdowns are in the technical .xlsx report |
-| ⏱️ **Countdown** | 48-hour jam timer: 10 styles (new default **Signboard** + Neon, Minimal, LED, Flip, Terminal, Pixel, Glitch, HP bar, Ice), size/position settings, background image (dim/brightness), 3 logo slots, **auto-fullscreen from any screen** 10 minutes before start, OBS Browser-Source support |
-| 🎨 **Design** | "Tabela" interface: 19 presets (accent + secondary color + light/dark) or your own accent color; text on the accent switches to black or white automatically for legibility; the theme carries over to the phone voting page |
+| 📥 **Download & Prepare** | Downloads an itch.io jam archive; extracts zip/rar/7z/tar and nested archives, grabs game names and covers, classifies each game by platform, puts problem submissions on the **Needs attention** list with the reason |
+| 🎬 **Presentation** | Numbered lineup, editable order, postpone/skip, interlude card; timer gate, on-game timer strip, force full screen; when time is up, close the game or only warn. Web games open in a kiosk browser |
+| 🗳️ **Online voting** | Jury / Audience / Team vote from their phones over the internet through a **fixed public link/QR** (Tailscale Funnel, free; the server handled 1,000 concurrent connections with zero errors in a local load test). Voters install nothing; the organizer signs in to Tailscale once on first use. Integer-weighted categories (one category can be a **multiplier**), per-group access: open, PIN, one-time codes or a **name list**; **live code board**, game picker and ballot receipt on the phone, per-game **bonus points** |
+| 🏆 **Results** | **Only the ranking** goes on stage: Top 3 / Top 5 / All, an **award ceremony** revealed from last to first, a PNG results image; scores and group/category breakdowns are in the technical .xlsx report |
+| ⏱️ **Countdown** | 48-hour jam timer with 8 styles: Numerator (default), Plain, LED, Flip cards, Terminal, Pixel, Glitch, HP bar. Size/position, background image, 3 logo slots, **auto-fullscreen from any screen** 10 minutes before start, OBS Browser Source support |
+| 🎨 **Look** | 19 color presets (accent + secondary color + light/dark) or your own accent color; text on the accent switches for legibility; the theme carries over to the phone voting page. 13 stage effects or none |
+| 📱 **Phone control** | Optional phone remote for presenting, voting, results and the countdown |
 | 🌍 **7 languages** | Türkçe, English, Français, Deutsch, Español, Português, 日本語 — app and phone voting page |
-| 📋 **Submission Guide** | Rules screen to share with participants + 1080×1920 poster export; texts editable in-app |
-| 🔄 **Auto-Update** | The app finds, downloads and installs new versions by itself |
+| 📋 **Submission guide** | A rules screen to share with participants + a 1080×1920 poster export; texts are editable in the app |
+| 🔄 **Auto-update** | Setup › App: finds, downloads and installs new versions; **Update from Zip** for offline use |
 
 ## 📸 Screenshots
 
-| Presentation stage | Setup & colors |
+| Present: numbered lineup | Edit order |
 |---|---|
-| ![Presentation](docs/sunum-en.png) | ![Setup](docs/kurulum-temalar-en.png) |
+| ![Present](docs/sunum-en.png) | ![Edit order](docs/sira-duzenle-en.png) |
 
-| Voting admin | Voting on a phone | Live code board |
-|---|---|---|
-| ![Voting](docs/oylama-en.png) | ![Phone](docs/telefon-oylama-en.png) | ![Code board](docs/kod-panosu-en.png) |
-
-| Countdown (Signboard style) | Countdown setup |
+| Stage: waiting for the timer gate | Interlude card: “Up next” |
 |---|---|
-| ![Countdown](docs/sayac-tabela-en.png) | ![Countdown setup](docs/sayac-kurulum-en.png) |
+| ![Stage](docs/sunum-sahne-en.png) | ![Interlude](docs/ara-kart-en.png) |
+
+| Download & prepare | Setup & colors |
+|---|---|
+| ![Download](docs/indir-en.png) | ![Setup](docs/kurulum-temalar-en.png) |
+
+| Voting admin | Voting on a phone | Ballot receipt | Live code board |
+|---|---|---|---|
+| ![Voting](docs/oylama-en.png) | ![Phone](docs/telefon-oylama-en.png) | ![Receipt](docs/telefon-makbuz-en.png) | ![Code board](docs/kod-panosu-en.png) |
+
+| Countdown (Numerator) | Countdown setup |
+|---|---|
+| ![Countdown](docs/sayac-sahne-en.png) | ![Countdown setup](docs/sayac-kurulum-en.png) |
 
 | Results | Award ceremony |
 |---|---|
 | ![Results](docs/sonuclar-en.png) | ![Award ceremony](docs/odul-toreni-en.png) |
 
-| Download & prepare |
+| Phone control (a pending request and a connected device) |
 |---|
-| ![Download](docs/indir-en.png) |
+| <img src="docs/telefon-yonetim-en.png" width="420" alt="Phone control"> |
 
 Screenshots are generated with made-up demo data by
 `node tools/capture_screens.mjs en`.
@@ -145,14 +192,15 @@ language on their phone.
 Your settings file, votes and codes are kept. Old settings that have no
 counterpart in the new design (corner rounding, glow, custom background/surface/
 text colors, name/tagline size, background image) no longer appear in Setup;
-they stay in the file and cause no problems. Your chosen countdown style is kept.
+they stay in the file and cause no problems. Removed countdown styles (Neon, Ice)
+switch to Numerator on start; the other styles are kept.
 
 **Do I need an account?**
 Voters don't. The organizer creates a free Tailscale account on first use (a
 one-time sign-in) so JamDeck can publish the public voting link.
 
 **Can the countdown be used in OBS / on a stream?**
-Yes. The 48-hour timer has 10 styles and works as an OBS Browser Source, and it
+Yes. The 48-hour timer has 8 styles and works as an OBS Browser Source, and it
 auto-goes fullscreen on any screen 10 minutes before the start.
 
 **Is it free? Is it open source?**
@@ -160,8 +208,15 @@ It is completely free and **open source** under the [GPL-3.0](LICENSE) license.
 You can use, study and modify it; derivative works stay open under the same license.
 
 **What platforms are supported?**
-Windows 10/11 (WebView2, preinstalled on Windows 11). The phone voting pages
-work on any device with a browser.
+JamDeck runs on Windows 10/11 (WebView2, preinstalled on Windows 11). The phone
+voting pages work on any device with a browser.
+
+**Which games can it launch?**
+Windows exe, web (HTML5/WebGL) games, Java (.jar; Java must be installed) and
+LÖVE (.love; LÖVE must be installed). Games that only uploaded a Linux, Mac or
+Android build are recognized but not run on this computer: the team presents
+from its own machine (**Start manual presentation**), and the timer and voting
+work the same.
 
 ## 🔎 Keywords
 
@@ -182,7 +237,7 @@ merged from [fat1h-ozturk](https://github.com/fat1h-ozturk)'s fork. Thank you.
 JamDeck is a **free**, **open-source** ([GPL-3.0](LICENSE)) application.
 Use the [Issues](../../issues) page for bug reports and suggestions.
 
-The bundled **Barlow** typeface is licensed under the SIL Open Font License 1.1
+The bundled **Sora** and **Alfa Slab One** typefaces are licensed under the SIL Open Font License 1.1
 ([frontend/fonts/OFL.txt](frontend/fonts/OFL.txt)).
 
 © 2026 tarikyzco

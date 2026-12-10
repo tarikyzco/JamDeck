@@ -41,54 +41,100 @@ jam'e göre özelleştirilir.
 
 ## 🆕 v3.0.0'da neler var
 
-- **Yeni arayüz ("Tabela"):** masaüstünün bütün ekranları, telefon oy sayfası,
-  kod panosu, sonuçlar, ödül töreni, geri sayım ve OBS sayfası yeniden
-  tasarlandı. Üst bant gezinme, vurgu renginde panel zemini, açık/koyu görünüm,
-  gömülü Barlow yazı tipi (çevrimdışı çalışır).
-- **İsim listesiyle giriş:** bir grup için katılımcı adlarını girersiniz;
-  kişi oy sayfasına kendi adını yazarak girer.
-- **Ek puan:** oylama sonucunun üstüne oyun başına ek puan ve not.
-- **Sonuçlarda yalnız sıralama:** sahneye puan yansımaz; puanlar Excel raporunda.
-- **Tema Uyumu çarpanı:** bir kategori ağırlığa girmek yerine sonucu çarpabilir.
-- **Telefonda oyun seçici**, sayaçta **boyut/konum ve arka plan görseli** ayarları.
+- **Yeni arayüz ("Pusula"):** numaralı program, oy pusulası/mühür dili, Sora +
+  Alfa Slab One yazı tipleri (gömülü, çevrimdışı çalışır). Soldaki numaralı menü
+  <kbd>Ctrl+B</kbd> ile yalnız ikonlara daralır.
+- **Yeni sahne:** dev sıra numarası (“/ 14”), oyun adı, takım ve motor etiketi;
+  kapak kırpılmadan çerçevelenir; altta süre ve tek ana düğme. <kbd>←</kbd>/<kbd>→</kbd>
+  oyunlar arasında gezer, <kbd>Esc</kbd> çıkar. Ayrı pencere yok: projektör
+  dizüstünün ekranını aynalar.
+- **Süreyi başlat kapısı:** oyun açılınca süre kendiliğinden başlamaz. Yüklenirken
+  “Oyun açılıyor…” görünür (<kbd>Esc</kbd> iptal eder); hazır olunca ortadaki
+  **Süreyi başlat**'a basılana kadar oyuna dokunulamaz.
+- **Tam ekrana zorlama:** Godot/Unity oyunlarına tam ekran bayrağı verilir,
+  gerekirse oyun penceresi kenarlıksız ekrana yayılır. Kurulum › Sunum'daki
+  **Oyunları tam ekrana zorla** ile açılıp kapanır; sorun çıkaran oyun için
+  oyun kâğıdındaki **Tam ekrana zorlama** ile tek tek kapatılır.
+- **Sıra yönetimi:** **Sırayı düzenle** (sürükle-bırak, karıştır, varsayılan
+  sıra); hazır olmayan takım için **Atla · sonra sun**; iki sunum arasında
+  “Sıradaki” ara kartı ve oylama QR'ı.
+- **Platformlar:** Windows exe, web (HTML5/WebGL) oyunlar, Java (.jar) ve LÖVE
+  (.love). Linux/Mac/Android yapıları tanınır ve “bu bilgisayarda çalışmaz”
+  diye işaretlenir; bunlar için **Başlatıcı seç…** ile başka bir exe ya da
+  **Elle sunumu başlat** (takım kendi bilgisayarından sunar, süre ve oylama aynı
+  işler). VR yapıları “VR · başlık gerekir” etiketiyle normal başlatılır.
+- **Yeni çıkarma hattı:** arşivler önce ayrı bir klasöre açılır, üzerine yazmadan
+  taşınır; oyun içeriği hiçbir adımda silinmez. Sorunlu teslimler sebebiyle
+  listelenir (exe yok, arşiv açılamadı, web dosyaları eksik, boş, Java/LÖVE
+  kurulu değil, desteklenmeyen platform). İndir ekranında hedef klasör yolu,
+  jam'e ait olmayan klasörler için **Klasörü aç**.
+- **Sahne efektleri** (kar, yıldız, matrix… ya da **Yok**) yalnız sahneye
+  yansıyan ekranlarda oynar: sunum sahnesi, QR, ödül töreni, sonuç sahnesi ve
+  sayaç. Yönetim ekranlarında görünmez.
+- **Oylamayı kapat ve sonuçlandır** oylamayı kapatır; **Oylamayı yeniden aç** ile
+  geri açılır. Sonuç ekranında ve törende puan gösterilmez.
+- **Telefonda oy makbuzu:** oy gönderen kişi verdiği puanları “Senin pusulan”
+  makbuzunda görür, **Puanlarımı değiştir** ile düzeltebilir.
+- **Telefondan yönetim:** Oylama ekranındaki **Telefondan yönetim** kartıyla açılan
+  (varsayılan kapalı, oylama sunucusu çalışırken) telefon kumandası: sunum, oylama,
+  tören ve sayaç. Telefon QR'ı okutunca kendi ekranında 4 haneli bir kod görür;
+  organizatör masaüstünde **Bağlanma istekleri** altında aynı kodu görüp **Onayla**r
+  (ya da **Reddet**er); onaylanmayan istek 2 dakikada düşer. Yalnız kendi telefonunda
+  gördüğün kodu onayla. Masaüstünde sır gösterilmez, bu yüzden QR projektöre yansısa
+  da olur. Bağlı cihazlar tek tek **Çıkar**ılabilir. Telefondan erişim için oylama
+  bağlantısının internet adresi (Tailscale Funnel) açık olmalı; yoksa bağlantı yalnız
+  bu bilgisayarda açılır.
+- **Performans:** indirme listesinde küçültülmüş kapaklar; süre kapısı penceresi
+  önceden hazırlandığı için oyun başlatma daha hızlı.
+- **Fork'tan gelenler:** isim listesiyle giriş, oyun başına ek puan, Tema Uyumu
+  çarpanı, telefonda oyun seçici, sayaçta boyut/konum ve arka plan görseli.
 
-Ayrıntılı liste için sürüm notlarına bakın: [Releases](../../releases).
+Ayrıntılı liste: [sürüm notları](release/notlar-v3.0.0.md) · [Releases](../../releases).
 
 ## ✨ Özellikler
 
 | | |
 |---|---|
-| 📥 **İndir & Hazırla** | itch.io jam arşivini tek tıkla indirir, zip/rar/7z/tar ve iç içe arşivleri açar, oyun adı + kapağı otomatik alır, bozuk teslimleri işaretler |
-| 🎬 **Sunum** | Tam ekran sahne: oyun listesi + dev kapak + tek tık başlatma; süre dolunca otomatik kapatma, web (HTML5/WebGL) oyunlar dahil |
-| 🗳️ **İnternet Oylaması** | Jüri / Seyirci / Ekip telefondan, **sabit bir public bağlantı/QR** üzerinden internetten oy verir (Tailscale Funnel, ücretsiz; sunucu yerel yük testinde 1000 eşzamanlı bağlantıyı sıfır hatayla kaldırdı, oylama ekranında canlı yük göstergesi var). Seyirci hiçbir şey kurmaz; organizatör ilk kullanımda bir kez Tailscale'e giriş yapar. Tam sayı ağırlıklı kategoriler (bir kategori **çarpan** olabilir, ör. Tema Uyumu), grup başına erişim: açık, PIN, tek kullanımlık kod ya da **isim listesi**; **canlı kod panosu** (kullanılan kod herkeste anında düşer), telefonda oyun seçici, oyun başına **ek puan** |
-| 🏆 **Sonuçlar** | Sahneye **yalnız sıralama** yansır (puanlar gizli): İlk 3 / İlk 5 / Tümü, sondan başa açılan **ödül töreni**, PNG sonuç görseli; puanlar ve grup/kategori kırılımları teknik .xlsx raporunda |
-| ⏱️ **Sayaç** | 48 saatlik jam sayacı: 10 stil (yeni varsayılan **Tabela** + Neon, Minimal, LED, Flip, Terminal, Piksel, Glitch, Can barı, Buz), boyut/konum ayarı, arka plan görseli (karartma/parlaklık), 3 logo alanı, başlamaya 10 dk kala **her ekrandan otomatik tam ekran**, OBS Browser-Source desteği |
-| 🎨 **Tasarım** | "Tabela" arayüzü: 19 hazır ön ayar (vurgu + ikincil renk + açık/koyu) ya da kendi vurgu renginiz; vurgu üstündeki yazı rengi okunurluğa göre otomatik seçilir; tema telefonlardaki oy sayfasına da yansır |
+| 📥 **İndir ve hazırla** | itch.io jam arşivini indirir; zip/rar/7z/tar ve iç içe arşivleri açar, oyun adı ve kapağını alır, oyunu platformuna göre sınıflandırır, sorunlu teslimleri sebebiyle **Dikkat isteyen** listesine koyar |
+| 🎬 **Sunum** | Numaralı program, düzenlenebilir sıra, ertele/atla, ara kart; süre kapısı, oyun üstü sayaç şeridi, tam ekrana zorlama; süre dolunca oyunu kapatma ya da yalnız uyarı. Web oyunlar kiosk tarayıcıda açılır |
+| 🗳️ **İnternet oylaması** | Jüri / Seyirci / Ekip telefondan, **sabit bir public bağlantı/QR** üzerinden oy verir (Tailscale Funnel, ücretsiz; sunucu yerel yük testinde 1000 eşzamanlı bağlantıyı sıfır hatayla kaldırdı). Seyirci hiçbir şey kurmaz; organizatör ilk kullanımda bir kez Tailscale'e giriş yapar. Tam sayı ağırlıklı kategoriler (bir kategori **çarpan** olabilir), grup başına erişim: açık, PIN, tek kullanımlık kod ya da **isim listesi**; **canlı kod panosu**, telefonda oyun seçici ve oy makbuzu, oyun başına **ek puan** |
+| 🏆 **Sonuçlar** | Sahneye **yalnız sıralama** yansır: İlk 3 / İlk 5 / Tümü, sondan başa açılan **ödül töreni**, PNG sonuç görseli; puanlar ve grup/kategori kırılımları teknik .xlsx raporunda |
+| ⏱️ **Sayaç** | 48 saatlik jam sayacı, 8 stil: Numaratör (varsayılan), Sade, LED, Kayan kart, Terminal, Piksel, Glitch, Can barı. Boyut/konum, arka plan görseli, 3 logo alanı, başlamaya 10 dk kala **her ekrandan otomatik tam ekran**, OBS Browser Source desteği |
+| 🎨 **Görünüm** | 19 hazır renk ön ayarı (vurgu + ikincil renk + açık/koyu) ya da kendi vurgu renginiz; vurgu üstündeki yazı rengi okunurluğa göre seçilir; tema telefon oy sayfasına da yansır. 13 sahne efekti ya da hiç |
+| 📱 **Telefondan yönetim** | İsteğe bağlı telefon kumandası: sunum, oylama, sonuçlar, sayaç |
 | 🌍 **7 dil** | Türkçe, English, Français, Deutsch, Español, Português, 日本語 — uygulama ve telefon oy sayfası |
-| 📋 **Teslim Kılavuzu** | Katılımcılara paylaşılan kurallar ekranı + 1080×1920 poster çıktısı; metinler uygulama içinden düzenlenebilir |
-| 🔄 **Otomatik Güncelleme** | Uygulama yeni sürümü kendisi bulur, indirir, kurar |
+| 📋 **Teslim kılavuzu** | Katılımcılara paylaşılan kurallar ekranı + 1080×1920 afiş çıktısı; metinler uygulama içinden düzenlenebilir |
+| 🔄 **Otomatik güncelleme** | Kurulum › Uygulama: yeni sürümü bulur, indirir, kurar; çevrimdışı için **Zip'ten güncelle** |
 
 ## 📸 Ekran Görüntüleri
 
-| Sunum sahnesi | Kurulum & renkler |
+| Sunum: numaralı program | Sırayı düzenle |
 |---|---|
-| ![Sunum](docs/sunum.png) | ![Kurulum](docs/kurulum-temalar.png) |
+| ![Sunum](docs/sunum.png) | ![Sırayı düzenle](docs/sira-duzenle.png) |
 
-| Oylama yönetimi | Telefonda oy verme | Canlı kod panosu |
-|---|---|---|
-| ![Oylama](docs/oylama.png) | ![Telefon](docs/telefon-oylama.png) | ![Kod panosu](docs/kod-panosu.png) |
-
-| Sayaç (Tabela stili) | Sayaç kurulumu |
+| Sahne: süre kapısını bekliyor | Ara kart: “Sıradaki” |
 |---|---|
-| ![Sayaç](docs/sayac-tabela.png) | ![Sayaç kurulum](docs/sayac-kurulum.png) |
+| ![Sahne](docs/sunum-sahne.png) | ![Ara kart](docs/ara-kart.png) |
+
+| İndir ve hazırla | Kurulum ve renkler |
+|---|---|
+| ![İndir](docs/indir.png) | ![Kurulum](docs/kurulum-temalar.png) |
+
+| Oylama yönetimi | Telefonda oy verme | Oy makbuzu | Canlı kod panosu |
+|---|---|---|---|
+| ![Oylama](docs/oylama.png) | ![Telefon](docs/telefon-oylama.png) | ![Makbuz](docs/telefon-makbuz.png) | ![Kod panosu](docs/kod-panosu.png) |
+
+| Sayaç (Numaratör) | Sayaç kurulumu |
+|---|---|
+| ![Sayaç](docs/sayac-sahne.png) | ![Sayaç kurulum](docs/sayac-kurulum.png) |
 
 | Sonuçlar | Ödül töreni |
 |---|---|
 | ![Sonuçlar](docs/sonuclar.png) | ![Ödül töreni](docs/odul-toreni.png) |
 
-| İndir & hazırla |
+| Telefondan yönetim (bekleyen istek ve bağlı cihaz) |
 |---|
-| ![İndir](docs/indir.png) |
+| <img src="docs/telefon-yonetim.png" width="420" alt="Telefondan yönetim"> |
 
 Ekran görüntüleri uydurma demo verisiyle `node tools/capture_screens.mjs tr`
 komutuyla üretilir.
@@ -142,14 +188,15 @@ Uygulama ve telefon oy sayfası 7 dilde: Türkçe, İngilizce, Fransızca, Alman
 Ayar dosyası, oylar ve kodlar korunur. Yeni tasarımda karşılığı olmayan eski
 ayarlar (köşe yuvarlaklığı, parıltı, zemin/yüzey/metin özel renkleri, ad/slogan
 boyutu, arka plan görseli) artık Kurulum'da görünmez; dosyada kalırlar, sorun
-çıkarmazlar. Seçtiğiniz sayaç stili de korunur.
+çıkarmazlar. Kaldırılan sayaç stilleri (Neon, Buz) açılışta
+Numaratör'e geçer; diğer stiller korunur.
 
 **Hesap gerekir mi?**
 Seyirci için gerekmez. Organizatör ilk kullanımda ücretsiz bir Tailscale hesabı
 oluşturur (tek seferlik giriş) ki JamDeck public oylama bağlantısını yayınlayabilsin.
 
 **Sayaç OBS'te / yayında kullanılabilir mi?**
-Evet. 48 saatlik sayacın 10 stili var, OBS Browser Source olarak çalışır ve
+Evet. 48 saatlik sayacın 8 stili var, OBS Browser Source olarak çalışır ve
 başlamaya 10 dk kala her ekranda otomatik tam ekran olur.
 
 **Ücretsiz mi? Açık kaynak mı?**
@@ -157,8 +204,14 @@ Tamamen ücretsiz ve **açık kaynaklı** — [GPL-3.0](LICENSE) lisansıyla. Ku
 inceleyebilir ve değiştirebilirsiniz; türev çalışmalar da aynı lisansla açık kalır.
 
 **Hangi platformlar destekleniyor?**
-Windows 10/11 (WebView2, Windows 11'de hazır gelir). Telefon oy sayfaları
-tarayıcısı olan her cihazda çalışır.
+JamDeck Windows 10/11'de çalışır (WebView2, Windows 11'de hazır gelir). Telefon
+oy sayfaları tarayıcısı olan her cihazda çalışır.
+
+**Hangi oyunları başlatabilir?**
+Windows exe, web (HTML5/WebGL) oyunlar, Java (.jar; Java kurulu olmalı) ve LÖVE
+(.love; LÖVE kurulu olmalı). Yalnız Linux, Mac ya da Android sürümü yüklenmiş
+oyunlar tanınır ama bu bilgisayarda çalıştırılmaz: takım kendi bilgisayarından
+sunar (**Elle sunumu başlat**), süre ve oylama aynı işler.
 
 ## 🔎 Anahtar Kelimeler
 
@@ -179,7 +232,7 @@ teşekkürler.
 JamDeck **ücretsiz** ve **açık kaynaklı** ([GPL-3.0](LICENSE)) bir uygulamadır.
 Sorun bildirimi ve öneriler için [Issues](../../issues) sayfasını kullanabilirsiniz.
 
-Arayüzde gömülü gelen **Barlow** yazı tipi SIL Open Font License 1.1 ile
-lisanslıdır ([frontend/fonts/OFL.txt](frontend/fonts/OFL.txt)).
+Arayüzde gömülü gelen **Sora** ve **Alfa Slab One** yazı tipleri SIL Open Font
+License 1.1 ile lisanslıdır ([frontend/fonts/OFL.txt](frontend/fonts/OFL.txt)).
 
 © 2026 tarikyzco

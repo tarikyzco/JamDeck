@@ -2,7 +2,7 @@
 
 Uygulamanın içinde güncelleme sistemi var ve depo **uygulamaya gömülü**:
 `backend/version.py` → `UPDATE_REPO = "tarikyzco/JamDeck"`. Uygulama açılışta ve
-"Güncellemeleri Denetle" butonuyla bu deponun son Release'ini kontrol eder,
+**Kurulum › Uygulama** sekmesindeki **Güncellemeleri denetle** düğmesiyle bu deponun son Release'ini kontrol eder,
 zip'i indirir, tek tıkla kendini günceller (ayarlar/oylar/kodlar korunur).
 
 > Depo **public** olmalı (uygulama token'sız denetler). Depo taşınırsa
@@ -10,21 +10,30 @@ zip'i indirir, tek tıkla kendini günceller (ayarlar/oylar/kodlar korunur).
 
 ## Her yeni sürümde
 
-1. `backend\version.py` → `APP_VERSION = "2.1.0"` (tek kaynak; arayüz buradan okur).
+0. Belgeleri tazele (README görselleri ve kılavuz):
+   ```powershell
+   node tools\capture_screens.mjs tr $env:TEMP\jd_guide
+   node tools\capture_screens.mjs en
+   python tools\guide_images.py $env:TEMP\jd_guide
+   ```
+   Görüntüler uydurma demo verisiyle üretilir; gerçek kullanıcı verisine dokunulmaz.
+   Çekilen her görüntüye bakın (taşma, yarım yüklenmiş ekran).
+
+1. `backend\version.py` → `APP_VERSION = "3.0.0"` (tek kaynak; arayüz buradan okur).
 2. ```powershell
    .\build_release.ps1
    ```
-   → `release\JamDeck-v2.1.0-win64.zip` (güncelleyicinin indirdiği asset — ŞART)
-   → `release\JamDeck-Setup-v2.1.0.exe` (Inno Setup kurulum exe'si — ilk kurulum için)
-3. Sürüm notlarını bir dosyaya yazın (örn. `release\notlar.md`) ve:
+   → `release\JamDeck-v3.0.0-win64.zip` (güncelleyicinin indirdiği asset — ŞART)
+   → `release\JamDeck-Setup-v3.0.0.exe` (Inno Setup kurulum exe'si — ilk kurulum için)
+3. Sürüm notlarını bir dosyaya yazın (örn. `release\notlar-v3.0.0.md`) ve:
    ```powershell
-   & "C:\Program Files\GitHub CLI\gh.exe" release create v2.1.0 release\JamDeck-v2.1.0-win64.zip release\JamDeck-Setup-v2.1.0.exe --title "v2.1.0" --notes-file release\notlar.md
+   & "C:\Program Files\GitHub CLI\gh.exe" release create v3.0.0 release\JamDeck-v3.0.0-win64.zip release\JamDeck-Setup-v3.0.0.exe --title "v3.0.0" --notes-file release\notlar-v3.0.0.md
    ```
    Notlar uygulamadaki güncelleme kartında "Sürüm notları" olarak görünür.
    (PowerShell 5.1'de çok satırlı `--notes` parametresi tırnak içerince bozuluyor — `--notes-file` kullanın.)
 
 Hepsi bu. Eski sürümü çalıştıran herkes açılışta "Yeni sürüm var" bildirimi
-alır; Kurulum'dan **İndir ve kur → Kur ve yeniden başlat** der, uygulama kapanır,
+alır; **Kurulum › Uygulama**'dan **İndir ve kur → Kur ve yeniden başlat** der, uygulama kapanır,
 yeni sürüm kurulur ve kendiliğinden açılır.
 
 ## Nasıl çalışıyor (özet)
@@ -37,7 +46,7 @@ yeni sürüm kurulur ve kendiliğinden açılır.
   yazılan bir .bat uygulama kapanınca `robocopy` ile yeni sürümü üstüne
   kopyalar, JSON'ları geri yükler, uygulamayı başlatır, kendini siler.
   Günlük: `%TEMP%\jamdeck_update.log`.
-- Çevrimdışı: Kurulum → **Zip'ten Güncelle** ile elden verilen release zip'i
+- Çevrimdışı: **Kurulum › Uygulama → Zip'ten güncelle** ile elden verilen release zip'i
   aynı mekanizmayla kurulur.
 
 ## Notlar / bilinen durumlar

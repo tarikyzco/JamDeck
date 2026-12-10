@@ -373,12 +373,25 @@ function cdParts(ms,daysSplit){
   return [Math.floor(s/3600),min,sec];
 }
 function cdStr(ms,daysSplit){ return cdParts(ms,daysSplit).map(v=>String(v).padStart(2,"0")).join(":"); }
+/* Mutlak başlangıç: sunucu startMs gönderir (JamDeck bilgisayarının saat dilimiyle çözülmüş). Eskiden
+   startAt ("2026-12-11T18:00", dilimsiz) TARAYICININ diliminde çözülüyordu: başka dilimdeki yayın
+   PC'si/telefon sayacı saatlerce kaymış gösteriyordu. CLOCK_OFF: sunucu saati − bu cihazın saati. */
+let CLOCK_OFF=0;
+function cdNow(){ return Date.now()+CLOCK_OFF; }
+function cdStartMs(cd){
+  if(!cd||!cd.startAt) return NaN;
+  return (typeof cd.startMs==="number"&&isFinite(cd.startMs))?cd.startMs:Date.parse(cd.startAt);
+}
 function cdTimes(cd){
-  const s=cd&&cd.startAt?Date.parse(cd.startAt):NaN; if(isNaN(s)) return null;
+  const s=cdStartMs(cd); if(isNaN(s)) return null;
   const h=parseFloat(cd.durationHours)||48; return {start:s, end:s+h*3600e3, hours:h};
 }
 function cdWhen(ms,lang){
-  try{ return new Date(ms).toLocaleString(lang||undefined,{weekday:"long",hour:"2-digit",minute:"2-digit"}); }
+  const o={weekday:"long",hour:"2-digit",minute:"2-digit"};
+  const off=CFG&&CFG.countdown&&typeof CFG.countdown.tzOffsetMin==="number"?CFG.countdown.tzOffsetMin:null;
+  /* saat, JamDeck bilgisayarının (mekanın) yerel saatiyle yazılır — izleyen cihazın diliminden bağımsız */
+  try{ if(off!==null) return new Date(ms+off*60000).toLocaleString(lang||undefined,Object.assign({timeZone:"UTC"},o));
+       return new Date(ms).toLocaleString(lang||undefined,o); }
   catch(e){ return new Date(ms).toLocaleString(); }
 }
 function cdPct(f,lang){
@@ -576,10 +589,10 @@ function ctx(){
 }
 function computeState(){
   const cd=(CFG&&CFG.countdown)||{};
-  const startMs=cd.startAt?Date.parse(cd.startAt):NaN;
+  const startMs=cdStartMs(cd);
   if(!cd.startAt||isNaN(startMs)) return {phase:"idle",deltaMs:0};
   const endMs=startMs+(parseFloat(cd.durationHours)||48)*3600e3;
-  const now=Date.now();
+  const now=cdNow();
   if(now<startMs) return {phase:"pre", deltaMs:startMs-now};
   if(now<endMs)   return {phase:"main", deltaMs:endMs-now};
   return {phase:"done", deltaMs:0};
@@ -627,8 +640,11 @@ function tick(){
 }
 async function poll(){
   try{
+    const t0=Date.now();
     const r=await fetch("/config.json",{cache:"no-store"});
-    CFG=await r.json(); apply();
+    const j=await r.json(), cd=j&&j.countdown;
+    if(cd&&typeof cd.serverNow==="number"){ CLOCK_OFF=cd.serverNow-(t0+Date.now())/2; delete cd.serverNow; }   // imzaya girmesin (her poll'da yeniden çizim)
+    CFG=j; apply();
   }catch(e){ /* launcher kapalı olabilir; eldeki config ile saymaya devam */ }
 }
 poll();

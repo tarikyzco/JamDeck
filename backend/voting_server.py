@@ -794,12 +794,25 @@ class VotingServer:
         with self._lock:
             raw = list(self.votes)
 
+        mult_cat = res.get("multiplier_category")
+        share_den = sum(w for cid, w in cat_weights.items() if cid != mult_cat)
+
+        def cat_share(cid):
+            """Kategorinin oy puanındaki gerçek payı (0–1); çarpan kategorisi ortalamaya girmez."""
+            if cid == mult_cat or share_den <= 0:
+                return 0.0
+            return cat_weights.get(cid, 0.0) / share_den
+
         # Compute per-vote weighted composite score (for game-level stats & voter audit)
+        # (sonuçla aynı kural: ağırlığı 0 olan kategori ve son çarpan ortalamaya girmez;
+        # eskiden 0 ağırlık 1 sayılıyor, çarpan da ortalamaya katılıyordu)
         def vote_composite(scores_dict):
             num, den = 0.0, 0.0
             for cid in cat_ids:
-                if cid in scores_dict and scores_dict[cid] is not None:
-                    w = cat_weights.get(cid, 0.0) or 1.0
+                if cid in scores_dict and scores_dict[cid] is not None and cid != mult_cat:
+                    w = cat_weights.get(cid, 0.0)
+                    if w <= 0:
+                        continue
                     num += float(scores_dict[cid]) * w
                     den += w
             return (num / den) if den > 0 else None
@@ -881,7 +894,10 @@ class VotingServer:
 
         # ---- Sheet 2: Kategori Kırılımı (game x category overall) ---------
         ws = wb.create_sheet("Kategori Kırılımı")
-        header = ["Oyun"] + [(f"{c['label']} (son çarpan)" if c.get("multiplier") else f"{c['label']} (×{(c.get('weight',0)/100):.2f})") for c in cats]
+        # ×pay = hesapta GERÇEKTEN kullanılan pay: ağırlık / (çarpan dışı etkin kategorilerin ağırlık
+        # toplamı). Eskiden ağırlık/100 yazılıyordu: çarpan kategorisi toplamdan düşünce (varsayılan
+        # 85) ya da ağırlıklar 100'e tamamlanmayınca dosyadaki katsayıyla yeniden hesap tutmuyordu.
+        header = ["Oyun"] + [(f"{c['label']} (son çarpan)" if c.get("multiplier") else f"{c['label']} (×{cat_share(c['id']):.2f})") for c in cats]
         ws.append(header)
         for g in games:
             co = g.get("category_overall", {}) or {}
@@ -1040,7 +1056,8 @@ class VotingServer:
             ws.append([k, val])
 
         ws.append([])
-        ws.append(["Grup", "Durum", "Ağırlık (%)", "Tekil Seçmen", "Toplam Oy"])
+        # grup ağırlığı, o oyuna oy veren etkin grupların ağırlık toplamına bölünerek uygulanır → "%" değil
+        ws.append(["Grup", "Durum", "Ağırlık", "Tekil Seçmen", "Toplam Oy"])
         style_header(ws, row=ws.max_row, fill=SUB_FILL)
         for n, gcfg in groups_meta.items():
             gv = [v for v in raw if v.get("group") == n]
@@ -1054,13 +1071,20 @@ class VotingServer:
             ])
 
         ws.append([])
-        ws.append(["Kategori", "Durum", "Ağırlık (%)"])
+        # "Ağırlık" girilen tam sayıdır; hesapta kullanılan pay "Oy Puanındaki Pay" sütunudur
+        ws.append(["Kategori", "Durum", "Ağırlık", "Oy Puanındaki Pay (%)"])
         style_header(ws, row=ws.max_row, fill=SUB_FILL)
         for c in all_cats:
+            on = c.get("enabled", True)
+            if on and c["id"] == mult_cat:
+                share = f"son çarpan (ortalama / {scale})"
+            else:
+                share = round(cat_share(c["id"]) * 100, 2) if on else None
             ws.append([
                 c.get("label", c.get("id")),
-                "Aktif" if c.get("enabled", True) else "Kapalı",
+                "Aktif" if on else "Kapalı",
                 c.get("weight", 0),
+                share,
             ])
         autosize(ws, [26, 48, 14, 15, 12])
 

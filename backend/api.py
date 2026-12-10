@@ -1,5 +1,6 @@
 import base64
 import copy
+import datetime
 import json
 import os
 import re
@@ -306,6 +307,7 @@ def _itch_url_label(url):
 _ITCH_SLUG_RE = re.compile(r"^[A-Za-z0-9_\-]+$")
 _URL_JUNK_RE = re.compile(r"[​⁠﻿\s]+")
 _JAM_EXAMPLE = "https://itch.io/jam/gmtk-2024"
+_URL_WRAP = "\"'<>()[]{}“”‘’«»„"
 
 
 def check_itch_url(raw):
@@ -324,7 +326,12 @@ def check_itch_url(raw):
     # itch-dl yerel bir entries.json / URL listesi dosyasını da kabul eder (çevrimdışı yedek yol)
     if plain and os.path.isfile(plain):
         return {"ok": True, "url": plain, "kind": "file"}
-    s = _URL_JUNK_RE.sub("", plain).strip("\"'<>")
+    # Sohbetten/belgeden kopyalanan adres: "Jam linki: https://…", "(https://…)", “akıllı tırnak”,
+    # cümle sonu noktası/virgülü — hepsi eskiden reddediliyordu (bad_url / not_itch)
+    m = re.search(r"https?://", plain, re.I)
+    if m and m.start() > 0:
+        plain = plain[m.start():]
+    s = _URL_JUNK_RE.sub("", plain).strip(_URL_WRAP).rstrip(".,;:!?").strip(_URL_WRAP)
     if not s:
         return {"ok": False, "error": "empty_url",
                 "message": f"Paste the jam link first (for example {_JAM_EXAMPLE})."}
@@ -823,6 +830,9 @@ class JamDeckAPI:
         cfg = copy.deepcopy(cfg)
         if isinstance(cfg.get("itch"), dict):
             cfg["itch"]["apiKey"] = ""
+        # bu bilgisayarın klasör yolu (kullanıcı adı içerir) paylaşılan dosyaya girmez;
+        # içe aktaran taraf zaten kendi yolunu korur (importConfig)
+        cfg.pop("paths", None)
         try:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(cfg, f, indent=2, ensure_ascii=False)
@@ -871,11 +881,16 @@ class JamDeckAPI:
                 if "jam" in cfg and "theme" in cfg:
                     # içe aktarılan dosyada anahtar yoksa (dışa aktarım onu çıkarır)
                     # bu bilgisayardaki mevcut anahtarı KORU
-                    cur_key = ((self._load_config().get("itch") or {}).get("apiKey") or "")
+                    cur = self._load_config()
+                    cur_key = ((cur.get("itch") or {}).get("apiKey") or "")
                     itch = cfg.get("itch") if isinstance(cfg.get("itch"), dict) else {}
                     if cur_key and not itch.get("apiKey"):
                         itch["apiKey"] = cur_key
                         cfg["itch"] = itch
+                    # Oyun klasörü BU bilgisayara aittir: dosya başka bir bilgisayarda dışa aktarıldıysa
+                    # (C:\Users\<başkası>\JamGames, takılı olmayan D:\) içe aktarınca Sunum boş kalıyor,
+                    # İndir o yolu oluşturmaya çalışıyordu → yerel yol korunur.
+                    cfg["paths"] = copy.deepcopy(cur.get("paths") or {})
                     self.saveConfig(cfg)
                     # eksik anahtarlı (eski/elle düzenlenmiş) dosya arayüzü çökertmesin:
                     # varsayılanlarla birleştirilmiş hali döndür
@@ -939,7 +954,17 @@ class JamDeckAPI:
 
             cfg = self._load_config()
             games_dir = cfg.get("paths", {}).get("gamesDir", str(Path.home() / "JamGames"))
-            os.makedirs(games_dir, exist_ok=True)
+            # Oyun klasörü oluşturulamıyorsa (çıkarılmış USB sürücü, başka bilgisayardan gelen yol,
+            # yazma izni yok) eskiden makedirs iş parçacığını sessizce düşürüyordu: download:done
+            # hiç gelmiyor, İndir ekranı "indiriliyor" durumunda kalıyordu.
+            try:
+                os.makedirs(games_dir, exist_ok=True)
+                if not os.access(games_dir, os.W_OK):
+                    raise PermissionError(games_dir)
+            except OSError as e:
+                self._log_exc("download:games_dir", repr(e))
+                return fail("games_dir", f"Cannot write to the games folder: {games_dir}. "
+                                         "Choose another folder with 'Change' and try again.")
 
             # itch-dl GÖMÜLÜ: frozen exe'de kendimizi "__itch-dl__" ile yeniden çağırırız
             # (bundled itch_dl + infobox yaması); dev'de de main.py "__itch-dl__" kullanırız.
@@ -2899,8 +2924,25 @@ class JamDeckAPI:
         cfg = self._load_config()
         jam = cfg.get("jam", {})
         lang = jam.get("language", "tr")
+        cd = dict(cfg.get("countdown", {}) or {})
+        # startAt saat dilimsiz yerel saattir ("2026-12-11T18:00", datetime-local). Sayfa onu
+        # tarayıcının saat diliminde çözüyordu: LAN'daki yayın PC'si / telefon başka saat
+        # diliminde ya da saati kaymışsa sayaç saatlerce yanlış gösteriyordu. Mutlak an (bu
+        # bilgisayarın saat dilimiyle) + sunucu saati + bu bilgisayarın UTC farkı gönderilir.
+        start_ms = None
+        try:
+            if cd.get("startAt"):
+                dt = datetime.datetime.fromisoformat(str(cd["startAt"]).replace("Z", "+00:00"))
+                start_ms = int(dt.timestamp() * 1000)
+        except (ValueError, OverflowError, OSError):
+            start_ms = None
+        now = time.time()
+        cd["startMs"] = start_ms
+        cd["serverNow"] = int(now * 1000)
+        off = datetime.datetime.fromtimestamp(start_ms / 1000 if start_ms else now).astimezone().utcoffset()
+        cd["tzOffsetMin"] = int(off.total_seconds() // 60) if off is not None else 0
         return {
-            "countdown": cfg.get("countdown", {}),
+            "countdown": cd,
             # theme: jam teması ("Tema: …" satırı; boşsa satır yok)
             "jam": {"name": jam.get("name"), "logo": jam.get("logo"),
                     "language": lang, "theme": jam_theme_text(jam)},

@@ -4893,7 +4893,7 @@ const DL_RUN=[];
 const DL_ERR_KEYS={empty_url:"dl_e_url",bad_url:"dl_e_url",not_jam:"dl_e_url",not_itch:"dl_e_url",not_jam_page:"dl_e_url",
   jam_not_found:"dl_e_notfound",no_entries:"dl_e_empty",no_key:"dl_e_key",bad_key:"dl_e_key",
   rate_limited:"dl_e_busy",cloudflare:"dl_e_busy",itch_unavailable:"dl_e_busy",http_error:"dl_e_busy",bad_response:"dl_e_busy",
-  network_timeout:"dl_e_net",network:"dl_e_net"};
+  network_timeout:"dl_e_net",network:"dl_e_net",games_dir:"dl_e_dir"};
 function dlBanner(kind,code){
   const b=$("#dlBanner"); if(!b) return;
   if(!kind){ b.hidden=true; b.innerHTML=""; b.className="dl-banner"; return; }
@@ -5315,7 +5315,9 @@ function renderHero(){
   if(inter!==document.body.classList.contains("ll-inter")){ document.body.classList.toggle("ll-inter", inter); stageFxSync(); }
   if(inter){ renderInterlude(g); return; }
   if(!g){ hero.innerHTML=`<div class="ll-board no-cover"><div class="ll-top"><span class="ll-sp"></span>${llExitBtns()}</div><div class="ll-empty"><div class="empty-state">${icon("gamepad")}
-      <div class="es-title" data-t="no_games_title">${t("no_games_title")}</div><div data-t="no_games_sub">${t("no_games_sub")}</div></div></div></div>`;
+      <div class="es-title" data-t="no_games_title">${t("no_games_title")}</div><div data-t="no_games_sub">${t("no_games_sub")}</div>
+      <button type="button" class="btn btn-ghost" id="llGoDownload">${icon("download")}<span data-t="no_games_go">${t("no_games_go")}</span></button></div></div></div>`;
+    $("#llGoDownload").onclick=()=>navigate("download");
     llWireExit(); return; }
   const st = llHeroState(g);
   const live = g.id===LL.liveId;
@@ -6204,7 +6206,9 @@ async function exportGuide(){
   }catch(e){ console.error(e); toast(t("guide_export_fail"),"error"); }
   finally{ setBtnLoading(btn,false); }
 }
-function wireGuide(){ onThemeApplied(()=>{ if($("#gdSheet")) drawGuidePoster(); }); }
+function wireGuide(){ onThemeApplied(()=>{ if($("#gdSheet")) drawGuidePoster(); });
+  /* pencere kapanırken bekleyen kılavuz kaydı kaybolmasın */
+  window.addEventListener("pagehide",()=>{ if(_gdSaveT) guideSaveSoon(true); }); }
 
 /* ============================================================
    EKRAN: OYLAMA  (Tabela: sunucu bandı → ayarlar | canlı durum)

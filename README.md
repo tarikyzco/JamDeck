@@ -103,7 +103,7 @@ Ayrıntılı liste: [sürüm notları](release/notlar-v3.0.0.md) · [Releases](.
 | 🎨 **Görünüm** | 19 hazır renk ön ayarı (vurgu + ikincil renk + açık/koyu) ya da kendi vurgu renginiz; vurgu üstündeki yazı rengi okunurluğa göre seçilir; tema telefon oy sayfasına da yansır. 13 sahne efekti ya da hiç |
 | 📱 **Telefondan yönetim** | İsteğe bağlı telefon kumandası: sunum, oylama, sonuçlar, sayaç |
 | 🌍 **7 dil** | Türkçe, English, Français, Deutsch, Español, Português, 日本語 — uygulama ve telefon oy sayfası |
-| 📋 **Teslim kılavuzu** | Katılımcılara paylaşılan kurallar ekranı + 1080×1920 afiş çıktısı; metinler uygulama içinden düzenlenebilir |
+| 📋 **Teslim kılavuzu** | Katılımcılara gönderilen 1080×1920 teslim afişi: metne tıklayıp değiştirirsin, afiş anında güncellenir |
 | 🔄 **Otomatik güncelleme** | Kurulum › Uygulama: yeni sürümü bulur, indirir, kurar; çevrimdışı için **Zip'ten güncelle** |
 
 ## 📸 Ekran Görüntüleri

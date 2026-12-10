@@ -1916,79 +1916,55 @@ html[data-mode="dark"] :is(#screen-ceremony,#screen-qr),html[data-mode="dark"] b
 /* ═══ /EKRAN: countdown ═══ */
 
 /* ═══ EKRAN: guide ═══ */
-/* Kılavuz (#screen-guide) + kılavuz düzenleme. Okuma ekranı: solda tek sütun metin (≤ 68ch),
-   sağda 1080×1920 afişin ölçekli önizlemesi. Emoji yok; ipuçları piktogramlı cetvel listesi. */
-.gd{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:56px; align-items:start}
-.gd-read{display:flex; flex-direction:column; gap:30px; min-width:0; max-width:860px}
-.gd-lead{display:flex; flex-direction:column; gap:16px; padding-top:22px; border-top:var(--rule)}
-.gd-lead h2{font:600 clamp(30px, 1.4vw + 16px, 44px)/1.1 var(--font-text); letter-spacing:-.02em; max-width:24ch; text-wrap:balance}
-:lang(ja) .gd-lead h2{max-width:20em; line-height:1.3; letter-spacing:0}
-.gd-lead h2 em{font-style:normal; color:var(--text)}
-.gd-lead p{font-size:var(--fs-lg); line-height:1.55; color:var(--ink-2); max-width:62ch; text-wrap:pretty}
+/* Kılavuz (#screen-guide): solda afişin METNİ — yerinde düzenlenen numaralı tutanak; sağda afişin
+   KENDİSİ. Önizleme, indirilen PNG ile aynı çizimdir (guidePosterLayout → satır içi SVG): ikinci bir
+   HTML düzeni yok, gördüğün iner. Ekranın tek ana işi: "Görsel olarak indir" (sayfa başında). */
+.gd{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:clamp(24px,3vw,48px); align-items:start}
+.gd-form{display:flex; flex-direction:column; gap:24px; min-width:0; max-width:820px; container-type:inline-size}
+.gd-sec{min-width:0}
+.gd-sec>h2{display:flex; align-items:center; gap:8px; padding-bottom:9px; border-bottom:var(--rule); font:700 var(--fs-h3)/1.2 var(--font-text)}
+.gd-sec>h2 .pict{margin-left:auto; color:var(--muted)}
+.gd-headf{display:flex; flex-direction:column; gap:2px; padding:10px 0 0}
 
-.build-tiles{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:var(--rule); border-bottom:var(--rule)}
-.build-tile{display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:auto auto; column-gap:14px; row-gap:2px; align-items:center; padding:16px 18px 16px 0; min-width:0}
-.build-tile+.build-tile{border-left:var(--rule); padding-left:18px}
-.build-tile .pict{grid-row:span 2}
-.build-tile b{font:600 var(--fs-h3)/1.2 var(--font-text)}
-.build-tile .s{font-size:var(--fs-body); line-height:1.4; color:var(--ink-2)}
+/* alan: düz metin gibi durur; üstüne gelince / odaklanınca giriş kutusu olur */
+.gd-in{display:block; width:calc(100% + 9px); margin-left:-9px; padding:4px 8px; min-width:0; resize:none; overflow:hidden;
+  background:transparent; border:1px solid transparent; border-radius:var(--r); color:var(--text); cursor:text;
+  font:400 var(--fs-body)/1.45 var(--font-text); field-sizing:content; transition:border-color var(--dur) var(--ease), background var(--dur) var(--ease)}
+.gd-in:hover{border-color:var(--line); background:var(--sheet)}
+.gd-in:focus{outline:none; border-color:var(--text); background:var(--sheet); box-shadow:0 0 0 2px color-mix(in oklab, var(--stamp) 35%, transparent)}
+.gd-in.gd-kick{color:var(--muted)}
+.gd-in.gd-em{font:400 clamp(30px, 2.2vw + 6px, 44px)/1.1 var(--font-num); letter-spacing:0; padding-top:6px; padding-bottom:8px}
+.gd-in.gd-sub{font-size:var(--fs-lg); color:var(--muted)}
+.gd-in.gd-t{font:650 17px/1.3 var(--font-text); letter-spacing:-.015em}
+.gd-in.gd-d{color:var(--muted)}
+:lang(ja) .gd-in.gd-em{font-family:"Yu Gothic UI","Meiryo",var(--font-num); font-weight:700}
 
-.guide-tips{list-style:none; display:flex; flex-direction:column}
-.tip{display:grid; grid-template-columns:auto minmax(0,1fr); gap:18px; align-items:center; padding:16px 0; border-bottom:var(--hairline)}
-.tip b{display:block; font:600 19px/1.25 var(--font-text)}
-.tip .s{display:block; margin-top:3px; font-size:var(--fs-body); line-height:1.5; color:var(--ink-2); max-width:65ch}
+.gd-rules{list-style:none}
+.gd-row{display:grid; grid-template-columns:38px minmax(0,1fr); column-gap:14px; align-items:start; padding:10px 0; border-bottom:var(--hairline)}
+.gd-row>.num{font-size:30px; line-height:1; color:var(--stamp); padding-top:7px; text-align:left}
+.gd-f{display:flex; flex-direction:column; min-width:0}
+/* geniş sütunda tutanak satırı: no | başlık | açıklama */
+@container (min-width:600px){
+  .gd-f{display:grid; grid-template-columns:minmax(0,5fr) minmax(0,8fr); column-gap:22px; align-items:start}
+  .gd-in.gd-d{margin-top:3px}
+}
+.gd-hint{font-size:var(--fs-sm); line-height:1.5; color:var(--muted); max-width:70ch}
 
-/* afiş sütunu */
-.gd-side{position:sticky; top:0; display:flex; flex-direction:column; gap:12px; width:clamp(220px, calc((100vh - var(--band-h) - 290px) * 9 / 16), 380px)}
-.gd-side .card-head{margin-bottom:0}
-.gd-note{font-size:var(--fs-xs); line-height:1.3; color:var(--ink-2); text-align:right; min-width:0}
-.gd-frame{position:relative; width:100%; aspect-ratio:9 / 16; overflow:hidden; border:var(--rule); border-radius:var(--r); background:var(--bg)}
-.gd-side>.btn{width:100%}
+/* afiş masası: afiş, kalan yüksekliğin tamamını kullanır */
+.gd-stage{position:sticky; top:0; display:flex; flex-direction:column; align-items:center; gap:10px;
+  padding:18px 26px 12px; background:var(--side-bg); border:var(--edge); border-radius:var(--r)}
+.gd-sheet{height:clamp(380px, calc(100vh - var(--band-h) - 186px), 900px); aspect-ratio:9 / 16;
+  background:var(--paper); border:1px solid var(--text); box-shadow:6px 6px 0 var(--rule-soft)}
+.gd-sheet svg{display:block; width:100%; height:100%; letter-spacing:0; font-variant-numeric:normal; text-rendering:geometricPrecision}
+.gd-note{font-size:var(--fs-xs); line-height:1.3; color:var(--muted); text-align:center}
+#guideReset[hidden]{display:none}
+#screen-guide .page-head{flex-wrap:nowrap; align-items:flex-start}
+#screen-guide .page-head .head-actions{flex:none; flex-wrap:nowrap}
+#screen-guide .page-head p{max-width:68ch; text-wrap:pretty}
 
-/* afiş: gerçek boyutta (1080×1920) kurulur, JS ölçekler */
-.poster{position:absolute; left:0; top:0; width:1080px; height:1920px; transform-origin:0 0;
-  display:flex; flex-direction:column; background:var(--bg); color:var(--ink); pointer-events:none}
-.pst-top{display:flex; align-items:center; gap:40px; padding:72px 80px; background:var(--accent); color:var(--accent-ink)}
-.pst-top-t{display:flex; flex-direction:column; gap:18px; min-width:0; flex:1}
-.pst-top small{font:600 42px/1.1 var(--font-text)}
-.pst-name{font:600 104px/1 var(--name-font); letter-spacing:-.02em; overflow-wrap:anywhere;
-  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
-.pst-logo{width:260px; max-height:236px; object-fit:contain; flex:none}
-/* afiş 1920 px'e SIĞMALI: üst/liste/alt sabit, başlık kalan yeri alır; büyük ifade fitGuidePoster'da
-   kutuya sığana dek küçülür (PNG guidePosterLayout ile aynı kural) → alt şeritteki jam adı kırpılmaz */
-.pst-top,.pst-list,.pst-foot{flex:none}
-.pst-head{display:flex; flex-direction:column; gap:30px; padding:118px 80px 0; font-weight:600; flex:none}
-.pst-head span{font:500 46px/1.1 var(--font-text); color:var(--ink-2)}
-.pst-head .num{font-size:216px; line-height:1; padding-bottom:.06em; letter-spacing:-.02em; color:var(--ink); overflow-wrap:anywhere}
-:lang(ja) .pst-head .num{line-height:1.2}
-.pst-head{margin-bottom:72px}
-.pst-list{list-style:none; margin:auto 80px 70px; border-bottom:4px solid var(--ink)}
-.pst-list li{display:grid; grid-template-columns:108px minmax(0,1fr); gap:40px; align-items:center; height:170px; border-top:4px solid var(--ink)}
-.pst-list .pict{width:108px; height:108px; border-radius:3px} .pst-list .pict svg{width:64px; height:64px}
-.pst-list b{font:600 54px/1.1 var(--font-text)}
-.pst-foot{display:flex; flex-direction:column; gap:14px; margin-top:0; padding:54px 80px 0; height:236px; box-sizing:border-box; border-top:8px solid var(--ink); min-width:0}
-.pst-foot b{font:600 46px/1.2 var(--name-font); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-.pst-foot span{font:500 34px/1.2 var(--font-text); color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
-
-/* ─────────────────────────── KILAVUZ DÜZENLEME ─────────────────────────── */
-#guideEditBtn[aria-pressed="true"]{background:var(--ink); color:var(--bg)}
-.gedit{width:100%}
-textarea.gedit{resize:vertical; min-height:44px; line-height:1.5}
-.gd-edit .gd-lead{gap:12px}
-.gd-edit textarea[data-gkey="guide_main"]{font:600 22px/1.3 var(--font-text)}
-.gd-edit .gd-lead textarea[data-gkey="guide_main_sub"]{font-size:var(--fs-lg)}
-.gd-fields{display:flex; flex-direction:column; gap:8px; min-width:0}
-.gd-fields input.gedit{font-weight:600}
-.gd-hint{font-size:var(--fs-sm); line-height:1.5; color:var(--ink-2); max-width:65ch}
-.gd-edit .gd-side{width:360px}
-.gd-pfields{display:flex; flex-direction:column; gap:10px; padding-top:12px}
-.gd-pfields>input[data-gkey="poster_em"]{font:700 22px/1.1 var(--font-num)}
-.gd-prow{display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; align-items:center}
-.gd-acts{display:flex; align-items:center; gap:8px; flex-wrap:wrap; padding-top:14px; border-top:var(--rule)}
-.gd-acts .spacer{flex:1}
-
-@media (max-width:1360px){
-  .gd{gap:40px}
+@media (max-width:1100px){
+  .gd{gap:20px}
+  .gd-stage{padding:14px 16px 10px}
 }
 /* ═══ /EKRAN: guide ═══ */
 </style>
@@ -5919,7 +5895,7 @@ function wireTimerEvents(){
 }
 
 /* ============================================================
-   EKRAN: KILAVUZ  (öz: Windows + Web build)
+   EKRAN: KILAVUZ  (teslim afişi: metni solda düzenle, afişi sağda gör, tek tıkla indir)
    ============================================================ */
 function screenGuide(){
   return `<section class="screen" id="screen-guide" data-screen-label="Guide">
@@ -5929,138 +5905,82 @@ function screenGuide(){
         <p data-t="guide_sub">${t("guide_sub")}</p>
       </div>
       <div class="head-actions">
-        <button type="button" class="btn" id="guideEditBtn" aria-pressed="false">${icon("pencil")}<span data-t="guide_edit">${t("guide_edit")}</span></button>
+        <button type="button" class="btn btn-ghost" id="guideReset" hidden data-t="guide_edit_reset">${t("guide_edit_reset")}</button>
+        <button type="button" class="btn btn-primary" id="guideExport">${icon("download")}<span class="btn-spinner"></span><span class="btn-txt" data-t="guide_export">${t("guide_export")}</span></button>
       </div>
     </div>
     <div id="guideContent"></div>
   </section>`;
 }
 
-const GD_TIPS=[["tip1","image"],["tip2","archive"],["tip3","lock"]];
-const GD_ITEMS=[["poster_li1","monitor"],["poster_li2","globe"],["poster_li3","image"],["poster_li4","archive"]];
+/* Afişin metni: başlık (3 alan) + 5 numaralı kural (başlık, açıklama). Sıra = afişteki sıra. */
+const GD_HEAD=[["poster_h_a","gd-kick"],["poster_em","gd-em"],["guide_main_sub","gd-sub"]];
+const GD_RULES=[["tile_win_t","tile_win_s"],["tile_web_t","tile_web_s"],["tip1_t","tip1_s"],["tip2_t","tip2_s"],["tip3_t","tip3_s"]];
 
 /* Kılavuz metin override'ları: CONFIG.guide[key] varsa onu kullan, yoksa t(key).
    (isim gt OLAMAZ — renderQrStage'te yerel gt var) */
 function gv(key){ const v=CONFIG.guide&&CONFIG.guide[key]; return (v&&String(v).trim())?String(v):null; }
-function gh(key){ const v=gv(key); return v?esc(v):t(key); }   // HTML bağlamı: override esc'li, varsayılan güvenilir (guide_main <em> içerir)
 function gDefPlain(key){ const tmp=document.createElement("div"); tmp.innerHTML=t(key); return tmp.textContent; }
-function gplain(key){ // edit alanı prefill'i: override ham; varsayılandaki HTML etiketleri soyulur
-  const v=gv(key); if(v) return v;
-  return gDefPlain(key);
-}
+function gplain(key){ return gv(key)||gDefPlain(key); }   // geçerli metin: override, yoksa dilin varsayılanı
 
-let guideEditMode=false;
-
-/* 1080×1920 afiş — ekrandaki önizleme (ölçekli HTML). PNG aynı düzeni guidePosterLayout ile çizer. */
-function guidePosterHTML(){
-  const j=CONFIG.jam||{};
-  return `<div class="poster" aria-hidden="true">
-    <div class="pst-top">
-      <div class="pst-top-t"><small>${t("guide_title")}</small><b class="pst-name">${escHtml(j.name||"Game Jam")}</b></div>
-      ${j.logo?`<img class="pst-logo" src="${j.logo}" alt="">`:""}
-    </div>
-    <h3 class="pst-head"><span>${gh("poster_h_a")}</span> <b class="num">${gh("poster_em")}</b></h3>
-    <ol class="pst-list">${GD_ITEMS.map(([k,ic])=>`<li><span class="pict">${icon(ic)}</span><b>${gh(k)}</b></li>`).join("")}</ol>
-    <div class="pst-foot"><b>${escHtml(j.name||"Game Jam")}</b>${j.tagline?`<span>${escHtml(j.tagline)}</span>`:""}</div>
-  </div>`;
+/* Önizleme = indirilen görselin kendisi (aynı düzen, satır içi SVG belgenin yazı tiplerini kullanır) */
+function drawGuidePoster(){
+  const sh=$("#gdSheet"); if(!sh) return;
+  sh.innerHTML=buildGuidePoster();
+  const svg=sh.firstElementChild; if(svg){ svg.setAttribute("aria-hidden","true"); svg.removeAttribute("width"); svg.removeAttribute("height"); }
 }
-let _gdRO=null;
-function fitGuidePoster(){
-  const fr=$("#gdFrame"), p=fr&&fr.querySelector(".poster"); if(!p) return;
-  p.style.transform=`scale(${fr.clientWidth/1080})`;
-  /* büyük ifade başlık kutusuna sığana dek küçülür (248→96 px, PNG ile aynı aralık) */
-  const head=p.querySelector(".pst-head"), em=head&&head.querySelector(".num");
-  const list=p.querySelector(".pst-list"), foot=p.querySelector(".pst-foot");
-  if(em&&list&&foot){
-    /* ölçüm başlık doğal boyundayken: liste + alt şerit 1920'ye sığana dek küçült (glif taşması sayılmaz) */
-    /* scrollHeight: Alfa Slab'ın satır kutusundan taşan iniş/çıkışı da sayılır */
-    const over=()=>head.offsetTop+head.scrollHeight+72+list.offsetHeight+70+foot.offsetHeight>p.clientHeight;
-    let sz=248; em.style.fontSize=sz+"px";
-    while(sz>96 && over()){ sz-=8; em.style.fontSize=sz+"px"; }
-  }
+function guideHasCustom(){ return !!(CONFIG.guide && Object.keys(CONFIG.guide).some(k=>gv(k))); }
+let _gdSaveT=null;
+function guideSaveSoon(now){
+  clearTimeout(_gdSaveT);
+  if(now){ _gdSaveT=null; Bridge.saveConfig(CONFIG); return; }
+  _gdSaveT=setTimeout(()=>{ _gdSaveT=null; Bridge.saveConfig(CONFIG); },500);
 }
 
 function renderGuide(){
   const host=$("#guideContent"); if(!host) return;
-  const eb=$("#guideEditBtn");
-  if(eb){ eb.classList.toggle("active",guideEditMode); eb.setAttribute("aria-pressed",String(guideEditMode));
-    eb.onclick=()=>{ guideEditMode=!guideEditMode; renderGuide(); }; }
-  if(guideEditMode){ renderGuideEdit(host); return; }
+  const fld=(key,cls)=>{ const d=gDefPlain(key);
+    return `<textarea class="gd-in ${cls}" data-gkey="${key}" rows="1" spellcheck="false" aria-label="${escAttr(d)}" placeholder="${escAttr(d)}">${esc(gplain(key))}</textarea>`; };
   host.innerHTML=`<div class="gd">
-    <div class="gd-read">
-      <section class="gd-lead guide-hero">
-        <h2 id="guideMain">${gh("guide_main")}</h2>
-        <p>${gh("guide_main_sub")}</p>
+    <div class="gd-form">
+      <section class="gd-sec">
+        <h2><span data-t="gd_sec_head">${t("gd_sec_head")}</span><span class="pict">${icon("pencil")}</span></h2>
+        <div class="gd-headf">${GD_HEAD.map(([k,c])=>fld(k,c)).join("")}</div>
       </section>
-      <div class="build-tiles">
-        <div class="build-tile"><span class="pict lg">${icon("monitor")}</span><b>${t("tile_win_t")}</b><span class="s">${t("tile_win_s")}</span></div>
-        <div class="build-tile"><span class="pict lg">${icon("globe")}</span><b>${t("tile_web_t")}</b><span class="s">${t("tile_web_s")}</span></div>
-      </div>
-      <ul class="guide-tips">
-        ${GD_TIPS.map(([k,ic])=>`<li class="tip"><span class="pict lg">${icon(ic)}</span><div><b>${gh(k+"_t")}</b><span class="s">${gh(k+"_s")}</span></div></li>`).join("")}
-      </ul>
-    </div>
-    <aside class="gd-side poster-col" aria-label="${escAttr(t("gd_poster"))}" data-t-aria="gd_poster">
-      <div class="card-head"><h2 class="card-title" data-t="gd_poster">${t("gd_poster")}</h2><span class="spacer"></span><span class="gd-note">${t("poster_note")}</span></div>
-      <div class="gd-frame" id="gdFrame">${guidePosterHTML()}</div>
-      <button type="button" class="btn btn-primary btn-lg" id="guideExport">${icon("download")}<span class="btn-spinner"></span><span class="btn-txt">${t("guide_export")}</span></button>
-    </aside>
-  </div>`;
-  const b=$("#guideExport"); if(b) b.onclick=exportGuide;
-  fitGuidePoster();
-  /* yazı tipleri geç yüklenirse ölçüm değişir: yüklendikten sonra yeniden sığdır */
-  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitGuidePoster);
-  if(document.fonts&&!fitGuidePoster._fl){ fitGuidePoster._fl=1; document.fonts.addEventListener("loadingdone",()=>fitGuidePoster()); }
-  if(window.ResizeObserver){ if(_gdRO) _gdRO.disconnect(); _gdRO=new ResizeObserver(fitGuidePoster); _gdRO.observe($("#gdFrame")); }
-}
-
-/* Edit modu: aynı yerleşim, metinler giriş alanı olur; boş bırakılan alan varsayılana döner */
-function renderGuideEdit(host){
-  const lbl=key=>escAttr(gDefPlain(key));
-  const ta=(key,rows)=>`<textarea class="input gedit" data-gkey="${key}" rows="${rows||2}" aria-label="${lbl(key)}">${esc(gplain(key))}</textarea>`;
-  const inp=key=>`<input class="input gedit" data-gkey="${key}" value="${escAttr(gplain(key))}" aria-label="${lbl(key)}">`;
-  host.innerHTML=`<div class="gd gd-edit">
-    <div class="gd-read">
-      <section class="gd-lead guide-hero">
-        ${ta("guide_main",3)}
-        ${ta("guide_main_sub",2)}
+      <section class="gd-sec">
+        <h2><span data-t="gd_sec_rules">${t("gd_sec_rules")}</span><span class="pict">${icon("pencil")}</span></h2>
+        <ol class="gd-rules">
+          ${GD_RULES.map(([a,b],i)=>`<li class="gd-row"><span class="num" aria-hidden="true">${i+1}</span><div class="gd-f">${fld(a,"gd-t")}${fld(b,"gd-d")}</div></li>`).join("")}
+        </ol>
       </section>
-      <ul class="guide-tips">
-        ${GD_TIPS.map(([k,ic])=>`<li class="tip"><span class="pict lg">${icon(ic)}</span><div class="gd-fields">${inp(k+"_t")}${ta(k+"_s",2)}</div></li>`).join("")}
-      </ul>
       <p class="gd-hint" data-t="guide_edit_hint">${t("guide_edit_hint")}</p>
     </div>
-    <aside class="gd-side poster-col" aria-label="${escAttr(t("gd_poster"))}" data-t-aria="gd_poster">
-      <div class="card-head"><h2 class="card-title" data-t="gd_poster">${t("gd_poster")}</h2></div>
-      <div class="gd-pfields">
-        ${inp("poster_h_a")}
-        ${inp("poster_em")}
-        ${GD_ITEMS.map(([k,ic])=>`<div class="gd-prow"><span class="pict">${icon(ic)}</span>${inp(k)}</div>`).join("")}
-      </div>
-      <div class="gd-acts">
-        <button type="button" class="btn btn-primary" id="guideSave"><span class="btn-txt" data-t="guide_edit_save">${t("guide_edit_save")}</span></button>
-        <button type="button" class="btn" id="guideCancel" data-t="guide_edit_cancel">${t("guide_edit_cancel")}</button>
-        <span class="spacer"></span>
-        <button type="button" class="btn btn-ghost" id="guideReset" data-t="guide_edit_reset">${t("guide_edit_reset")}</button>
-      </div>
+    <aside class="gd-stage" aria-label="${escAttr(t("gd_poster"))}" data-t-aria="gd_poster">
+      <div class="gd-sheet" id="gdSheet"></div>
+      <p class="gd-note" data-t="poster_note">${t("poster_note")}</p>
     </aside>
   </div>`;
-  $("#guideSave").onclick=async()=>{
-    CONFIG.guide=CONFIG.guide||{};
-    $$("#guideContent [data-gkey]").forEach(n=>{
-      const key=n.dataset.gkey, val=n.value.trim(), def=gDefPlain(key);
-      // boş ya da varsayılana eşit → override silinir (çok dilli varsayılan korunur)
-      if(!val || val===def) delete CONFIG.guide[key];
-      else CONFIG.guide[key]=val;
+  const rb=$("#guideReset"), xb=$("#guideExport");
+  const syncReset=()=>{ if(rb) rb.hidden=!guideHasCustom(); };
+  $$("#guideContent [data-gkey]").forEach(n=>{
+    /* satır sonu yok: Enter alanı bitirir (afişte satırları düzen kırar) */
+    n.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); n.blur(); } });
+    n.addEventListener("input",()=>{
+      const key=n.dataset.gkey, val=n.value.replace(/\s*\n\s*/g," ").trim();
+      CONFIG.guide=CONFIG.guide||{};
+      /* boş ya da varsayılana eşit → override silinir (çok dilli varsayılan korunur) */
+      if(!val || val===gDefPlain(key)) delete CONFIG.guide[key]; else CONFIG.guide[key]=val;
+      drawGuidePoster(); syncReset(); guideSaveSoon();
     });
-    await Bridge.saveConfig(CONFIG);
-    guideEditMode=false; renderGuide(); toast(t("guide_saved"),"success");
-  };
-  $("#guideCancel").onclick=()=>{ guideEditMode=false; renderGuide(); };
-  $("#guideReset").onclick=async()=>{
-    CONFIG.guide={}; await Bridge.saveConfig(CONFIG);
-    guideEditMode=false; renderGuide(); toast(t("guide_saved"),"success");
-  };
+    n.addEventListener("blur",()=>{ n.value=gplain(n.dataset.gkey); if(_gdSaveT) guideSaveSoon(true); });
+  });
+  if(xb) xb.onclick=exportGuide;
+  if(rb) rb.onclick=()=>modal({title:t("gd_reset_q"), body:t("gd_reset_body"), danger:true, confirmLabel:t("guide_edit_reset"), onConfirm:async()=>{
+    clearTimeout(_gdSaveT); _gdSaveT=null; CONFIG.guide={}; await Bridge.saveConfig(CONFIG); renderGuide(); toast(t("guide_saved"),"success"); }});
+  syncReset(); drawGuidePoster();
+  /* yazı tipleri geç yüklenirse ölçüm değişir: yüklendikten sonra yeniden çiz */
+  if(document.fonts&&document.fonts.ready) document.fonts.ready.then(drawGuidePoster);
+  if(document.fonts&&!drawGuidePoster._fl){ drawGuidePoster._fl=1; document.fonts.addEventListener("loadingdone",()=>drawGuidePoster()); }
 }
 
 /* ---------- PNG poster (SVG -> canvas -> dataURL, offline, no libs) ---------- */
@@ -6075,10 +5995,9 @@ function wrapText(text,maxChars){
   if(cur)lines.push(cur);
   return lines.length?lines:[""];
 }
-/* Afiş PNG'si (1080×1920) — Tabela: vurgu bandı, dev sıkışık "EXE veya WEB", piktogramlı cetvel listesi.
-   guidePosterLayout() şekilleri (SVG) ve yazıları (liste) ayrı döndürür: PNG'de yazılar canvas'a
-   belgenin yüklü yazı tipleriyle (Sora / Alfa Slab One) çizilir — SVG-as-image belgenin @font-face'ini göremez.
-   buildGuidePoster() tek parça SVG verir (yazı tipi yedekli; test ve geri dönüş yolu). */
+/* guidePosterLayout() şekilleri (SVG) ve yazıları (liste) ayrı döndürür: PNG'de yazılar canvas'a belgenin
+   yüklü yazı tipleriyle (Sora / Alfa Slab One) çizilir — SVG-as-image belgenin @font-face'ini göremez.
+   buildGuidePoster() tek parça SVG verir: ekrandaki önizleme (satır içi) + yedek dışa aktarma yolu. */
 const GD_F_TEXT='"Sora","Segoe UI","Yu Gothic UI","Meiryo",sans-serif';
 const GD_F_NUM='"Alfa Slab One",Georgia,"Segoe UI","Yu Gothic UI","Meiryo",serif';
 let _gdCtx=null;
@@ -6101,13 +6020,18 @@ function gdFit(str,from,to,weight,fam,maxW,maxLines){
     if(L.length<=maxLines && L.every(l=>gdMeasure(l,s,weight,fam)<=maxW)) return {size:s,lines:L}; }
   return {size:to,lines:gdWrap(str,to,weight,fam,maxW).slice(0,maxLines)};
 }
-function gdIconSvg(n,x,y,size,color){
-  return icon(n).replace("<svg ",`<svg x="${x}" y="${y}" width="${size}" height="${size}" color="${color}" `);
+function gdClamp(lines,max,size,weight,fam,maxW){   // en çok max satır; taşarsa son satır "…" ile biter
+  if(lines.length<=max) return lines;
+  const out=lines.slice(0,max); let last=out[max-1];
+  while(last.length>1 && gdMeasure(last+"…",size,weight,fam)>maxW) last=last.slice(0,-1);
+  out[max-1]=last.replace(/[\s,.;:—-]+$/,"")+"…"; return out;
 }
+/* Teslim afişi (1080×1920) — Pusula: vurgu bandında jam adı, dev slab "…exe veya web", numaralı kural
+   tutanağı (1–5: başlık + açıklama), altta jam adı ve onay mührü. Yükseklik bütçesi sabittir: bant ve
+   alt şerit sabit, kural listesi alta yaslı, başlık kalan yere sığana dek küçülür → hiçbir dilde taşmaz. */
 function guidePosterLayout(){
-  const W=1080,H=1920,P=80;
-  const C={bg:cssVar("--bg"),ink:cssVar("--ink"),ink2:cssVar("--ink-2"),acc:cssVar("--accent"),accInk:cssVar("--accent-ink"),
-           pict:cssVar("--pict"),pictInk:cssVar("--pict-ink")};
+  const W=1080,H=1920,P=80,IW=W-2*P;
+  const C={bg:cssVar("--bg"),ink:cssVar("--ink"),ink2:cssVar("--ink-2"),acc:cssVar("--accent"),accInk:cssVar("--accent-ink"),stamp:cssVar("--accent-text")};
   const j=(CONFIG&&CONFIG.jam)||{}, name=j.name||"Game Jam", logo=j.logo;
   const nameFam=j.nameFont||GD_F_TEXT;
   const S=[], T=[];
@@ -6115,7 +6039,7 @@ function guidePosterLayout(){
   S.push(`<rect width="${W}" height="${H}" fill="${C.bg}"/>`);
 
   // üst vurgu bandı: "Teslim kılavuzu" + jam adı (+ logo sağda)
-  const logoW=logo?260:0, nameW=W-2*P-(logo?logoW+40:0);
+  const logoW=logo?260:0, nameW=IW-(logo?logoW+40:0);
   const nm=gdFit(name,108,60,600,nameFam,nameW,2);
   const tagY=136, lh=Math.round(nm.size*1.0), base0=tagY+40+Math.round(nm.size*0.8);
   const lastBase=base0+lh*(nm.lines.length-1);
@@ -6125,41 +6049,58 @@ function guidePosterLayout(){
   txt(t("guide_title"),P,tagY,42,600,GD_F_TEXT,C.accInk);
   nm.lines.forEach((l,i)=>txt(l,P,base0+i*lh,nm.size,600,nameFam,C.accInk));
 
-  // alt bilgi (sabit) ve liste yüksekliği → başlığa kalan alan
-  const footY=H-236, itemH=170, listH=itemH*GD_ITEMS.length;
-  const headY=bandH+118;
-  const ha=gv("poster_h_a")||gDefPlain("poster_h_a");
-  const em=gv("poster_em")||gDefPlain("poster_em");
-  const emTop=headY+46, emRoom=footY-70-listH-emTop-60;
-  let fit=null;
-  for(let s=248;s>=96;s-=8){
-    const L=gdWrap(em,s,700,GD_F_NUM,W-2*P);
-    if(L.every(l=>gdMeasure(l,s,700,GD_F_NUM)<=W-2*P) && L.length*s*0.9<=emRoom){ fit={size:s,lines:L}; break; }
-  }
-  if(!fit) fit={size:96,lines:gdWrap(em,96,700,GD_F_NUM,W-2*P).slice(0,3)};
-  txt(ha,P,headY,46,500,GD_F_TEXT,C.ink2);
-  const emLh=Math.round(fit.size*0.9);
-  fit.lines.forEach((l,i)=>txt(l,P,emTop+Math.round(fit.size*0.8)+i*emLh,fit.size,700,GD_F_NUM,C.ink));
-  const emEnd=emTop+Math.round(fit.size*0.8)+emLh*(fit.lines.length-1);
-
-  // piktogramlı cetvel listesi
-  const listTop=Math.min(emEnd+72, footY-70-listH);
-  GD_ITEMS.forEach(([k,ic],i)=>{
-    const y0=listTop+i*itemH, sq=108, sy=y0+(itemH-sq)/2+2;
-    S.push(`<rect x="${P}" y="${y0}" width="${W-2*P}" height="4" fill="${C.ink}"/>`);
-    S.push(`<rect x="${P}" y="${sy}" width="${sq}" height="${sq}" rx="3" fill="${C.pict}"/>`);
-    S.push(gdIconSvg(ic,P+22,sy+22,64,C.pictInk));
-    const line=gv(k)||gDefPlain(k), tx=P+sq+40, tw=W-P-tx;
-    const f=gdFit(line,56,40,600,GD_F_TEXT,tw,2), flh=Math.round(f.size*1.1);
-    const mid=y0+itemH/2+2, first=mid+Math.round(f.size*0.35)-Math.round(flh*(f.lines.length-1)/2);
-    f.lines.forEach((l,li)=>txt(l,tx,first+li*flh,f.size,600,GD_F_TEXT,C.ink));
-  });
-  S.push(`<rect x="${P}" y="${listTop+listH}" width="${W-2*P}" height="4" fill="${C.ink}"/>`);
-
-  // alt bilgi: kalın cetvel + jam adı + slogan
+  // alt şerit (sabit): kalın cetvel, jam adı + slogan, sağda onay mührü
+  const footH=212, footY=H-footH, SR=66;
   S.push(`<rect x="0" y="${footY}" width="${W}" height="8" fill="${C.ink}"/>`);
-  txt(gdWrap(name,46,600,nameFam,W-2*P)[0],P,footY+96,46,600,nameFam,C.ink);
-  if(j.tagline) txt(gdWrap(j.tagline,34,500,GD_F_TEXT,W-2*P)[0],P,footY+152,34,500,GD_F_TEXT,C.ink2);
+  const footW=IW-2*SR-48;
+  txt(gdClamp(gdWrap(name,46,600,nameFam,footW),1,46,600,nameFam,footW)[0],P,footY+(j.tagline?92:112),46,600,nameFam,C.ink);
+  if(j.tagline) txt(gdClamp(gdWrap(j.tagline,32,500,GD_F_TEXT,footW),1,32,500,GD_F_TEXT,footW)[0],P,footY+144,32,500,GD_F_TEXT,C.ink2);
+  S.push(`<g transform="translate(${W-P-SR-4} ${footY+8+(footH-8)/2}) rotate(-8)" fill="none" stroke="${C.stamp}" stroke-linecap="round" stroke-linejoin="round">`
+    +`<circle r="${SR}" stroke-width="7"/><circle r="${SR-13}" stroke-width="3"/>`
+    +`<path d="M20 6 9 17l-5-5" transform="translate(-33 -32) scale(2.75)" stroke-width="3"/></g>`);
+
+  // numaralı kural tutanağı — alta yaslı
+  const N=GD_RULES.length, itemH=164, listH=itemH*N, listTop=footY-46-listH;
+  const numW=118, tx=P+numW, tw=W-P-tx;
+  GD_RULES.forEach(([kt,kd],i)=>{
+    const y0=listTop+i*itemH;
+    S.push(i? `<rect x="${P}" y="${y0}" width="${IW}" height="2" fill="${C.ink}" fill-opacity=".28"/>`
+            : `<rect x="${P}" y="${y0}" width="${IW}" height="5" fill="${C.ink}"/>`);
+    txt(String(i+1),P,y0+itemH/2+35,96,700,GD_F_NUM,C.stamp);
+    /* başlık tek satıra sığmazsa 2 satıra iner; o zaman açıklamaya tek satır kalır */
+    let tf=gdFit(gplain(kt),50,40,600,GD_F_TEXT,tw,1), tLines=tf.lines, tSize=tf.size, tLh=0, dMax=2;
+    if(gdWrap(gplain(kt),40,600,GD_F_TEXT,tw).length>1){ tSize=38; tLh=44; dMax=1;
+      tLines=gdClamp(gdWrap(gplain(kt),38,600,GD_F_TEXT,tw),2,38,600,GD_F_TEXT,tw); }
+    const dl=gdClamp(gdWrap(gplain(kd),32,400,GD_F_TEXT,tw),dMax,32,400,GD_F_TEXT,tw), dlh=42;
+    const tH=tSize+tLh*(tLines.length-1);
+    const blockH=tH+16+dlh*dl.length-10;
+    const top=y0+3+Math.round((itemH-blockH)/2);
+    tLines.forEach((l,li)=>txt(l,tx,top+Math.round(tSize*0.8)+li*tLh,tSize,600,GD_F_TEXT,C.ink));
+    dl.forEach((l,li)=>txt(l,tx,top+tH+16+26+li*dlh,32,400,GD_F_TEXT,C.ink2));
+  });
+
+  // başlık bölgesi (bant ile liste arası): küçük satır + dev slab ifade + not; sığana dek küçülür
+  const zoneTop=bandH+78, zoneBot=listTop-62, zoneH=zoneBot-zoneTop;
+  const kick=gplain("poster_h_a"), em=gplain("poster_em"), sub=gplain("guide_main_sub");
+  const kickH=46+26, subLh=46;
+  let pick=null;
+  for(const maxSub of [3,2,1,0]){
+    const subL=maxSub?gdClamp(gdWrap(sub,33,400,GD_F_TEXT,IW),maxSub,33,400,GD_F_TEXT,IW):[];
+    const subH=subL.length?30+subLh*subL.length-12:0;
+    const room=zoneH-kickH-subH;
+    for(let s=232;s>=88;s-=8){
+      const L=gdWrap(em,s,700,GD_F_NUM,IW);
+      if(L.length<=3 && L.every(l=>gdMeasure(l,s,700,GD_F_NUM)<=IW) && L.length*Math.round(s*0.94)<=room){ pick={s,L,subL,subH}; break; }
+    }
+    if(pick) break;
+  }
+  if(!pick) pick={s:88,L:gdClamp(gdWrap(em,88,700,GD_F_NUM,IW),2,88,700,GD_F_NUM,IW),subL:[],subH:0};
+  const emLh=Math.round(pick.s*0.94), usedH=kickH+emLh*pick.L.length+pick.subH;
+  let y=zoneTop+Math.max(0,Math.round((zoneH-usedH)/2));
+  txt(kick,P,y+38,46,500,GD_F_TEXT,C.ink2); y+=kickH;
+  pick.L.forEach((l,i)=>txt(l,P-Math.round(pick.s*0.03),y+Math.round(pick.s*0.76)+i*emLh,pick.s,700,GD_F_NUM,C.ink));
+  y+=emLh*pick.L.length;
+  pick.subL.forEach((l,i)=>txt(l,P,y+30+27+i*subLh,33,400,GD_F_TEXT,C.ink2));
   return {W,H,shapes:S.join(""),texts:T};
 }
 function gdSvgText(x){
@@ -6242,7 +6183,7 @@ async function exportGuide(){
   }catch(e){ console.error(e); toast(t("guide_export_fail"),"error"); }
   finally{ setBtnLoading(btn,false); }
 }
-function wireGuide(){ /* export butonu renderGuide içinde bağlanır */ }
+function wireGuide(){ onThemeApplied(()=>{ if($("#gdSheet")) drawGuidePoster(); }); }
 
 /* ============================================================
    EKRAN: OYLAMA  (Tabela: sunucu bandı → ayarlar | canlı durum)
@@ -7923,7 +7864,7 @@ function setBtnLoading(btn,on,txt){
    ============================================================ */
 window.__rerenderText=function(){
   localizeVoteDefaults();   // dil değişince varsayılan kategori/grup etiketlerini de güncelle
-  $$("[data-t]").forEach(n=>{ if(n.dataset.t==="guide_main") return; n.textContent=t(n.dataset.t); });
+  $$("[data-t]").forEach(n=>{ n.textContent=t(n.dataset.t); });
   $$("[data-t-text='jamname']").forEach(n=>n.textContent=CONFIG.jam.name);
   $$("[data-t-text='jamtag']").forEach(n=>n.textContent=CONFIG.jam.tagline||"");
   // öznitelik metinleri: data-t-aria / data-t-tip / data-t-title / data-t-ph = i18n anahtarı

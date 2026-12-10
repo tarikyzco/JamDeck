@@ -29,18 +29,45 @@ await page.waitForTimeout(400);
 const active = await page.$eval('#screen-guide', el => el.classList.contains('active')).catch(()=>false);
 step('guide screen activates', active);
 
-// 3. öz içerik: ana mesaj Windows + Web build
-const mainMsg = await page.$eval('#guideMain', el => el.textContent).catch(()=>'');
-step('main message = Windows VEYA Web build', /Windows/i.test(mainMsg) && /veya/.test(mainMsg) && /Web/i.test(mainMsg), `"${mainMsg.slice(0,60)}…"`);
+// 3. afişin metni: başlık alanları + 5 numaralı kural, hepsi yerinde düzenlenir
+const emVal = await page.$eval('[data-gkey="poster_em"]', el => el.value).catch(()=>'');
+step('headline field = .exe veya web', /\.exe veya web/i.test(emVal), `"${emVal}"`);
 step('no legacy name.txt / zip-tree content', !/name\.txt/i.test(await page.content()));
-const tiles = await page.$$('.build-tile');
-step('2 build tiles rendered', tiles.length === 2, `count=${tiles.length}`);
-const tips = await page.$$('.guide-tips .tip');
-step('3 tip cards rendered', tips.length === 3, `count=${tips.length}`);
+const rows = await page.$$('.gd-rules .gd-row');
+step('5 numbered rules rendered', rows.length === 5, `count=${rows.length}`);
+const fields = await page.$$('#guideContent [data-gkey]');
+step('13 editable fields (3 heading + 5×2 rules)', fields.length === 13, `count=${fields.length}`);
+step('no separate edit mode button', !(await page.$('#guideEditBtn')));
 
-// 4. paylaşılabilir poster önizleme
-step('poster preview present', !!(await page.$('.poster')));
-step('poster shows .exe veya web', /\.exe veya web/i.test(await page.$eval('.poster h3', el => el.textContent).catch(()=>'')));
+// 4. önizleme = indirilen afişin kendisi (satır içi SVG, aynı düzen)
+const svgTxt = await page.$eval('#gdSheet svg', el => el.textContent).catch(()=>'');
+step('poster preview is the inline SVG', svgTxt.length > 0);
+step('poster shows .exe veya web', /\.exe veya web/i.test(svgTxt));
+step('poster lists all 5 rules', await page.evaluate(() => GD_RULES.every(([k]) => document.querySelector('#gdSheet svg').textContent.includes(gplain(k)))));
+const inBox = await page.evaluate(() => guidePosterLayout().texts.every(x => x.x >= 0 && x.y > 0 && x.y < 1920));
+step('poster text stays inside 1080×1920', inBox);
+
+// 4b. yerinde düzenleme: yazınca afiş anında değişir, override kaydedilir; boşaltınca varsayılana döner
+step('reset hidden while nothing is customised', await page.$eval('#guideReset', el => el.hidden));
+await page.fill('[data-gkey="tip2_t"]', 'Tek ZIP dosyası');
+await page.waitForTimeout(100);
+step('typing updates the poster live', (await page.$eval('#gdSheet svg', el => el.textContent)).includes('Tek ZIP dosyası'));
+step('override stored in CONFIG.guide', await page.evaluate(() => CONFIG.guide.tip2_t === 'Tek ZIP dosyası'));
+step('reset button appears', !(await page.$eval('#guideReset', el => el.hidden)));
+await page.fill('[data-gkey="tip2_t"]', '');
+await page.waitForTimeout(100);
+step('clearing a field restores the default', await page.evaluate(() => !('tip2_t' in CONFIG.guide) && document.querySelector('#gdSheet svg').textContent.includes(gDefPlain('tip2_t'))));
+await page.$eval('[data-gkey="tip2_t"]', el => el.blur());
+step('emptied field shows the default again after blur', await page.$eval('[data-gkey="tip2_t"]', el => el.value.length > 0));
+// uzun metin afişi taşırmaz
+await page.fill('[data-gkey="poster_em"]', 'Windows için tek bir zip arşivi veya tarayıcıda çalışan HTML5 sürümü yükleyin lütfen');
+await page.fill('[data-gkey="tip1_s"]', 'x '.repeat(400));
+await page.waitForTimeout(100);
+const longOk = await page.evaluate(() => { const L = guidePosterLayout(); const c = document.createElement('canvas').getContext('2d');
+  return L.texts.every(x => { c.font = `${x.weight} ${x.size}px ${x.fam}`; return x.x + c.measureText(x.str).width <= 1080 - 60 && x.y < 1920; }); });
+step('long custom text stays inside the poster', longOk);
+await page.fill('[data-gkey="poster_em"]', ''); await page.fill('[data-gkey="tip1_s"]', '');
+await page.waitForTimeout(100);
 
 // 5. poster builder returns SVG
 const posterOk = await page.evaluate(() => {
@@ -63,12 +90,13 @@ await page.click('#guideExport');
 await page.waitForTimeout(800);
 step('export triggers PNG download', !!dl, `file="${dl||''}"`);
 
-// 8. language switch re-renders main message
-const trMsg = await page.$eval('#guideMain', el => el.textContent.trim());
+// 8. language switch re-renders the fields and the poster
+const trMsg = await page.$eval('[data-gkey="tile_win_s"]', el => el.value.trim());
 await page.evaluate(() => setLanguage('en'));
 await page.waitForTimeout(300);
-const enMsg = await page.$eval('#guideMain', el => el.textContent.trim());
+const enMsg = await page.$eval('[data-gkey="tile_win_s"]', el => el.value.trim());
 step('language switch re-renders guide', trMsg !== enMsg && enMsg.length > 0, `"${trMsg.slice(0,30)}" -> "${enMsg.slice(0,30)}"`);
+step('poster follows the language', (await page.$eval('#gdSheet svg', el => el.textContent)).includes(enMsg));
 await page.evaluate(() => setLanguage('tr'));
 await page.waitForTimeout(300);
 

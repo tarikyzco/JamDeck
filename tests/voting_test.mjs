@@ -32,8 +32,9 @@ step('voting screen activates', await page.$eval('#screen-voting', el => el.clas
 // 3. groups rendered (yeni kompakt group-row)
 const groups = await page.$$('.group-row');
 step('3 vote groups rendered', groups.length === 3, `count=${groups.length}`);
-const ranges = await page.$$('[data-grp-w]');
-step('weight sliders present', ranges.length === 3, `count=${ranges.length}`);
+// Pusula #11: kaydırıcı yok, tek sayı kutusu
+const ranges = await page.$$('[data-grp-win]');
+step('weight number boxes present (no sliders)', ranges.length === 3 && (await page.$$('[data-grp-w]')).length === 0, `count=${ranges.length}`);
 
 // 4. toggle a group off updates CONFIG + class
 await page.evaluate(()=>vtTab('groups')); // Pusula: ayar sekmeleri
@@ -45,12 +46,12 @@ step('toggle group updates config + .off', teamEnabled === false && teamOffClass
 await page.click('.group-row[data-grp="team"] input[data-grp-en="team"]');
 await page.waitForTimeout(100);
 
-// 5. weight slider updates value + config
-await page.evaluate(() => { const r=document.querySelector('[data-grp-w="jury"]'); r.value=80; r.dispatchEvent(new Event('input',{bubbles:true})); });
+// 5. weight number box updates config
+await page.evaluate(() => { const r=document.querySelector('[data-grp-win="jury"]'); r.value='80'; r.dispatchEvent(new Event('change',{bubbles:true})); });
 await page.waitForTimeout(120);
 const juryW = await page.evaluate(() => CONFIG.voting.groups.jury.weight);
 const juryWLabel = await page.$eval('[data-grp-win="jury"]', el => el.value);
-step('weight slider updates config + number field', juryW === 80 && juryWLabel === '80', `w=${juryW} label=${juryWLabel}`);
+step('weight box updates config', juryW === 80 && juryWLabel === '80', `w=${juryW} label=${juryWLabel}`);
 
 // 5x. ağırlık KLAVYE girişi: tam sayı = ağırlık (alan ağırlığı gösterir), ondalık = eski katsayı yazımı (0,5 → 50)
 const typeCoef = async (sel, val) => page.evaluate(({ sel, val }) => {
@@ -59,9 +60,8 @@ const typeCoef = async (sel, val) => page.evaluate(({ sel, val }) => {
 }, { sel, val });
 await typeCoef('[data-grp-win="jury"]', '1');
 let r1 = await page.evaluate(() => ({ w: CONFIG.voting.groups.jury.weight,
-  v: document.querySelector('[data-grp-win="jury"]').value,
-  s: +document.querySelector('[data-grp-w="jury"]').value }));
-step('typed "1" -> weight 1 (slider synced)', r1.w === 1 && r1.v === '1' && r1.s === 1, JSON.stringify(r1));
+  v: document.querySelector('[data-grp-win="jury"]').value }));
+step('typed "1" -> weight 1', r1.w === 1 && r1.v === '1', JSON.stringify(r1));
 await typeCoef('[data-grp-win="jury"]', '100');
 r1 = await page.evaluate(() => ({ w: CONFIG.voting.groups.jury.weight,
   v: document.querySelector('[data-grp-win="jury"]').value }));
@@ -99,10 +99,17 @@ step('add category', catLenAdd === catLen0+1 && (await page.$$('.cat-row')).leng
 await page.click('.cat-row[data-ci="0"] [data-cat-del]'); await page.waitForTimeout(120);
 const catLenDel = await page.evaluate(()=>CONFIG.voting.categories.length);
 step('delete category', catLenDel === catLen0, `len=${catLenDel}`);
-await page.evaluate(()=>{const r=document.querySelector('[data-cat-w="0"]'); r.value=50; r.dispatchEvent(new Event('input',{bubbles:true}));});
+await page.evaluate(()=>{const r=document.querySelector('[data-cat-win="0"]'); r.value='50'; r.dispatchEvent(new Event('change',{bubbles:true}));});
 await page.waitForTimeout(120);
 const catW0 = await page.evaluate(()=>CONFIG.voting.categories[0].weight);
 step('category weight updates config', catW0 === 50, `w=${catW0}`);
+// Pusula #11: "Ağırlık | Çarpan" segmenti; çarpan seçilince satır çarpan olur, ağırlık kutusu kalkar
+await page.click('.cat-row[data-ci="1"] [data-cat-mode="1"][data-val="mult"]'); await page.waitForTimeout(150);
+const multOn = await page.evaluate(()=>CONFIG.voting.categories[1].multiplier===true && !document.querySelector('[data-cat-win="1"]'));
+step('mode segment sets multiplier', multOn);
+await page.click('.cat-row[data-ci="1"] [data-cat-mode="1"][data-val="weight"]'); await page.waitForTimeout(150);
+step('mode segment back to weight', await page.evaluate(()=>!CONFIG.voting.categories[1].multiplier && !!document.querySelector('[data-cat-win="1"]')));
+step('category on/off is a switch', !!(await page.$('.cat-row input.sw[data-cat-en]')));
 
 // 5c. access controls: segment per group + mode switch + fields
 const accessSegs = (await page.$$('[data-grp-access]')).length;
@@ -163,8 +170,10 @@ step('no QR button for board link', !boardQr);
 
 // 7d. FINALIZE: navigates to the Results screen (reveal happens there)
 await page.evaluate(() => { if (Bridge) Bridge.__xlsxCalls = 0; });
+step('finalize label = close & finalize', /kapat|close/i.test(await page.$eval('#voteFinalize', el => el.textContent)));
 await page.click('#voteFinalize');
 await page.waitForTimeout(900);
+step('finalize CLOSES voting (bridge)', await page.evaluate(() => Bridge.__closed === true));
 step('finalize navigates to Results', await page.$eval('#screen-results', el => el.classList.contains('active')).catch(()=>false));
 // spoiler kapısı (Tören Modu özelliği): tam sıralamayı görmek için "Tümünü Göster"
 step('results gate shown after finalize', !!(await page.$('#resStage .res-gate')));
@@ -201,14 +210,26 @@ await page.waitForTimeout(300);
 const xlsxCalls = await page.evaluate(() => Bridge ? Bridge.__xlsxCalls : -1);
 step('xlsx button triggers export', xlsxCalls >= 1, `calls=${xlsxCalls}`);
 
-// 7g. RESET VOTING: custom modal gate — cancel keeps votes, confirm clears them
+// 7g0. kapalı oylama: karar şeridi "yeniden aç" gösterir; yeniden açınca kapanış kalkar
 await page.evaluate(() => navigate('voting'));
 await page.waitForTimeout(400);
+step('closed voting shows reopen', !!(await page.$('#voteReopen')) && !(await page.$('#voteFinalize')));
+await page.click('#voteReopen');
+await page.waitForTimeout(300);
+step('reopen -> bridge open + finalize back', await page.evaluate(() => Bridge.__closed === false) && !!(await page.$('#voteFinalize')));
+await page.click('#voteFinalize');
+await page.waitForTimeout(700);
+await page.evaluate(() => navigate('voting'));
+await page.waitForTimeout(300);
+
+// 7g. RESET VOTING: Sandık sekmesinin altındaki bağlantı; modal gerçek sayıyı söyler, odak Vazgeç'te
+await page.evaluate(()=>vtTab('box'));
 await page.evaluate(() => { if (Bridge) Bridge.__resetCalls = 0; });
 await page.click('#voteReset');
 await page.waitForTimeout(300);
 const modalText = await page.$eval('.modal-backdrop.show .modal p', el => el.textContent).catch(()=>'');
-step('reset opens confirm modal', /silinir|deleted/i.test(modalText), `msg="${modalText}"`);
+step('reset opens confirm modal with real count', /\d+ oy.*silinir|\d+ votes.*deleted/i.test(modalText), `msg="${modalText}"`);
+step('reset modal default focus = cancel', await page.evaluate(() => document.activeElement && document.activeElement.hasAttribute('data-cancel')));
 await page.click('.modal-backdrop.show [data-cancel]');
 await page.waitForTimeout(300);
 step('cancel -> votes NOT reset', (await page.evaluate(() => Bridge ? Bridge.__resetCalls : -1)) === 0);
@@ -218,6 +239,7 @@ await page.click('.modal-backdrop.show [data-ok]');
 await page.waitForTimeout(500);
 step('confirm -> resetVotes called', (await page.evaluate(() => Bridge ? Bridge.__resetCalls : -1)) === 1);
 step('after reset live counter empties', !!(await page.$('#voteResults .vote-empty')));
+step('reset reopens voting + inline status (no toast)', await page.evaluate(() => Bridge.__closed === false) && /sıfırlandı|reset/i.test(await page.$eval('#vtFinalMsg', el => el.textContent)));
 
 // 8. stop server -> status off, links cleared
 await page.evaluate(()=>vtTab('box')); // Pusula: ayar sekmeleri

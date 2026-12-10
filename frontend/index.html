@@ -661,6 +661,8 @@ html[data-mode="dark"] .su-pv-brand .jam-mark{background:var(--accent); color:va
 .su-pv-btn svg{width:11px; height:11px}
 
 /* kayıt */
+.su-saved{gap:6px; margin-left:auto} .su-saved svg{width:14px; height:14px}
+.su-saved.saving{opacity:.45}
 .su-save{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:auto; padding-top:14px; border-top:var(--rule)}
 .su-save .su-note{flex:1 1 160px; min-width:0}
 
@@ -693,7 +695,26 @@ html[data-mode="dark"] .su-pv-brand .jam-mark{background:var(--accent); color:va
 .dl-path{flex:1; min-width:0; height:var(--ctl-h); display:block; line-height:calc(var(--ctl-h) - 3px); padding:0 10px;
   border:1.5px solid var(--hair); border-radius:var(--r); font:13px var(--font-code); line-height:calc(var(--ctl-h) - 3px); color:var(--muted);
   white-space:nowrap; overflow:hidden; text-overflow:ellipsis; direction:rtl; text-align:left}
-.dl-path bdi{direction:ltr; unicode-bidi:isolate}
+.dl-path bdi{direction:ltr; unicode-bidi:isolate; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0}
+button.dl-path{display:flex; align-items:center; gap:8px; text-align:left; cursor:pointer; color:var(--text); direction:ltr; background:transparent}
+button.dl-path bdi{flex:1 1 auto; direction:rtl; text-align:left}
+button.dl-path svg{width:16px; height:16px; flex:none; color:var(--muted)}
+button.dl-path:hover{border-color:var(--muted)}
+button.dl-path:hover bdi{text-decoration:underline; text-underline-offset:3px}
+.dl-actions [hidden]{display:none}
+.dl-attn .card-head{margin-bottom:4px}
+.dl-attn-row{display:grid; grid-template-columns:34px minmax(0,1fr); gap:10px; padding:10px 0; border-top:var(--hairline)}
+.dl-attn-row:first-child{border-top:0}
+.dl-attn-row .no{font-size:20px; color:var(--bad); text-align:right}
+.dl-attn-row b{display:block; font-weight:650; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.dl-attn-row small{display:block; font-size:var(--fs-sm); color:var(--muted); line-height:1.4; margin-top:2px}
+.dl-attn-row .acts{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
+.dl-foreign{display:flex; align-items:center; gap:12px; padding:10px 12px; margin:10px 0 4px; background:var(--tint); border-radius:var(--r)}
+.dl-foreign[hidden]{display:none}
+.dl-foreign .pict svg{width:18px; height:18px; color:var(--muted)}
+.dl-foreign .m{flex:1; min-width:0; font-weight:600}
+.dl-foreign small{display:block; font-weight:400; color:var(--muted); font-size:var(--fs-sm)}
+.dl-row .st.st-pf{color:var(--muted); font-weight:500}
 .dl-actions{display:flex; flex-direction:column; gap:8px; margin-top:18px; padding-top:14px; border-top:var(--hairline)}
 .dl-actions .btn{width:100%}
 .dl-actions .dl-hint[hidden]{display:none}
@@ -718,6 +739,10 @@ html[data-mode="dark"] .su-pv-brand .jam-mark{background:var(--accent); color:va
 .dl-stages .stage.active b{color:var(--text); font-weight:700}
 .dl-stages .stage.active .stamp{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
 .dl-stages .stage.active .stg-done{display:none}
+.dl-stages .stage .stg-n{font:400 13px/1 var(--font-num); color:var(--text)}
+.dl-stages .stage .stg-bar{display:none; height:3px; margin-top:5px; background:var(--rule-soft); border-radius:2px; overflow:hidden}
+.dl-stages .stage.active.has-n .stg-bar{display:block}
+.dl-stages .stage .stg-bar i{display:block; height:100%; width:0; background:var(--stamp); transition:width .2s var(--ease)}
 /* genel durum satırı */
 .dl-status{display:flex; align-items:baseline; gap:10px 16px; flex-wrap:wrap; min-width:0}
 .dl-count{font-size:48px; color:var(--text)}
@@ -845,7 +870,7 @@ body.ll-staged #screen-launcher{height:100vh}
 .game-row.selected{box-shadow:inset 0 0 0 1.5px var(--text)}
 .game-row.selected.live{box-shadow:inset 3px 0 0 var(--stamp), inset 0 0 0 1.5px var(--text)}
 .ll-none{padding:24px 16px; color:var(--muted)}
-.ll-legend{display:flex; flex-wrap:wrap; gap:6px 16px; padding:10px 16px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted)}
+.ll-legend{display:flex; flex-wrap:wrap; gap:6px 12px; padding:10px 16px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted)}
 .ll-legend>span{display:inline-flex; align-items:center; gap:6px}
 .ll-legend .stamp{--s:18px; border-width:1.5px}
 .ll-legend .stamp::before{inset:2px; border-width:1px}
@@ -903,18 +928,91 @@ body.ll-staged .hero-art{max-height:calc(100vh - 170px)}
 .ll-sw{display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); cursor:pointer; padding:0 8px}
 .ll-exit{border:1px solid var(--line)}
 
-/* alt şerit: iki sakin öge (Önceki · Sıradaki) */
-.ll-nav{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px}
-.ll-step{display:flex; align-items:center; gap:12px; min-height:56px; padding:8px 14px; text-align:left; color:var(--text);
-  background:var(--sheet); border:1px solid var(--line); border-radius:var(--r); transition:border-color var(--dur) var(--ease), background-color var(--dur) var(--ease)}
-.ll-step.ileri{justify-content:flex-end; text-align:right}
-.ll-step>svg{width:18px; height:18px; flex:none; color:var(--muted)}
-.ll-step:hover:not(:disabled){border-color:var(--muted)}
-.ll-step:disabled{cursor:default; color:var(--muted); background:transparent; border-style:dashed}
-.ll-step .k-t{min-width:0}
-.ll-step small{display:block; font-size:12px; color:var(--muted); overflow-wrap:anywhere}
-.ll-step b{display:block; font-size:14.5px; font-weight:700; line-height:1.3; overflow-wrap:anywhere}
-.ll-step .k-no{font:400 15px/1 var(--font-num); color:var(--muted); margin-right:2px}
+/* alt şerit: üç sakin öge — bu oyunun oyları · sıradaki · QR'ı sahneye */
+.ll-strip{display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto; align-items:stretch; border-top:var(--rule); min-height:58px}
+.ls-sec{display:flex; flex-direction:column; justify-content:center; gap:3px; min-width:0; padding:8px 14px; text-align:left; color:var(--text)}
+.ls-sec+.ls-sec{border-left:1px solid var(--rule-soft)}
+.ls-sec>small{font-size:12px; color:var(--muted)}
+.ls-votes{padding-left:0}
+.ls-v{display:flex; align-items:center; flex-wrap:wrap; gap:4px 16px; min-height:22px}
+.ls-g{display:inline-flex; align-items:center; gap:6px}
+.ls-g .tally svg{height:15px}
+.ls-g b{font:400 16px/1 var(--font-num); font-variant-numeric:tabular-nums}
+.ls-muted{font-size:13px; color:var(--muted)}
+.ls-next{background:transparent; transition:background-color var(--dur) var(--ease)}
+.ls-next:hover:not(:disabled){background:var(--rule-soft)}
+.ls-next:disabled{cursor:default}
+.ls-next b{font-size:14.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ls-next .k-no,.ll-fin-t .k-no{font:400 15px/1 var(--font-num); color:var(--muted); margin-right:2px}
+.ls-qr{justify-content:center; padding-right:0}
+.ls-qr:empty{display:none}
+.ll-strip:has(.ls-qr:empty){grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+
+/* süre: sahnedeyken Alfa rakam ana düğmenin üstünde */
+.ll-clock{display:flex; flex-direction:column; gap:4px}
+.ll-clock small{font-size:13px; font-weight:600; color:var(--muted)}
+.ll-clock b{font-size:clamp(40px, 3.4vw, 48px); line-height:.9; color:var(--text); font-variant-numeric:tabular-nums}
+.ll-clock.is-wait b{color:var(--muted)}
+.ll-clock.is-over small{color:var(--bad)}
+.ll-finish{max-width:100%; min-width:0}
+.ll-finish .ll-fin-t{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ll-finish .nx-t{font-weight:700}
+.ll-why{display:grid; grid-template-columns:18px minmax(0,1fr); gap:4px 8px; margin-top:12px; font-size:14px; line-height:1.35; color:var(--bad); font-weight:600}
+.ll-why svg{width:17px; height:17px; margin-top:1px}
+.ll-why small{grid-column:2; font-size:13px; color:var(--muted); font-weight:400}
+
+/* ertelendi mührü: kesik halka + atla ikonu (renk tek başına durum taşımaz) */
+.stamp.later{border:1.5px dashed var(--muted); color:var(--muted)}
+.stamp.later::before{display:none}
+
+/* sıra düzenleme modu */
+.ll-head #llEditOrder{margin-left:-4px}
+.ll-tools[hidden],.ll-head [hidden]{display:none}
+.ll-edit-tools{gap:8px}
+.ll-edit-hint{font-size:12.5px; color:var(--muted)}
+.ll-edit-acts{display:flex; flex-wrap:wrap; gap:6px}
+.ll-edit-acts .ll-done-btn{margin-left:auto; font-weight:700; border-color:var(--text)}
+.game-row.editing{grid-template-columns:26px 44px minmax(0,1fr) auto; cursor:grab}
+.game-row.editing .grip{justify-content:center; color:var(--muted)}
+.game-row.editing .grip svg{width:16px; height:16px; stroke-width:3.2}
+.game-row.editing .no{font-size:17px}
+.game-row.editing .mv{gap:2px; padding:0 6px; border-left:1px solid var(--rule-soft)}
+.game-row.editing .mv .iconbtn{width:32px; height:32px}
+.game-row.editing .mv .iconbtn:disabled{opacity:.3}
+.game-row.dragging{opacity:.45}
+.game-row.drop-before{box-shadow:inset 0 2px 0 var(--stamp)}
+.game-row.drop-after{box-shadow:inset 0 -2px 0 var(--stamp)}
+.game-row.deferred .name{color:var(--muted)}
+
+/* ARA KART (Sahneye yansıt + sahnede oyun yok): projektörde sahne zemini, dev Alfa numara */
+body.ll-staged.ll-inter #screen-launcher.active{grid-template-columns:minmax(0,1fr)}
+body.ll-staged.ll-inter .ll-program{display:none}
+body.ll-staged.ll-inter .ll-stage{padding:0}
+.ll-inter-card{--st-bg:var(--accent); --st-ink:var(--accent-ink); flex:1; min-height:0; display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+  background:var(--st-bg); color:var(--st-ink); padding:3.2vh 4vw}
+html[data-mode="dark"] .ll-inter-card{--st-bg:color-mix(in oklab, var(--accent) 30%, #0c0d11); --st-ink:#fff}
+.li-top{display:flex; align-items:center; gap:2vw; padding-bottom:2vh; border-bottom:.4vh solid var(--st-ink)}
+.ll-inter-card .ll-sp{flex:1 1 0}
+.li-k{font:700 clamp(18px, 3vh, 34px)/1.1 var(--font-text)}
+.li-jam{font-size:clamp(14px, 2.2vh, 24px); opacity:.75}
+.ll-inter-card .ll-exit{border-color:color-mix(in oklab, var(--st-ink) 50%, transparent); color:var(--st-ink); background:transparent; opacity:.65}
+.li-main{display:flex; align-items:center; gap:4vw; min-width:0; min-height:0}
+.li-no{font-size:clamp(140px, 34vh, 400px); line-height:.8; color:var(--st-ink); letter-spacing:-.02em; flex:none}
+.li-t{min-width:0}
+.li-name{font:700 clamp(40px, 8vh, 104px)/1.02 var(--font-text); letter-spacing:-.02em; overflow-wrap:break-word; hyphens:auto;
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; text-wrap:balance}
+.li-name.long{font-size:clamp(34px, 6.4vh, 80px)}
+.li-team{font-size:clamp(20px, 3.6vh, 42px); margin-top:1.4vh; opacity:.8; overflow-wrap:break-word}
+.li-foot{display:flex; align-items:center; gap:2vw; padding-top:2vh; border-top:.3vh solid color-mix(in oklab, var(--st-ink) 40%, transparent)}
+.li-qr{display:flex; align-items:center; gap:1.4vw; min-width:0}
+.li-qr[hidden]{display:none}
+.li-qr-box{background:#fff; padding:6px; border-radius:var(--r); flex:none; line-height:0}
+.li-qr-box canvas{width:clamp(96px, 15vh, 170px); height:auto; display:block}
+.li-qr-t{display:flex; flex-direction:column; gap:.6vh; min-width:0}
+.li-qr-t b{font-size:clamp(16px, 2.6vh, 28px)}
+.li-qr-t small{font-size:clamp(12px, 1.7vh, 18px); opacity:.75; overflow-wrap:anywhere}
+.ll-inter-card .btn{background:transparent; color:var(--st-ink); border:1.5px solid color-mix(in oklab, var(--st-ink) 55%, transparent)}
+.ll-inter-card .btn:hover{border-color:var(--st-ink)}
 
 @media (max-width:1400px){
   .ll-main{grid-template-columns:minmax(0,1fr) minmax(290px,1fr); gap:20px}
@@ -922,7 +1020,9 @@ body.ll-staged .hero-art{max-height:calc(100vh - 170px)}
 }
 @media (max-height:780px){
   .ll-no{font-size:clamp(64px, 7vw, 110px)}
-  .ll-step{min-height:48px}
+  .ll-strip{min-height:50px}
+  .ll-name{margin-top:10px}
+  .ll-info{gap:14px}
 }
 
 /* ── süre bitti katmanı: düz kırmızı sahne, dev yazı (projeksiyonda arka sıradan okunur) ── */
@@ -976,6 +1076,19 @@ body.ll-staged .hero-art{max-height:calc(100vh - 170px)}
 .qrs-adim .num{font-size:max(40px,7.6vh)}
 .qrs-adim b{display:block; font-size:max(17px,3vh); font-weight:600; line-height:1.1; overflow-wrap:break-word; hyphens:auto}
 .qrs-adim small{display:block; font-size:max(13px,2.1vh); color:var(--ink-2); margin-top:.6vh; line-height:1.25}
+/* Pusula #4: üç adım TEK satır (28–32px), açıklamalar yok; adres kırılmaz, küçülür; üst sayılar sakin */
+#screen-qr .qrs-adim{display:flex; flex-wrap:wrap; align-items:baseline; gap:.4em 0; min-width:0; font-size:clamp(20px,min(3.4vh,1.75vw),32px)}
+#screen-qr .qrs-adim>div{flex-direction:row; align-items:baseline; gap:.5em; padding:0 .9em 0 0; flex:none; min-width:0; font-size:1em}
+#screen-qr .qrs-adim>div+div{border-left:0; padding-left:0}
+#screen-qr .qrs-adim>div+div::before{content:"→"; margin-right:.9em; opacity:.55; font-weight:400}
+#screen-qr .qrs-adim .num{font-size:1em; line-height:1}
+#screen-qr .qrs-adim b{font-size:1em; white-space:nowrap}
+#screen-qr .qrs-adim small{display:none}
+#screen-qr .qrs-url .qr-stage-url{white-space:nowrap; overflow:hidden}
+#screen-qr .qrs-alt .not{white-space:nowrap; max-width:none}
+#screen-qr .qrs-canli{font-weight:500; opacity:.78}
+#screen-qr .qrs-canli .num{font-size:max(22px,3.6vh)}
+#screen-qr .qrs-kod{height:min(57vh, 40vw)}
 #screen-qr .seg{background:transparent; border-color:color-mix(in oklab, var(--st-ink) 45%, transparent)}
 #screen-qr .qrs-alt{background:transparent; color:inherit; border-top:.3vh solid var(--st-ink); margin:0 3vw; padding-left:0; padding-right:0}
 .qrs-alt{display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:2vw; padding:2.2vh 3vw; min-height:10vh}
@@ -1072,13 +1185,14 @@ body.ll-staged .hero-art{max-height:calc(100vh - 170px)}
 .vt-w input[type=range]{flex:1; min-width:0}
 
 /* kategoriler */
-.vt-cat-grid{display:grid; grid-template-columns:26px minmax(110px, 1fr) 170px 52px minmax(0, 200px) 34px; column-gap:12px; align-items:center}
+.vt-cat-grid{display:grid; grid-template-columns:44px minmax(110px, 1fr) 76px 52px minmax(0, max-content) 34px; column-gap:12px; align-items:center}
 .cat-row{min-height:52px; padding:7px 0; border-bottom:var(--hairline)}
 .cat-row .input[data-cat-label]{min-width:0; font-weight:650}
 .cat-row.off .input[data-cat-label],.cat-row.off .vt-share{color:var(--muted); font-weight:400}
 .cat-row.off .vt-w{opacity:.5}
 .vt-mult-note{grid-column:3 / span 2; font-size:var(--fs-sm); line-height:1.35; color:var(--muted)}
-.cat-row.mult .vt-mult-note{color:var(--stamp); font-weight:600}
+.cat-row.mult .vt-mult-note{color:var(--muted)}
+.vt-mode button{min-width:64px}
 .vt-mult{display:inline-flex; align-items:center; gap:8px; font-size:13px; line-height:1.25; cursor:pointer; min-width:0; color:var(--muted)}
 .vt-mult:hover{color:var(--text)}
 .cat-row.mult .vt-mult{font-weight:650; color:var(--text)}
@@ -1086,7 +1200,7 @@ body.ll-staged .hero-art{max-height:calc(100vh - 170px)}
 .vt-del:hover{color:var(--bad)}
 
 /* kim oy verir: 1. satır kimlik + ağırlık, 2. satır giriş biçimi (grup harfi + ton; renk değil) */
-.vt-grp-grid{display:grid; grid-template-columns:44px minmax(90px, 1fr) 210px 52px; column-gap:12px; align-items:center}
+.vt-grp-grid{display:grid; grid-template-columns:44px minmax(90px, 1fr) 76px 52px; column-gap:12px; align-items:center}
 .group-row{padding:12px 0 12px; border-bottom:var(--hairline)}
 .vt-g-main{min-height:40px}
 .vt-g-name{display:inline-flex; align-items:center; gap:10px; min-width:0; font-weight:700; font-size:15px}
@@ -1177,7 +1291,30 @@ body.ll-staged .hero-art{max-height:calc(100vh - 170px)}
 
 /* karar şeridi (her sekmede altta) */
 .vt-final{flex:none; display:flex; align-items:center; gap:12px 16px; flex-wrap:wrap; padding:12px 22px; background:var(--sheet); border-top:2px solid var(--text)}
-.vt-final .vt-note{flex:1 1 320px; margin:0; font-size:13px}
+.vt-final .vt-note{flex:1 1 320px; margin:0; font-size:13px; display:flex; align-items:center; gap:8px}
+.vt-final .vt-note .pict svg{width:16px; height:16px}
+.vt-final.is-closed .vt-note{color:var(--text); font-weight:600}
+.vt-final-msg{font-size:13px; color:var(--muted)}
+.vt-final-msg:empty{display:none}
+.vt-final-msg.is-ok{color:var(--ok)} .vt-final-msg.is-warn{color:var(--warn)} .vt-final-msg.is-err{color:var(--bad)}
+.vt-final-acts{display:flex; align-items:center; gap:10px; margin-left:auto}
+.vt-danger{grid-column:1 / -1; display:flex; justify-content:flex-start}
+.linkbtn{display:inline-flex; align-items:center; gap:6px; min-height:30px; padding:0 2px; font-size:13px; color:var(--muted); text-decoration:underline; text-underline-offset:3px; background:transparent; border:0}
+.linkbtn svg{width:15px; height:15px}
+.linkbtn.danger{color:var(--bad)}
+.linkbtn:hover{text-decoration-thickness:2px}
+.linkbtn.loading .btn-spinner{display:inline-block}
+.linkbtn.loading svg{display:none}
+.iconbtn-slot{display:inline-block; width:34px; height:34px; flex:none}
+/* oy/dk mini grafiği */
+.vt-rate{margin-top:14px; padding-top:12px; border-top:1px solid var(--rule-soft)}
+.vt-rate-h{display:flex; align-items:baseline; justify-content:space-between; font-size:12.5px; color:var(--muted); margin-bottom:6px}
+.vt-rate-h b{font:400 16px/1 var(--font-num); color:var(--text)}
+.vt-rate-bars{display:grid; grid-template-columns:repeat(25,minmax(0,1fr)); gap:2px; align-items:end; height:44px}
+.vt-rate-bars i{display:block; background:var(--text); opacity:.75; min-height:0}
+.vt-rate-bars i:last-child{background:var(--stamp); opacity:1}
+.vt-rate-bars i.na{background:transparent; border-bottom:1px dashed var(--rule-soft)}
+.vt-rate-ax{display:flex; justify-content:space-between; font-size:11.5px; color:var(--muted); margin-top:4px}
 .vt-ic{display:inline-flex}
 .btn.loading .vt-ic{display:none}
 
@@ -1207,6 +1344,8 @@ body.ll-staged .hero-art{max-height:calc(100vh - 170px)}
 /* uygulama içinde kimlik satırı gizli (bant + başlık zaten söylüyor); PNG ve tam ekran sahnede görünür.
    saveResultPng yakalarken #resStage.png ekler → yükseklik ölçümü başlığı da içerir. */
 #screen-results .stage-card:not(.png) .rs-head{display:none}
+/* Pusula #5: masa yüzünde alt yarı boş kalmasın — tutanak ekran yüksekliğini doldurur, sıra ortalanır, alt bilgi dipte */
+#screen-results .stage-card.v-top3:not(.png){--u:clamp(1px, min(calc((100vh - 230px) / 450), calc((100vw - 260px) / 940)), 1.4px)}
 /* PNG: kartın üst iç boşluğu 0 (.card) → kimlik satırı çerçeveye yapışmasın */
 .stage-card.png{padding:calc(22*var(--u)) calc(20*var(--u)) calc(16*var(--u))}
 
@@ -1223,8 +1362,7 @@ body.ll-staged .hero-art{max-height:calc(100vh - 170px)}
 /* kazanan: tutanağın ilk satırı — seçili kâğıt tonu + mühür renginde sıra (vurgu yalnız rakamda) */
 .podium{display:grid; gap:calc(18*var(--u)); min-width:0}
 .rs-win{display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:calc(32*var(--u));
-  padding:calc(18*var(--u)) calc(28*var(--u)); border-radius:var(--r); background:var(--tint-sel); color:var(--text);
-  box-shadow:inset calc(4*var(--u)) 0 0 var(--stamp)}
+  padding:calc(18*var(--u)) calc(28*var(--u)); border-radius:var(--r); background:var(--tint); color:var(--text)}
 .rs-win .rs-rk{color:var(--stamp)}
 .rs-win .rs-rk{font-size:calc(200*var(--u)); margin:calc(-6*var(--u)) 0 calc(-12*var(--u)); letter-spacing:-.03em}
 .rs-win .rs-name{font:600 calc(54*var(--u))/1.02 var(--font-text); letter-spacing:-.02em; overflow-wrap:anywhere; text-wrap:balance}
@@ -1351,9 +1489,19 @@ html[data-mode="dark"] :is(#screen-ceremony,#screen-qr){--st-bg:color-mix(in okl
 .cer-reveal .cer-digit{display:block; font-size:min(54vh,30vw); line-height:.94; letter-spacing:-.04em; margin-left:-.04em}
 .cer-reveal .cer-digit.d2{font-size:min(48vh,22vw)} .cer-reveal .cer-digit.d3{font-size:min(40vh,16vw)}
 .cer-reveal .cer-txt{min-width:0}
-.cer-reveal .cer-name{font:600 clamp(44px,min(11.5vh,5.4vw),150px)/.98 var(--font-text); letter-spacing:-.02em; text-wrap:balance; overflow-wrap:anywhere}
-.cer-reveal .cer-name.long{font-size:clamp(36px,min(8.6vh,4.2vw),112px)}
-.cer-reveal .cer-name.xlong{font-size:clamp(30px,min(6.4vh,3.2vw),84px)}
+/* Pusula #2: ad Alfa (rakam yazısı) clamp(54px,5.6vw,104px) */
+.cer-reveal .cer-name{font:400 clamp(54px,5.6vw,104px)/1 var(--font-num); letter-spacing:-.01em; text-wrap:balance; overflow-wrap:break-word; hyphens:auto}
+.cer-reveal .cer-name.long{font-size:clamp(44px,4.4vw,84px)}
+.cer-reveal .cer-name.xlong{font-size:clamp(34px,3.4vw,64px)}
+.cer-cw{position:relative; display:block; justify-self:end; line-height:0}
+/* "1" mührü: kapağın köşesinde, açılışın son 320 ms'inde basılır */
+.cer-seal{position:absolute; top:calc(-1 * clamp(36px,3.4vw,56px)); right:calc(-1 * clamp(14px,1.4vw,24px)); display:grid; place-items:center;
+  width:clamp(160px,13vw,200px); aspect-ratio:1; border-radius:50%; background:var(--st-bg); color:var(--st-ink);
+  border:clamp(5px,.5vw,8px) solid var(--st-ink); font-size:clamp(96px,8vw,128px); line-height:1; transform:rotate(-8deg); pointer-events:none}
+.cer-reveal.go .cer-seal{animation:cerSeal .32s cubic-bezier(.2,.9,.3,1.4) 1.06s both}
+@keyframes cerSeal{from{opacity:0; transform:rotate(-8deg) scale(1.6)} to{opacity:1; transform:rotate(-8deg) scale(1)}}
+.cer-keys{font:500 clamp(13px,1.8vh,18px)/1 var(--font-text); color:var(--ink-2); white-space:nowrap}
+.cer-keys[hidden],#cerNextBtn[hidden]{display:none}
 .cer-reveal .cer-team{font:500 clamp(22px,3.6vh,44px)/1.2 var(--font-text); margin-top:1.6vh; overflow-wrap:anywhere}
 .cer-reveal .cer-cover{height:min(42vh,22vw); aspect-ratio:4/3; display:grid; place-items:center; border-radius:2px; overflow:hidden;
   background:#111312 center/contain no-repeat}
@@ -1404,7 +1552,7 @@ html[data-mode="dark"] :is(#screen-ceremony,#screen-qr){--st-bg:color-mix(in okl
 #cerShowAll[hidden]{display:none}
 
 @media (prefers-reduced-motion:reduce){
-  .cer-konfeti i,.cer-reveal.go::before,.cer-reveal.go .cer-digit,.cer-reveal.go .cer-txt,.cer-reveal.go .cer-cover,.cer-intro{animation:none}
+  .cer-konfeti i,.cer-reveal.go::before,.cer-reveal.go .cer-digit,.cer-reveal.go .cer-txt,.cer-reveal.go .cer-cover,.cer-intro,.cer-reveal.go .cer-seal{animation:none}
 }
 /* ═══ /EKRAN: results ═══ */
 
@@ -1598,8 +1746,10 @@ html[data-mode="dark"] :is(#screen-ceremony,#screen-qr){--st-bg:color-mix(in okl
 .cd-style-card:hover{border-color:var(--muted)}
 .cd-style-card:focus-visible{outline:2px solid var(--text); outline-offset:2px}
 .cd-style-card[aria-pressed="true"]{border-color:var(--text); box-shadow:inset 0 0 0 1px var(--text)}
-.cd-style-card .cd-sw{display:grid; place-items:center; overflow:hidden; background:var(--stage-bg); color:var(--stage-ink)}
-.cd-style-card .cd-sn{display:block; padding:5px 8px 6px; font:500 var(--fs-sm)/1.2 var(--font-text); overflow-wrap:anywhere}
+.cd-style-card .cd-sw{display:grid; place-items:center; overflow:hidden; background:var(--sheet); color:var(--text)}
+/* Pusula #7: yalnız seçili stil sahne renginde; diğerleri kâğıt */
+.cd-style-card[aria-pressed="true"] .cd-sw{background:var(--stage-bg); color:var(--stage-ink)}
+.cd-style-card .cd-sn{display:block; padding:5px 8px 6px; font:500 var(--fs-sm)/1.2 var(--font-text); overflow-wrap:break-word; hyphens:auto; font-size:min(var(--fs-sm),12.5px)}
 .cd-style-card[aria-pressed="true"] .cd-sn{font-weight:700}
 .cd-mini{font-family:var(--f-num); font-weight:400; font-size:24px; line-height:1; display:flex; color:inherit; font-variant-numeric:tabular-nums}
 .cd-style-flip .cd-mini{font-size:20px}
@@ -1657,8 +1807,7 @@ html[data-mode="dark"] :is(#screen-ceremony,#screen-qr){--st-bg:color-mix(in okl
 .gd-lead{display:flex; flex-direction:column; gap:16px; padding-top:22px; border-top:var(--rule)}
 .gd-lead h2{font:600 clamp(30px, 1.4vw + 16px, 44px)/1.1 var(--font-text); letter-spacing:-.02em; max-width:24ch; text-wrap:balance}
 :lang(ja) .gd-lead h2{max-width:20em; line-height:1.3; letter-spacing:0}
-.gd-lead h2 em{font-style:normal; color:var(--stamp); text-decoration:underline; text-decoration-thickness:.08em; text-underline-offset:.12em;
-  -webkit-box-decoration-break:clone; box-decoration-break:clone}
+.gd-lead h2 em{font-style:normal; color:var(--text)}
 .gd-lead p{font-size:var(--fs-lg); line-height:1.55; color:var(--ink-2); max-width:62ch; text-wrap:pretty}
 
 .build-tiles{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-top:var(--rule); border-bottom:var(--rule)}
@@ -1802,7 +1951,12 @@ const ICON_PATHS = {
   trophy:`<path d="M8 4h8v5a4 4 0 0 1-8 0V4Z"/><path d="M16 5h3v2a3 3 0 0 1-3 3M8 5H5v2a3 3 0 0 0 3 3M12 13v4M8.5 20h7M10 17h4v3h-4z"/>`,
   upload:`<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="M12 15V3m0 0L8 7m4-4 4 4"/>`,
   users:`<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18.5 14.2A6.5 6.5 0 0 1 21.5 20"/>`,
-  x:`<path d="M18 6 6 18M6 6l12 12"/>`
+  x:`<path d="M18 6 6 18M6 6l12 12"/>`,
+  grip:`<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01"/>`,
+  up:`<path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/>`,
+  down:`<path d="M12 5v14M5.5 12.5 12 19l6.5-6.5"/>`,
+  shuffle:`<path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/>`,
+  skip:`<path d="M4 6l9 6-9 6zM17 6v12"/>`
 };
 const ICON_FILLED = new Set(["play","stop"]);
 const ICON_ALIAS = { start:"play", exit:"x", pencil:"edit" };
@@ -2301,7 +2455,7 @@ const EFFECT_LABELS = {  /* 7 dil — eskiden yalnız tr/en vardı, diğer dille
    and the last/smallest init would shrink everyone's particle field. */
 function makeEffectController(canvas){
   const ctx = canvas.getContext("2d");
-  let cur="snow", inst=Object.create(Effects.snow), opts={count:150,speed:1}, raf=null, running=false, w=0,h=0, dpr=1;
+  let cur="snow", inst=Object.create(Effects.snow), opts={count:150,speed:1}, raf=null, running=false, wanted=false, w=0,h=0, dpr=1, tries=0;
 
   function resize(){
     dpr = Math.min(window.devicePixelRatio||1, 2);
@@ -2313,13 +2467,19 @@ function makeEffectController(canvas){
   }
   // hareket azaltma: tek kare çizilir (durağan görüntü), döngü kurulmaz
   const RM = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  /* PERF: yerleşmemiş (0 boyutlu / gizli ekrandaki) canvas için her karede resize() denenmez;
+     birkaç denemeden sonra döngü bırakılır, window resize / start() yeniden dener. */
   function loop(ts){ if(!running) return;
-    if(w>0&&h>0){ inst.frame(ctx,w,h,ts||0,opts); if(RM&&RM.matches){ running=false; raf=null; return; } }
-    else resize();
+    if(w>0&&h>0){ tries=0; inst.frame(ctx,w,h,ts||0,opts); if(RM&&RM.matches){ running=false; raf=null; return; } }
+    else { resize(); if(!(w>0&&h>0) && ++tries>3){ running=false; raf=null; return; } }
     raf = requestAnimationFrame(loop);
   }
-  function start(){ if(running) return; running=true; raf=requestAnimationFrame(loop); }
-  function stop(){ running=false; if(raf)cancelAnimationFrame(raf); if(w>0&&h>0)ctx.clearRect(0,0,w,h); }
+  function start(){ wanted=true; if(running||document.hidden) return; running=true; tries=0; raf=requestAnimationFrame(loop); }
+  function halt(){ running=false; if(raf)cancelAnimationFrame(raf); raf=null; }
+  function stop(){ wanted=false; halt(); if(w>0&&h>0)ctx.clearRect(0,0,w,h); }
+  /* durağan önizleme: efekti birkaç sanal karede ilerletip son kareyi bırakır (döngü yok) */
+  function still(frames){ wanted=false; halt(); if(!(w>0&&h>0)) resize(); if(!(w>0&&h>0)) return false;
+    const n=frames||40; for(let i=0;i<n;i++) inst.frame(ctx,w,h,1000+i*16.7,opts); return true; }
 
   function setEffect(name, intensity, speed){
     cur = Effects[name]?name:"none";
@@ -2332,7 +2492,9 @@ function makeEffectController(canvas){
   function setSpeed(v){ opts.speed=v; }
   function setEnabled(on){ on?start():stop(); }
 
-  function onVis(){ document.hidden?stop():start(); }
+  /* sekme/pencere gizlenince dur; görünür olunca YALNIZ önceden çalışıyorsa sürdür
+     (eskiden ekran dışındaki önizlemeler de yeniden başlıyordu: ~300 ms CPU/sn boşa) */
+  function onVis(){ if(document.hidden){ halt(); } else if(wanted && !running){ running=true; tries=0; raf=requestAnimationFrame(loop); } }
   window.addEventListener("resize", resize);
   document.addEventListener("visibilitychange", onVis);
   function destroy(){
@@ -2342,7 +2504,7 @@ function makeEffectController(canvas){
   }
 
   resize();
-  return { setEffect, setIntensity, setSpeed, setEnabled, start, stop, resize, destroy,
+  return { setEffect, setIntensity, setSpeed, setEnabled, start, stop, still, resize, destroy,
     get current(){return cur} };
 }
 
@@ -2380,7 +2542,8 @@ const DEFAULT_CONFIG = {
   guide: {},
   countdown: { showPhase:true, clockSize:100, clockX:0, clockY:0, bgDim:22, bgBright:100, armed:false, startAt:"", durationHours:48, style:"pusula",
     logoLeft:null, logoCenter:null, logoRight:null, background:null, lan:false },
-  update: { auto:true }
+  update: { auto:true },
+  presentation: { order:[] }
 };
 
 /* ---------- mock game list (24 entries) ---------- */
@@ -2412,8 +2575,16 @@ function buildMockGames(){
     const exes = multi?["Game.exe","Launcher.exe","x64/Game.exe"]:[`${game.replace(/\s/g,"")}.exe`];
     const hasCover = i%7!==3; // some missing cover -> placeholder
     games.push({ id:"g"+i, team, game, cover:hasCover?mockCover(i+1):null,
-      exes, currentExe:0, engine });
+      exes, currentExe:0, engine, platform:engine==="web"?"web":"windows", problem:null, runnable:true, foreign:false });
   }
+  /* arka uç sözleşmesi (platform/problem/runnable/foreign) — arayüz yolları sınansın */
+  const P=(i,o)=>{ if(games[i]) Object.assign(games[i],o,{runnable:false}); };
+  games[8].platform="vr";
+  P(11,{platform:"mac", problem:"unsupported_platform", exes:[]});
+  P(17,{platform:"web", engine:"web", problem:"web_incomplete", exes:[]});
+  P(21,{platform:"none", problem:"no_exe", is_broken:true, exes:[]});
+  games.push({ id:"old-jam-leftover", team:"", game:"old-jam-leftover", cover:null, exes:[], currentExe:0, engine:"other",
+    platform:"none", problem:"empty", runnable:false, foreign:true });
   return games;
 }
 
@@ -2503,13 +2674,13 @@ function makeBridge(){
     stopInternetVoting(){ return Promise.resolve({ok:true}); },
     getInternetVotingState(){ return Promise.resolve({installed:true,loggedIn:true,url:"https://demo-jam.tailnet-xyz.ts.net"}); },
     openUrl(u){ try{ window.open(u,"_blank"); }catch(e){} return Promise.resolve({ok:true}); },
-    getVotingStatus(){ return Promise.resolve(this.__voting||{running:false}); },
+    getVotingStatus(){ return Promise.resolve(Object.assign({closed:!!this.__closed}, this.__voting||{running:false})); },
     setVotingConfig(v){ return Promise.resolve({ok:true}); },
     getResults(){
       const gl=(typeof GAMES!=="undefined"&&GAMES.length)?GAMES:[];
       if(this.__votesCleared){
         const cg0=gl.length?{id:gl[0].id||"g0", name:gl[0].game||gl[0].name||"Game 1"}:null;
-        return Promise.resolve({scale:10, games:[], running:true, current_game:cg0, categories:(CONFIG&&CONFIG.voting&&CONFIG.voting.categories)||[]});
+        return Promise.resolve({scale:10, games:[], running:true, closed:!!this.__closed, current_game:cg0, categories:(CONFIG&&CONFIG.voting&&CONFIG.voting.categories)||[]});
       }
       const games=gl.slice(0,6).map((g,i)=>{
         const j=6+Math.random()*4,a=5+Math.random()*5,te=6+Math.random()*4,w=j*0.6+a*0.25+te*0.15;
@@ -2518,7 +2689,7 @@ function makeBridge(){
           total_votes:13+i};
       }).sort((x,y)=>y.weighted-x.weighted);
       const cg=gl.length?{id:gl[0].id||"g0", name:gl[0].game||gl[0].name||"Game 1"}:null;
-      return Promise.resolve({scale:10, games, running:true, current_game:cg, categories:(CONFIG&&CONFIG.voting&&CONFIG.voting.categories)||[]});
+      return Promise.resolve({scale:10, games, running:true, closed:!!this.__closed, current_game:cg, categories:(CONFIG&&CONFIG.voting&&CONFIG.voting.categories)||[]});
     },
     exportResults(){
       if(!this.__voting||!this.__voting.running) return Promise.resolve({ok:false,error:"not_running"});
@@ -2530,7 +2701,7 @@ function makeBridge(){
       if(!p&&!n) delete this.__bonus[g]; else this.__bonus[g]={points:p,note:n||"",name:nm||""};
       return Promise.resolve({ok:true, bonus:this.__bonus[g]}); },
     resetBonus(){ this.__bonus={}; return Promise.resolve({ok:true}); },
-    resetVotes(){ this.__votesCleared=true; this.__resetCalls=(this.__resetCalls||0)+1; return wait(120).then(()=>({ok:true})); },
+    resetVotes(){ this.__votesCleared=true; this.__closed=false; this.__resetCalls=(this.__resetCalls||0)+1; return wait(120).then(()=>({ok:true})); },
     getVotingStats(){
       if(!this.__voting||!this.__voting.running) return Promise.resolve({ok:false,error:"not_running"});
       return Promise.resolve({ok:true, active:128, rps:21.4, errors60:0, pollMs:2845, targetRps:45, load:0.48, votesAccepted:312});
@@ -2625,7 +2796,18 @@ function makeBridge(){
       return wait(150*24+250).then(()=>({extracted:18,fixed:4,removed:2}));
     },
 
-    scanGames(){ return wait(500).then(()=>buildMockGames()); },
+    scanGames(){ const cl=this.__customLaunchers||{};
+      return wait(500).then(()=>buildMockGames().map(g=>cl[g.id]?Object.assign(g,{customLauncher:cl[g.id], problem:null, runnable:true, is_broken:false}):g)); },
+    getGamesDirInfo(){ return Promise.resolve({path:config.paths.gamesDir, exists:true, foreign:1, games:24}); },
+    openGamesDir(){ this.__openedDir=(this.__openedDir||0)+1; return Promise.resolve({ok:true}); },
+    pickCustomLauncher(gid){ this.__customLaunchers=this.__customLaunchers||{}; this.__customLaunchers[gid]="D:\Takim\Baslat.exe"; return wait(80).then(()=>({ok:true,path:this.__customLaunchers[gid]})); },
+    setCustomLauncher(gid,p){ this.__customLaunchers=this.__customLaunchers||{}; this.__customLaunchers[gid]=p; return Promise.resolve({ok:true}); },
+    clearCustomLauncher(gid){ if(this.__customLaunchers) delete this.__customLaunchers[gid]; return Promise.resolve({ok:true}); },
+    setPresentationOrder(order){ this.__order=(order||[]).slice(); this.__orderCalls=(this.__orderCalls||0)+1;
+      config.presentation={order:this.__order.slice()}; return Promise.resolve({ok:true}); },
+    setUpcoming(gid){ this.__upcoming=gid||null; return Promise.resolve({ok:true}); },
+    finalizeVoting(){ this.__closed=true; if(this.__voting) this.__voting.closed=true; return Promise.resolve({ok:true, closed:true}); },
+    reopenVoting(){ this.__closed=false; if(this.__voting) this.__voting.closed=false; return Promise.resolve({ok:true, closed:false}); },
     setGameInfo(gid,name,team){ this.__overrides=this.__overrides||{}; this.__overrides[gid]={name,team}; return wait(80).then(()=>({ok:true})); },
 
     launchGame(gameId,exeIndex,minutes,opts){
@@ -2637,6 +2819,10 @@ function makeBridge(){
       this.__gate={total};
       setTimeout(()=>{ if(this.__gate) em.emit("timer:waiting",{remaining:total}); },60);
       return Promise.resolve({ok:true});
+    },
+    launchManual(gameId,minutes,opts){
+      this.__lastManual={gameId,minutes,opts:opts||null};
+      return this.launchGame(gameId,0,minutes,opts);
     },
     startTimer(){
       const gt=this.__gate; if(!gt) return Promise.resolve({ok:false,error:"no_gate"});
@@ -2714,7 +2900,7 @@ function makeBridge(){
         <span class="tc-a"></span><span class="tc-b"></span>
         <span class="tc-tick">${icon("check")}</span>
       </span>
-      <span class="tc-meta"><b>${p.label}</b><span data-mode-label="${key}">${modeLabel(p.mode)}</span></span>
+      <span class="tc-meta"><b>${p.label}</b><span class="sr-only" data-mode-label="${key}">${modeLabel(p.mode)}</span></span>
     </button>`;
   }
 
@@ -2758,7 +2944,7 @@ function makeBridge(){
         <span class="su-pv-big"><span class="num">07</span><span class="su-pv-txt"><small data-t="su_pv_now">${t("su_pv_now")}</small><b data-t="su_pv_game">${t("su_pv_game")}</b><small data-t="su_pv_team">${t("su_pv_team")}</small></span></span>
       </div>
       <div class="su-pv-desk">
-        <span class="su-pv-row"><span class="num">06</span><b data-t="su_pv_team">${t("su_pv_team")}</b><span class="stamp faded">${icon("check")}</span></span>
+        <span class="su-pv-row"><span class="num">06</span><b data-t="su_pv_prev">${t("su_pv_prev")}</b><span class="stamp faded">${icon("check")}</span></span>
         <span class="su-pv-row now"><span class="num">07</span><b data-t="su_pv_game">${t("su_pv_game")}</b><span class="stamp solid">${icon("play")}</span></span>
         <span class="su-pv-btn">${icon("play")}<span data-t="play">${t("play")}</span></span>
       </div>
@@ -2908,7 +3094,7 @@ function makeBridge(){
           </section>
           <div class="su-save">
             <span class="su-note" data-t="su_autosave">${t("su_autosave")}</span>
-            <button type="button" class="btn btn-primary btn-lg" id="suSave">${icon("save")}<span class="btn-txt" data-t="save">${t("save")}</span></button>
+            <span class="chip chip-ok su-saved" id="suSaved" role="status" aria-live="polite">${icon("check")}<span data-t="su_saved">${t("su_saved")}</span></span>
           </div>
         </aside>
       </div>
@@ -2943,13 +3129,21 @@ function makeBridge(){
     thumbCtls.forEach(c=>c.setEnabled&&c.setEnabled(false));
   };
 
+  /* PERF: 14 önizleme sürekli canlandırılmaz (eskiden Kurulum açıkken ana iş parçacığı ~%100);
+     her biri durağan kare çizer, yalnız fare üstündeki / klavye odağındaki kart canlanır. */
   function startThumbs(){
     thumbCtls.forEach(c=>c.destroy&&c.destroy());
     thumbCtls=[];
     $$(".fx-thumb").forEach(cv=>{
       const ctl=makeEffectController(cv);
       ctl.setEffect(cv.dataset.fxname, 22, 1.4);
-      ctl.setEnabled(true);
+      if(!ctl.still()) requestAnimationFrame(()=>ctl.still());
+      const card=cv.closest(".fx-card");
+      if(card && !card.__fxw){ card.__fxw=1;
+        const on=()=>{ const c=card.__ctl; if(c) c.start(); }, off=()=>{ const c=card.__ctl; if(c) c.still(1); };
+        card.addEventListener("pointerenter",on); card.addEventListener("pointerleave",off);
+        card.addEventListener("focus",on); card.addEventListener("blur",off); }
+      if(card) card.__ctl=ctl;
       thumbCtls.push(ctl);
     });
   }
@@ -2967,7 +3161,9 @@ function makeBridge(){
      "Kaydet" butonu onay bildirimiyle anında kaydetmeye devam eder. */
   let _suSaveT=null;
   function autoSave(){ if(_suSaveT) clearTimeout(_suSaveT);
-    _suSaveT=setTimeout(()=>{ _suSaveT=null; if(CONFIG) Bridge.saveConfig(CONFIG); },450); }
+    const chip=$("#suSaved"); if(chip) chip.classList.add("saving");
+    _suSaveT=setTimeout(()=>{ _suSaveT=null; if(!CONFIG) return;
+      Promise.resolve(Bridge.saveConfig(CONFIG)).then(()=>{ const c=$("#suSaved"); if(c) c.classList.remove("saving"); }).catch(()=>{}); },450); }
   window.__setupAutoSave=autoSave;
 
   window.wireSetup=function(){
@@ -3049,7 +3245,7 @@ function makeBridge(){
     $("#suOpenDir",root).onclick=()=>Bridge.openGamesFolder();
 
     // kaydet çubuğu
-    $("#suSave",root).onclick=()=>Bridge.saveConfig(CONFIG).then(()=>toast(t("saved_ok"),"success"));
+
     $("#suReset",root).onclick=()=>modal({title:t("reset_q"),body:t("reset_sub"),danger:true,confirmLabel:t("reset_defaults"),onConfirm:()=>
       Bridge.resetConfig().then(c=>{ CONFIG=c; LANG=c.jam.language; applyConfig(CONFIG);
         rebuildSetup(); toast(t("reset_ok"),"info"); })});
@@ -3396,6 +3592,7 @@ function renderQrStage(){
       <div></div><div class="not" data-t="qr_no_app">${t("qr_no_app")}</div>
     </footer>`;
   drawQRCanvas($("#qrStageCanvas"), url, 1200);
+  qrFitUrl();
   const seg=$("#qrSeg");
   if(seg) seg.onclick=e=>{ const b=e.target.closest("button"); if(!b||!b.dataset.g) return;
     QR_GROUP=b.dataset.g; renderQrStage(); };
@@ -3424,6 +3621,15 @@ async function qrRefreshLive(){
     now.innerHTML=`<div></div><div class="not" data-t="qr_no_app">${t("qr_no_app")}</div>`;
   }
 }
+/* adres tek satır: sığmazsa yazı küçülür (kırpılmaz — okunabilir kalmalı) */
+function qrFitUrl(){
+  const u=$("#screen-qr .qr-stage-url"); if(!u) return;
+  const box=u.parentElement; u.style.fontSize="";
+  let fs=parseFloat(getComputedStyle(box).fontSize)||32;
+  const avail=()=>box.clientWidth-(box.querySelector(".pict")?.offsetWidth||0)-24;
+  while(u.scrollWidth>avail() && fs>12){ fs-=1; u.style.fontSize=fs+"px"; }
+}
+window.addEventListener("resize",()=>{ if(currentScreen==="qr") qrFitUrl(); });
 function qrStartPoll(){ qrStopPoll(); qrRefreshLive(); _qrPoll=setInterval(qrRefreshLive,4000); }
 function qrStopPoll(){ if(_qrPoll){ clearInterval(_qrPoll); _qrPoll=null; } }
 function wireQrStage(){
@@ -3863,7 +4069,7 @@ function renderCountdownSetup(){
         </div></div>
       <div class="cd-pv" id="cdPv"></div>
       <p class="cd-pv-hint" data-t="cd_layout_hint">${t("cd_layout_hint")}</p>
-      <button type="button" class="btn btn-primary btn-lg" id="cdOpenStage">${icon("expand")}<span data-t="cd_open_stage">${t("cd_open_stage")}</span></button>
+      <button type="button" class="btn btn-primary btn-lg" id="cdOpenStage">${icon("expand")}<span id="cdOpenLbl">${cd.startAt?escHtml(t("cd_open_stage")):escHtml(t("cd_start_now").replace("{n}",cd.durationHours||48))}</span></button>
       <table class="t sik cd-when"><tbody>
         <tr><td data-t="cd_starts">${t("cd_starts")}</td><td class="r"><b id="cdWhenStart">${whenTxt(tm&&tm.start)}</b></td></tr>
         <tr><td data-t="cd_deadline">${t("cd_deadline")}</td><td class="r"><b id="cdWhenEnd">${whenTxt(tm&&tm.end)}</b></td></tr>
@@ -3978,6 +4184,7 @@ function renderCountdownSetup(){
     const ws=$("#cdWhenStart"), we=$("#cdWhenEnd");
     if(ws) ws.textContent=tt?cdWhen(tt.start,lang):"—";
     if(we) we.textContent=tt?cdWhen(tt.end,lang):"—";
+    const ol=$("#cdOpenLbl"); if(ol) ol.textContent=CONFIG.countdown.startAt?t("cd_open_stage"):t("cd_start_now").replace("{n}",CONFIG.countdown.durationHours||48);
     cdPvRender();
   };
   const onStartChange=e=>{
@@ -4120,6 +4327,17 @@ function makePyBridge(){
     getCover:    (gid)                     => api.getCover(gid),
     setGameInfo: (gid, name, team)         => api.setGameInfo(gid, name, team),
     launchGame:  (gid, exeIdx, mins, opts) => api.launchGame(gid, exeIdx, mins, opts||null),
+    /* yeni arka uç yöntemleri: yoksa (eski backend) undefined kalır → arayüz eski davranışa düşer */
+    launchManual:        api.launchManual        ? (gid, mins, opts) => api.launchManual(gid, mins, opts||null) : undefined,
+    pickCustomLauncher:  api.pickCustomLauncher  ? (gid)       => api.pickCustomLauncher(gid) : undefined,
+    setCustomLauncher:   api.setCustomLauncher   ? (gid, p)    => api.setCustomLauncher(gid, p) : undefined,
+    clearCustomLauncher: api.clearCustomLauncher ? (gid)       => api.clearCustomLauncher(gid) : undefined,
+    getGamesDirInfo:     api.getGamesDirInfo     ? ()          => api.getGamesDirInfo() : undefined,
+    openGamesDir:        api.openGamesDir        ? ()          => api.openGamesDir() : undefined,
+    setPresentationOrder:api.setPresentationOrder? (order,teams)=> api.setPresentationOrder(order, teams||null) : undefined,
+    setUpcoming:         api.setUpcoming         ? (gid)       => api.setUpcoming(gid||null) : undefined,
+    finalizeVoting:      api.finalizeVoting      ? ()          => api.finalizeVoting() : undefined,
+    reopenVoting:        api.reopenVoting        ? ()          => api.reopenVoting() : undefined,
     startTimer:  ()                       => api.startTimer(),
     stopGame:    ()                        => api.stopGame(),
 
@@ -4342,11 +4560,17 @@ async function refreshBandVote(){
   const box=$("#tbVote"); if(!box||!Bridge||!Bridge.getVotingStatus) return;
   let st=null; try{ st=await Bridge.getVotingStatus(); }catch(e){}
   const running=!!(st&&st.running);
-  box.hidden=!running; box.title=t("tb_vote_open");
+  box.hidden=!running;
+  /* sonuçlandırıldı (oylama kapalı): yeşil "açık" yerine sakin "kapalı" */
+  const closed=!!(st&&st.closed), key=closed?"vote_closed_short":"tb_vote_open";
+  box.classList.toggle("chip-ok",!closed); box.title=t(key);
+  const lb=box.querySelector("[data-t='tb_vote_open'],[data-t='vote_closed_short']"); if(lb){ lb.dataset.t=key; lb.textContent=t(key); }
   if(!running||!Bridge.getResults) return;
   let r=null; try{ r=await Bridge.getResults(); }catch(e){}
   let total=0; ((r&&r.games)||[]).forEach(g=>Object.keys(g.groups||{}).forEach(k=>{ total+=(g.groups[k]&&g.groups[k].count)||0; }));
   const c=$("#tbVoteCount"); if(c) c.textContent=String(total);
+  voteHistPush(total);
+  if(currentScreen==="voting") renderVoteRate();
 }
 function startBandVote(){ refreshBandVote(); if(_bandVoteT) clearInterval(_bandVoteT); _bandVoteT=setInterval(refreshBandVote,5000); }
 
@@ -4360,7 +4584,7 @@ function pad2(n){ return String(n).padStart(2,"0"); }
 function screenDownload(){
   const itch=CONFIG.itch||{};
   const stage=(k,n)=>`<div class="stage" data-stage="${k}"><span class="stamp"><span class="num">${n}</span></span>
-    <span><b data-t="stage_${k}">${t("stage_"+k)}</b><small><span class="stg-done">${icon("check")}<span data-t="st_done">${t("st_done")}</span></span></small></span></div>`;
+    <span><b data-t="stage_${k}">${t("stage_"+k)}</b><small><span class="stg-done">${icon("check")}<span data-t="st_done">${t("st_done")}</span></span><span class="stg-n tab-num"></span></small><span class="stg-bar" aria-hidden="true"><i></i></span></span></div>`;
   return `<section class="screen" id="screen-download" data-screen-label="Home">
     <div class="dl-side">
       <section class="card" aria-labelledby="dlSrcH">
@@ -4380,16 +4604,21 @@ function screenDownload(){
           <div class="field">
             <span class="field-label" data-t="dl_target">${t("dl_target")}</span>
             <div class="dl-dir">
-              <span class="dl-path" title="${escAttr(CONFIG.paths.gamesDir)}"><bdi id="dlDir">${escHtml(CONFIG.paths.gamesDir)}</bdi></span>
-              <button class="btn btn-sm" id="dlOpenDir" type="button">${icon("folder")}<span data-t="open_folder">${t("open_folder")}</span></button>
+              <button class="dl-path" id="dlOpenDir" type="button" title="${escAttr(t("dl_dir_open_hint"))}" data-t-title="dl_dir_open_hint">${icon("folder")}<bdi id="dlDir">${escHtml(CONFIG.paths.gamesDir)}</bdi></button>
+              <button class="btn btn-ghost btn-sm" id="dlChangeDir" type="button"><span data-t="dl_change">${t("dl_change")}</span></button>
             </div>
           </div>
         </div>
       <div class="dl-actions">
+        <button class="btn btn-primary btn-lg" id="dlGoPresent" type="button" hidden><span data-t="dl_go_present">${t("dl_go_present")}</span>${icon("right")}</button>
         <button class="btn btn-primary btn-lg" id="dlStart" type="button">${icon("download")}<span class="btn-spinner"></span><span class="btn-txt" data-t="start_download">${t("start_download")}</span></button>
         <span class="dl-hint" id="dlCancelHint" data-t="dl_cancel_hint" hidden>${t("dl_cancel_hint")}</span>
         <button class="btn btn-ghost" id="dlVerify" type="button">${icon("shield")}<span class="btn-spinner"></span><span class="btn-txt" data-t="integrity_check">${t("integrity_check")}</span></button>
       </div>
+      </section>
+      <section class="card dl-attn" id="dlAttn" aria-labelledby="dlAttnH" hidden>
+        <div class="card-head"><h2 class="card-title" id="dlAttnH" data-t="dl_attn_title">${t("dl_attn_title")}</h2><span class="dl-meta" id="dlAttnN"></span></div>
+        <div id="dlAttnList"></div>
       </section>
     </div>
 
@@ -4413,6 +4642,7 @@ function screenDownload(){
 
       <section class="dl-list card" aria-labelledby="dlListH">
         <div class="card-head"><h2 class="card-title" id="dlListH">${t("dl_games")}</h2><span class="dl-meta" id="dlListMeta"></span></div>
+        <div class="dl-foreign" id="dlForeign" hidden></div>
         <div id="dlList"></div>
       </section>
 
@@ -4430,7 +4660,17 @@ function setStage(stage){
   $$("#dlStages .stage").forEach((s,i)=>{
     s.classList.toggle("done", idx>i || stage==="__all__");
     s.classList.toggle("active", i===idx);
+    if(i!==idx) stageProgress(s,null);
   });
+}
+/* etkin aşama kutusunda "10/14" + ince çubuk (bilinmiyorsa boş) */
+function stageProgress(el,cur,tot){
+  if(typeof el==="string") el=$(`#dlStages .stage[data-stage="${el}"]`); if(!el) return;
+  const n=el.querySelector(".stg-n"), bar=el.querySelector(".stg-bar i");
+  const has=cur!=null && tot>0;
+  el.classList.toggle("has-n",has);
+  if(n) n.textContent=has?`${cur}/${tot}`:"";
+  if(bar) bar.style.width=has?Math.min(100,cur/tot*100)+"%":"0";
 }
 function setDlStatus(state){
   dlState=state;
@@ -4479,20 +4719,24 @@ function renderDlList(){
     }).join("")}</div>`;
     return;
   }
-  // 2) diskteki oyunlar (scanGames)
+  // 2) diskteki oyunlar (scanGames) — numara = Sunum programındaki sıra; durum sütunu YALNIZ istisnada
   head.textContent=t("dl_games");
+  dlRenderForeign();
   if(GAMES.length){
-    const bad=GAMES.filter(g=>g.is_broken).length;
+    const bad=GAMES.filter(llIsProblem).length;
     meta.textContent=`${GAMES.length-bad} ${t("dl_ready_n")}${bad?` · ${bad} ${t("dl_problem_n")}`:""}`;
     host.innerHTML=`<div class="dl-rows">${GAMES.map((g,i)=>{
-      const web=g.engine==="web"||g.is_web;
-      const cls=g.is_broken?"err":web?"web":"ok";
-      const state=g.is_broken?st(icon("alert"),"dl_row_noexe"):web?st(icon("globe"),"dl_row_web"):st(icon("check"),"stage_ready");
+      const prob=llIsProblem(g), web=llIsWeb(g);
+      const cls=prob?"err":web?"web":"ok";
+      const state=prob?`<span class="st">${icon("alert")}<span>${escHtml(llProblemText(g,true))}</span></span>`
+        : web?st(icon("globe"),"dl_row_web")
+        : g.platform&&g.platform!=="windows"?`<span class="st st-pf">${escHtml(llPlatformLabel(g))}</span>`:"";
       const sub=[g.team, llEngine(g)].filter(Boolean).map(escHtml).join(" · ");
       return `<div class="dl-row ${cls}" data-game="${escAttr(g.id)}"><span class="no num">${pad2(i+1)}</span>
-        <span class="kp">${g.cover?`<img src="${escAttr(g.cover)}" alt="" loading="lazy">`:""}</span>
-        <span class="ad"><b>${escHtml(g.game)}</b><small lang="${nameLang(g.team)}">${sub}</small></span>${state}</div>`;
+        <span class="kp">${g.cover?`<img src="${escAttr(g.cover)}" alt="" loading="lazy" decoding="async">`:""}</span>
+        <span class="ad"><b>${escHtml(g.game)}</b><small lang="${nameLang(g.team)}">${sub}</small></span>${state||"<span></span>"}</div>`;
     }).join("")}</div>`;
+    dlRenderAttn(); dlReadyUI();
     return;
   }
   // 3) hiç oyun yok: nasıl çalışır
@@ -4500,6 +4744,53 @@ function renderDlList(){
   head.textContent=t("dl_how_title");
   host.innerHTML=`<div class="dl-how">${[1,2,3].map(n=>`<div><span class="num">${n}</span>
     <div><b data-t="dl_how${n}_t">${t(`dl_how${n}_t`)}</b><p data-t="dl_how${n}_s">${t(`dl_how${n}_s`)}</p></div></div>`).join("")}</div>`;
+}
+
+/* "Dikkat isteyen": sorunlu oyunlar + işlem (EXE seç / Klasörü aç / Sunumdan çıkar = ertele) */
+function dlRenderAttn(){
+  const box=$("#dlAttn"), list=$("#dlAttnList"); if(!box||!list) return;
+  const bad=dlState==="running"?[]:GAMES.filter(llIsProblem);
+  box.hidden=!bad.length; if(!bad.length){ list.innerHTML=""; return; }
+  $("#dlAttnN").textContent=String(bad.length);
+  list.innerHTML=bad.map(g=>{ const i=GAMES.indexOf(g);
+    return `<div class="dl-attn-row" data-game="${escAttr(g.id)}"><span class="no num">${pad2(i+1)}</span>
+      <span class="ad"><b>${escHtml(g.game)}</b><small>${escHtml(llProblemText(g,false))}</small>
+      <span class="acts">${Bridge.pickCustomLauncher?`<button class="btn btn-sm" type="button" data-attn="exe">${icon("folder")}<span data-t="dl_pick_exe">${t("dl_pick_exe")}</span></button>`:""}
+        <button class="btn btn-ghost btn-sm" type="button" data-attn="dir"><span data-t="open_folder">${t("open_folder")}</span></button>
+        <button class="btn btn-ghost btn-sm" type="button" data-attn="defer" aria-pressed="${LL.deferred.has(g.id)}"><span data-t="${LL.deferred.has(g.id)?"ll_undefer":"dl_out_of_show"}">${t(LL.deferred.has(g.id)?"ll_undefer":"dl_out_of_show")}</span></button></span></span></div>`; }).join("");
+  list.onclick=async e=>{
+    const b=e.target.closest("[data-attn]"); if(!b) return;
+    const id=b.closest("[data-game]").dataset.game, g=GAMES.find(x=>x.id===id); if(!g) return;
+    if(b.dataset.attn==="exe"){ const r=await Bridge.pickCustomLauncher(id); if(r&&r.ok){ g.customLauncher=r.path; g.custom=r.path; if(r.platform) g.platform=r.platform; g.problem=r.runtimeMissing?"runtime_missing":null; g.is_broken=false; g.runnable=!r.runtimeMissing; renderDlList(); } }
+    else if(b.dataset.attn==="dir"){ (Bridge.openGameFolder?Bridge.openGameFolder(id):Bridge.openGamesFolder()); }
+    else { if(LL.deferred.has(id)) LL.deferred.delete(id); else LL.deferred.add(id); dlRenderAttn(); }
+  };
+}
+/* bu jam'e ait olmayan klasörler: bilgi + "Klasörü aç" (otomatik silme yok) */
+let _dirInfo=null;
+function dlRenderForeign(){
+  const el=$("#dlForeign"); if(!el) return;
+  const n=_dirInfo&&_dirInfo.foreign!=null?_dirInfo.foreign:FOREIGN_GAMES.length;
+  el.hidden=!n||dlState==="running";
+  if(n) el.innerHTML=`<span class="pict" aria-hidden="true">${icon("folder")}</span><span class="m">${escHtml(t("dl_foreign").replace("{n}",n))}<small>${escHtml(t("dl_foreign_sub"))}</small></span>
+    <button class="btn btn-sm" type="button" id="dlForeignOpen"><span data-t="open_folder">${t("open_folder")}</span></button>`;
+  const b=$("#dlForeignOpen"); if(b) b.onclick=()=>(Bridge.openGamesDir?Bridge.openGamesDir():Bridge.openGamesFolder());
+}
+function dlRefreshDirInfo(){
+  if(!Bridge.getGamesDirInfo) return;
+  Promise.resolve(Bridge.getGamesDirInfo()).then(r=>{ _dirInfo=r||null;
+    if(r&&r.path){ const d=$("#dlDir"); if(d) d.textContent=r.path; }
+    dlRenderForeign(); }).catch(()=>{});
+}
+/* her oyun hazırsa: ana eylem "Sunuma geç →"; indirme ikincil "Yeniden indir" */
+function dlReadyUI(){
+  const go=$("#dlGoPresent"), start=$("#dlStart"); if(!go||!start) return;
+  const ready=dlState!=="running" && GAMES.length>0;
+  go.hidden=!ready;
+  if(dlState==="running") return;
+  start.classList.toggle("btn-primary",!ready);
+  start.classList.toggle("btn-lg",!ready);
+  const txt=start.querySelector(".btn-txt"); if(txt){ txt.dataset.t=ready?"dl_redownload":"start_download"; txt.textContent=t(txt.dataset.t); }
 }
 
 function wireDownload(){
@@ -4514,7 +4805,10 @@ function wireDownload(){
   key.addEventListener("input",saveItch);
   eye.onclick=()=>{ const show=key.type==="password"; key.type=show?"text":"password"; eye.innerHTML=icon(show?"eyeoff":"eye");
     const k=show?"dl_key_hide":"dl_key_show", lab=t(k); eye.setAttribute("aria-label",lab); eye.dataset.tooltip=lab; eye.dataset.tAria=k; eye.dataset.tTip=k; eye.setAttribute("aria-pressed",String(show)); };
-  $("#dlOpenDir").onclick=()=>Bridge.openGamesFolder();
+  $("#dlOpenDir").onclick=()=>(Bridge.openGamesDir?Bridge.openGamesDir():Bridge.openGamesFolder());
+  $("#dlChangeDir").onclick=()=>Bridge.selectGamesFolder().then(r=>{ if(r&&r.path){ CONFIG.paths.gamesDir=r.path; const d=$("#dlDir"); if(d) d.textContent=r.path; Bridge.saveConfig(CONFIG); onGamesDirChanged(); dlRefreshDirInfo(); } });
+  $("#dlGoPresent").onclick=()=>navigate("launcher");
+  dlRefreshDirInfo();
   /* Konsol başlığı: fare tıklamasından sonra odağı bırak → halka kalmaz. Klavye etkinleştirmesi
      (Enter/Boşluk: click.detail===0) odağı korur; Tab ile gelen ince halka görünür. */
   const cs=$("#dlConsoleBox summary"); if(cs) cs.addEventListener("click",e=>{ if(e.detail>0) setTimeout(()=>cs.blur(),0); });
@@ -4523,9 +4817,12 @@ function wireDownload(){
   function setDlRunningUI(running){
     start.classList.toggle("btn-danger",running);
     start.classList.toggle("btn-primary",!running);
+    if(running) start.classList.add("btn-lg");
     const txt=start.querySelector(".btn-txt");
     if(txt){ txt.dataset.t=running?"cancel":"start_download"; txt.textContent=t(txt.dataset.t); }
     const ic=start.querySelector("svg"); if(ic) ic.outerHTML=running?icon("stop"):icon("download");
+    const go=$("#dlGoPresent"); if(go&&running) go.hidden=true;
+    if(!running) dlReadyUI();
     const h=$("#dlCancelHint"); if(h) h.hidden=!running;
     verify.disabled=running;
     $("#dlUrl").readOnly=running; key.readOnly=running;
@@ -4558,6 +4855,7 @@ function wireDownload(){
     $("#dlCur").textContent=d.current; $("#dlTot").textContent=d.total;
     $("#dlSpeed").textContent=d.speed||"—"; $("#dlName").textContent=d.name||"—";
     $("#dlFill").style.width=(d.current/Math.max(1,d.total)*100)+"%";
+    stageProgress("download",d.current,d.total);
     /* satır = itch-dl iş sırası (d.index, 1'den). Eski backend yalnız "current" (tamamlanan sayısı)
        gönderiyordu → 1. ve 2. oyun ikisi de 01 oluyordu; index yoksa sıra satır sayısından türer. */
     const no=d.index||(DL_RUN.length+1);
@@ -4592,6 +4890,7 @@ function wireDownload(){
     }
     toast(t("org_done"),"success");
     gamesLoaded=false; // oyun listesi tazelensin
+    dlRefreshDirInfo();
     ensureGamesLoaded().then(renderDlList).catch(()=>{});  // Sunum'daysa da anında yenilenir
   });
   Bridge.on("log",e=>{
@@ -4606,11 +4905,21 @@ function wireDownload(){
 }
 
 /* ============================================================
-   EKRAN: SUNUM — tam ekran sahne (Tabela)
-   Solda numaralı program; sağda vurgu panelinde seçili/sahnedeki oyun.
-   "Sunuldu / sahnede" bu oturumda Sunumu başlat'a basılan oyunlardan türetilir.
+   EKRAN: SUNUM — Pusula
+   Solda numaralı program (sırası düzenlenebilir, kalıcı); sağda sahne kâğıdı: seçili/sahnedeki
+   oyun + bağlama göre TEK ana düğme (Sunumu başlat → Süreyi başlat → Bitir · sıradaki →).
+   Alt şerit sakin: bu oyunun oyları · sıradaki · QR'ı sahneye.
+   "Sahneye yansıt" + sahnede oyun yokken projektörde ARA KART ("Sıradaki: 02 · oyun · takım").
+   Numara = programdaki sıra (CONFIG.presentation.order); her yerde aynı (liste, oyun üstü şerit,
+   ara kart, telefon, sonuçlar). Oylar oyun KİMLİĞİNE bağlıdır; sıra değişince kaymaz.
+   Erteleme ("Atla · sonra sun"): oyun YERİNDE kalır ve atlanır — numaralar sunum ortasında
+   değişmez (telefondaki/şeritteki numara seyirciyi şaşırtmasın); sıradaki hesabı ertelenenleri
+   en sona bırakır. Organizatör listeden her oyunu her an seçip başlatabilir (akış kilitlenmez).
    ============================================================ */
-const LL={ filter:"all", presented:new Set(), liveId:null, timer:null };   /* timer: {state:"waiting"|"running", remaining} */
+const LL={ filter:"all", presented:new Set(), deferred:new Set(), liveId:null, liveManual:false, timer:null,
+           editing:false, vote:{running:false, res:null} };   /* timer: {state:"waiting"|"running"|"over", remaining} */
+let GAMES_SCAN=[];      // taramanın kendi sırası (varsayılan sıra) — yabancı klasörler hariç
+let FOREIGN_GAMES=[];   // bu jam'e ait olmayan eski klasörler (Sunum'a karışmaz; İndir'de bilgi)
 function presentBrandHTML(){
   // logo yüklenmişse küçük jam logosu; yoksa HİÇBİR ŞEY (yer tutucu yok)
   const logo=CONFIG.jam.logo;
@@ -4624,8 +4933,9 @@ function screenLauncher(){
         ${presentBrandHTML()}
         <h2 id="llProgH" data-t="ll_program">${t("ll_program")}</h2>
         <span class="ll-meta" id="llCount"></span>
+        <button class="btn btn-ghost btn-sm" id="llEditOrder" type="button">${icon("list")}<span data-t="ll_edit_order">${t("ll_edit_order")}</span></button>
       </div>
-      <div class="ll-tools">
+      <div class="ll-tools" id="llTools">
         <div class="ll-search">
           <span class="dl-ic">${icon("search")}<input class="input" id="llSearch" type="search" placeholder="${escAttr(t("search_games"))}" data-t-ph="search_games" aria-label="${escAttr(t("search_games"))}" data-t-aria="search_games"></span>
           <button class="iconbtn" id="llRefresh" type="button" aria-label="${escAttr(t("refresh"))}" data-t-aria="refresh" data-tooltip="${escAttr(t("refresh"))}" data-t-tip="refresh">${icon("refresh")}</button>
@@ -4634,11 +4944,19 @@ function screenLauncher(){
           ${f("all","ll_f_all")}${f("queue","ll_f_queue")}${f("problem","ll_problem")}
         </div>
       </div>
+      <div class="ll-tools ll-edit-tools" id="llEditTools" hidden>
+        <p class="ll-edit-hint" data-t="ll_order_hint">${t("ll_order_hint")}</p>
+        <div class="ll-edit-acts">
+          <button class="btn btn-sm" id="llShuffle" type="button">${icon("shuffle")}<span data-t="ll_shuffle">${t("ll_shuffle")}</span></button>
+          <button class="btn btn-sm" id="llOrderReset" type="button">${icon("rotate")}<span data-t="ll_order_default">${t("ll_order_default")}</span></button>
+          <button class="btn btn-sm ll-done-btn" id="llEditDone" type="button">${icon("check")}<span data-t="ll_order_done">${t("ll_order_done")}</span></button>
+        </div>
+      </div>
       <ol class="game-rows" id="llRows"></ol>
       <div class="ll-legend" aria-hidden="true">
         <span><span class="stamp faded">${icon("check")}</span><span data-t="ll_done">${t("ll_done")}</span></span>
         <span><span class="stamp solid">${icon("play")}</span><span data-t="ll_on_stage">${t("ll_on_stage")}</span></span>
-        <span><span class="stamp bad">${icon("alert")}</span><span data-t="ll_problem">${t("ll_problem")}</span></span>
+        <span><span class="stamp later">${icon("skip")}</span><span data-t="ll_deferred">${t("ll_deferred")}</span></span>
       </div>
     </aside>
     <div class="ll-stage">
@@ -4647,112 +4965,335 @@ function screenLauncher(){
   </section>`;
 }
 
+/* ---- sıra (kalıcı) ---- */
+function llPresentCfg(){
+  if(!CONFIG.presentation||typeof CONFIG.presentation!=="object") CONFIG.presentation={order:[]};
+  if(!Array.isArray(CONFIG.presentation.order)) CONFIG.presentation.order=[];
+  return CONFIG.presentation;
+}
+/* kayıtlı sıradaki oyunlar önce (o sırayla); yeni taranan oyunlar sona (tarama sırasıyla); silinenler düşer */
+function applyPresentationOrder(list){
+  const pos=new Map(llPresentCfg().order.map((id,i)=>[id,i]));
+  const known=list.filter(g=>pos.has(g.id)).sort((a,b)=>pos.get(a.id)-pos.get(b.id));
+  return known.concat(list.filter(g=>!pos.has(g.id)));
+}
+/* tarama sonucunu yerleştir: yabancı klasörler ayrılır, sıra uygulanır */
+function setScannedGames(list){
+  list=Array.isArray(list)?list:[];
+  FOREIGN_GAMES=list.filter(g=>g&&g.foreign);
+  GAMES_SCAN=list.filter(g=>g&&!g.foreign);
+  GAMES=applyPresentationOrder(GAMES_SCAN);
+  llSyncOrder(false);
+}
+let _llOrderT=null;
+/* düzenlenen sırayı kaydet (+ çalışan oylama sunucusuna numaraları ilet). persist=false: yalnız numaralar */
+function llSyncOrder(persist){
+  if(persist) llPresentCfg().order=GAMES.map(g=>g.id);
+  if(_llOrderT) clearTimeout(_llOrderT);
+  _llOrderT=setTimeout(()=>{ _llOrderT=null;
+    const order=llPresentCfg().order.slice();
+    const teams={}; GAMES.forEach(g=>{ if(g.team) teams[g.id]=String(g.team); });
+    if(Bridge.setPresentationOrder){ try{ const r=Bridge.setPresentationOrder(order,teams); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
+    else if(persist) Bridge.saveConfig(CONFIG);
+  }, persist?250:0);
+}
+function llMove(id,to){
+  const from=GAMES.findIndex(g=>g.id===id); if(from<0) return;
+  to=Math.max(0,Math.min(GAMES.length-1,to)); if(to===from) return;
+  const [g]=GAMES.splice(from,1); GAMES.splice(to,0,g);
+  llSyncOrder(true); renderGameRows(); renderHero();
+  const b=document.querySelector(`#llRows [data-move="${CSS.escape(id)}"][data-dir="${to>from?"down":"up"}"]`);
+  if(b&&!b.disabled) b.focus(); else { const r=document.querySelector(`#llRows li[data-game="${CSS.escape(id)}"]`); if(r) r.focus(); }
+}
+function llShuffle(){
+  for(let i=GAMES.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [GAMES[i],GAMES[j]]=[GAMES[j],GAMES[i]]; }
+  llSyncOrder(true); renderGameRows(); renderHero();
+}
+function llOrderDefault(){
+  llPresentCfg().order=[];
+  GAMES=GAMES_SCAN.slice();
+  llSyncOrder(false); if(!Bridge.setPresentationOrder) Bridge.saveConfig(CONFIG);
+  renderGameRows(); renderHero();
+}
+function llSetEditing(on){
+  LL.editing=!!on;
+  const a=$("#llTools"), b=$("#llEditTools"), e=$("#llEditOrder");
+  if(a) a.hidden=LL.editing; if(b) b.hidden=!LL.editing; if(e) e.hidden=LL.editing;
+  $("#screen-launcher")?.classList.toggle("ll-editing",LL.editing);
+  renderGameRows();
+  if(LL.editing){ const f=$("#llRows [data-move]:not([disabled])"); if(f) f.focus(); }
+  else { const x=$("#llEditOrder"); if(x) x.focus(); }
+}
+
 function llIndex(g){ return GAMES.indexOf(g); }
 /* motor kimliği → görünen ad (scanGames küçük harf kimlik döndürür) */
 function llEngine(g){ const E={unity:"Unity",unreal:"Unreal",godot:"Godot",gamemaker:"GameMaker"}; return E[g.engine]||""; }
-/* sıradaki: seçiliden sonraki ilk oynanabilir oyun (bozuklar atlanır) */
-function llNextOf(g){
-  const i=llIndex(g); const skipped=[];
-  for(let j=i+1;j<GAMES.length;j++){ if(GAMES[j].is_broken){ skipped.push(GAMES[j]); continue; } return {next:GAMES[j], skipped}; }
-  return {next:null, skipped};
+function llIsWeb(g){ return g.platform==="web" || g.engine==="web" || !!g.is_web; }
+/* platform/motor etiketi: Windows'ta motor adı; diğerlerinde platform (VR uyarılı) */
+function llPlatformLabel(g){
+  const P={web:"dl_row_web", vr:"pf_vr", jar:"pf_jar", love:"pf_love", linux:"pf_linux", mac:"pf_mac", android:"pf_android"};
+  if(llIsWeb(g)) return t("dl_row_web");
+  if(g.platform&&P[g.platform]) return t(P[g.platform]);
+  return llEngine(g);
 }
-function llRowState(g){
-  if(g.is_broken) return "broken";
+/* sorunlu: çalıştırılamıyor (exe yok, eksik web, yalnız Mac/Linux/Android, çalışma zamanı yok…) */
+function llIsProblem(g){ return !!(g && !g.customLauncher && (g.is_broken || g.problem || g.runnable===false)); }
+function llCanManual(){ return !!(Bridge && Bridge.launchManual); }
+/* sorunun okunur nedeni (uzun: sahne kâğıdı; kısa: liste satırı) */
+function llProblemText(g,short){
+  if(!llIsProblem(g)) return "";
+  const s=short?"prs_":"pr_";
+  if(g.problem==="runtime_missing") return t(s+(g.platform==="love"?"rt_love":"rt_java"));
+  if(g.problem==="unsupported_platform"){ const k={linux:"only_linux",mac:"only_mac",android:"only_android"}[g.platform]; return t(s+(k||"unsupported")); }
+  const P={no_exe:"no_exe", extract_failed:"extract_failed", web_incomplete:"web_incomplete", empty:"empty"};
+  return t(s+(P[g.problem]||"no_exe"));
+}
+/* sıradakine aday: sunulmamış, sahnede değil, oynatılabilir ya da elle sunulabilir */
+function llCandidate(x){ return x && !LL.presented.has(x.id) && x.id!==LL.liveId && (!llIsProblem(x) || llCanManual()); }
+/* sıradaki: g'den sonraki ilk aday (başa sarar); ertelenenler en sona kalır */
+function llNextOf(g){
+  const n=GAMES.length, i=g?llIndex(g):-1;
+  for(const pass of [false,true]){
+    for(let k=1;k<=n;k++){ const x=GAMES[((i+k)%n+n)%n]; if(!x||x===g) continue;
+      if(llCandidate(x) && LL.deferred.has(x.id)===pass) return x; }
+  }
+  return null;
+}
+/* liste satırının durumu: sahnede > sunuldu > ertelendi > sorunlu > sıradaki > sırada */
+function llRowState(g,next){
   if(g.id===LL.liveId) return "live";
   if(LL.presented.has(g.id)) return "done";
-  const sel=GAMES.find(x=>x.id===selectedGameId);
-  if(sel && llNextOf(sel).next===g) return "next";
+  if(LL.deferred.has(g.id)) return "deferred";
+  if(llIsProblem(g)) return "broken";
+  if(next===g) return "next";
   return "queue";
 }
+/* "sıradaki" işareti: sahnedeki oyun varsa ondan, yoksa seçiliden sonraki aday */
+function llAnchorNext(){
+  const anchor=GAMES.find(x=>x.id===(LL.liveId||selectedGameId));
+  return llNextOf(anchor);
+}
+function llMinutes(){ const v=parseFloat($("#llMinutes")?.value)||window.__llMinutes||CONFIG.launcher.defaultMinutes; return Math.min(60,Math.max(0.5,v)); }
+function llGameLabel(x){ return x?`<span class="k-no num">${pad2(llIndex(x)+1)}</span> ${escHtml(x.game)}`:"—"; }
 
-/* Sunum sahne kâğıdı: solda kapak, sağda dev sıra no + ad + takım + TEK ana düğme + süre.
-   Alt şerit sade: yalnız Önceki / Sıradaki (iki sakin öge). */
+/* sahne kâğıdının durumu */
+function llHeroState(g){
+  if(g.id===LL.liveId){
+    const s=LL.timer&&LL.timer.state;
+    return s==="waiting"?"wait":s==="over"?"over":s==="running"?"run":"live";
+  }
+  if(LL.presented.has(g.id)) return "done";
+  if(LL.deferred.has(g.id)) return "deferred";
+  if(llIsProblem(g)) return "problem";
+  return "ready";
+}
+
 function renderHero(){
   const g = GAMES.find(x=>x.id===selectedGameId);
   const hero = $("#launcherHero"); if(!hero) return;
+  document.body.classList.toggle("ll-inter", !!(llStaged && currentScreen==="launcher" && g && !LL.liveId));
+  if(llStaged && g && !LL.liveId){ renderInterlude(g); return; }
   if(!g){ hero.innerHTML=`<div class="ll-board no-cover"><div class="ll-top"><span class="ll-sp"></span>${llExitBtns()}</div><div class="ll-empty"><div class="empty-state">${icon("gamepad")}
-      <div class="es-title" data-t="no_games_title">${t("no_games_title")}</div><div data-t="no_games_sub">${t("no_games_sub")}</div></div></div></div>
-`;
+      <div class="es-title" data-t="no_games_title">${t("no_games_title")}</div><div data-t="no_games_sub">${t("no_games_sub")}</div></div></div></div>`;
     llWireExit(); return; }
-  const multi = g.exes && g.exes.length>1;
-  const web = g.engine==="web" || g.is_web;
-  const currentExeName = (!web && g.exes && g.exes.length > 0) ? g.exes[g.currentExe].split("/").pop() : "";
+  const st = llHeroState(g);
   const live = g.id===LL.liveId;
-  /* kapı beklerken ekrandaki TEK ana düğme "Süreyi başlat"tır; Oynat ikincil olur */
-  const gateWaiting = live && LL.timer && LL.timer.state==="waiting";
+  const web = llIsWeb(g);
+  const problem = llIsProblem(g);
+  const multi = !problem && g.exes && g.exes.length>1;
+  const currentExeName = (!web && !problem && g.exes && g.exes.length > 0) ? String(g.exes[g.currentExe]||"").split(/[\\/]/).pop() : "";
+  const custom = g.customLauncher ? String(g.customLauncher).split(/[\\/]/).pop() : "";
   const no = llIndex(g)+1;
-  const prev = GAMES[llIndex(g)-1] || null;
-  const {next, skipped} = llNextOf(g);
-  const engine = web ? t("dl_row_web") : llEngine(g);
+  const next = llNextOf(g);
+  const plat = llPlatformLabel(g);
   const mins = window.__llMinutes||CONFIG.launcher.defaultMinutes;
-  const nextSub = next ? [t("ll_up_next"), skipped.length?`${t("ll_skipping")}: ${skipped.map(s=>pad2(llIndex(s)+1)).join(", ")}`:""].filter(Boolean).join(" · ") : t("ll_up_next");
+  const manual = live ? LL.liveManual : (problem && !custom);
+  const STATE = {
+    ready:[`<span class="stamp empty"></span>`,"ll_selected"], problem:[`<span class="stamp bad">${icon("alert")}</span>`,"ll_problem"],
+    deferred:[`<span class="stamp later">${icon("skip")}</span>`,"ll_deferred"], done:[`<span class="stamp faded">${icon("check")}</span>`,"ll_done"],
+    wait:[`<span class="stamp solid">${icon("play")}</span>`,"ll_now_on_stage"], run:[`<span class="stamp solid">${icon("play")}</span>`,"ll_now_on_stage"],
+    over:[`<span class="stamp solid">${icon("play")}</span>`,"ll_now_on_stage"], live:[`<span class="stamp solid">${icon("play")}</span>`,"ll_now_on_stage"] };
+  const [stIc,stKey]=STATE[st];
+  const stepper=`<div class="ll-stepper" role="group" aria-label="${escAttr(t("time_limit"))}" data-t-aria="time_limit">
+      <button type="button" id="llMinus" aria-label="${escAttr(t("ll_dur_less"))}" data-t-aria="ll_dur_less">${icon("minus")}</button>
+      <label for="llMinutes"><input id="llMinutes" type="number" min="0.5" max="60" step="0.5" value="${mins}" inputmode="decimal"><small data-t="min_unit">${t("min_unit")}</small></label>
+      <button type="button" id="llPlus" aria-label="${escAttr(t("ll_dur_more"))}" data-t-aria="ll_dur_more">${icon("plus")}</button>
+    </div>`;
+  /* süre (yalnız sahnedeyken): Alfa rakam, kapı bekliyor / sürüyor / bitti */
+  let clock="";
+  if(live){
+    const tm=LL.timer, rem=tm?tm.remaining:Math.round(mins*60);
+    const ck=st==="wait"?"ll_gate_wait":st==="over"?"ll_time_over":st==="run"?"ll_time_left":"ll_time_starting";
+    clock=`<div class="ll-clock is-${st}" aria-live="polite"><small data-t="${ck}">${t(ck)}</small><b class="num" id="llTimerVal">${llFmt(st==="over"?0:rem)}</b></div>`;
+  }
+  /* TEK ana düğme — bağlama göre */
+  const nextTxt = next ? `<span class="nx-t">${escHtml(t("ll_next_short"))} ${pad2(llIndex(next)+1)} ${escHtml(next.game)}</span>` : "";
+  let main="", second="";
+  if(st==="wait"){
+    main=`<button class="btn btn-primary btn-lg" id="llGateStart" type="button">${icon("play")}<span data-t="gate_start">${t("gate_start")}</span></button>`;
+  } else if(st==="run"||st==="over"||st==="live"){
+    main=`<button class="btn btn-primary btn-lg ll-finish" id="llFinish" type="button">${icon("stop")}<span class="ll-fin-t"><span data-t="ll_finish">${t("ll_finish")}</span>${next?` · ${nextTxt}`:""}</span>${next?icon("right"):""}</button>`;
+  } else if(st==="done"){
+    if(next) main=`<button class="btn btn-primary btn-lg ll-finish" id="llGoNext" type="button"><span class="ll-fin-t">${nextTxt}</span>${icon("right")}</button>`;
+  } else if(problem && !custom){
+    main = llCanManual()
+      ? `<button class="btn btn-primary btn-lg" id="heroManual" type="button">${icon("monitor")}<span data-t="ll_manual_start">${t("ll_manual_start")}</span></button>${stepper}`
+      : `<button class="btn btn-lg" type="button" disabled>${icon("alert")}<span data-t="unplayable_label">${t("unplayable_label")}</span></button>`;
+  } else {
+    main=`<button class="btn btn-primary btn-lg" id="heroPlay" type="button">${icon("play")}<span data-t="play">${t("play")}</span></button>${stepper}`;
+  }
+  /* ikincil eylemler (hayalet): yeniden aç · atla/ertelemeyi kaldır · exe/başlatıcı · düzenle · şerit */
+  if(live && !LL.liveManual) second+=`<button class="btn btn-ghost btn-sm" id="llRelaunch" type="button">${icon("rotate")}<span data-t="ll_relaunch">${t("ll_relaunch")}</span></button>`;
+  if(st==="done") second+=`<button class="btn btn-ghost btn-sm" id="llPresentAgain" type="button">${icon("rotate")}<span data-t="ll_present_again">${t("ll_present_again")}</span></button>`;
+  if(st==="ready"||st==="problem") second+=`<button class="btn btn-ghost btn-sm" id="llSkip" type="button">${icon("skip")}<span data-t="ll_skip">${t("ll_skip")}</span></button>`;
+  if(st==="deferred") second+=`<button class="btn btn-ghost btn-sm" id="llUndefer" type="button">${icon("rotate")}<span data-t="ll_undefer">${t("ll_undefer")}</span></button>`;
+  if(!live && multi) second+=`<button class="btn btn-ghost btn-sm" id="heroSwitch" type="button">${icon("swap")}<span data-t="switch_exe">${t("switch_exe")}</span><span class="tab-num">(${g.currentExe+1}/${g.exes.length})</span></button>`;
+  if(!live && Bridge.pickCustomLauncher && (custom || problem || !multi)) second+= custom
+      ? `<button class="btn btn-ghost btn-sm" id="llClearLauncher" type="button">${icon("x")}<span data-t="ll_launcher_clear">${t("ll_launcher_clear")}</span></button>`
+      : `<button class="btn btn-ghost btn-sm" id="llPickLauncher" type="button">${icon("folder")}<span data-t="ll_launcher_pick">${t("ll_launcher_pick")}</span></button>`;
+  if(!live) second+=`<button class="btn btn-ghost btn-sm" id="heroEdit" type="button">${icon("edit")}<span data-t="edit_name">${t("edit_name")}</span></button>`;
+  second+=`<label class="ll-sw"><input type="checkbox" class="sw" id="llOverlay" ${CONFIG.launcher.timerOverlay!==false?"checked":""}><span data-t="ll_overlay">${t("ll_overlay")}</span></label>`;
+
+  const facts=[
+    plat?`<span>${icon(web?"globe":g.platform==="vr"?"eye":"cpu")}${escHtml(plat)}</span>`:"",
+    custom?`<span>${icon("folder")}<span class="exe">${escHtml(custom)}</span></span>`:(currentExeName?`<span>${icon("gamepad")}<span class="exe">${escHtml(currentExeName)}</span></span>`:""),
+    manual&&!live?"":(live&&LL.liveManual?`<span>${icon("monitor")}<span data-t="ll_manual_tag">${t("ll_manual_tag")}</span></span>`:"")
+  ].join("");
+  const why = problem && !custom ? `<p class="ll-why">${icon("alert")}<span>${escHtml(llProblemText(g))}</span>${llCanManual()?`<small data-t="ll_manual_hint">${t("ll_manual_hint")}</small>`:""}</p>` : "";
 
   hero.innerHTML = `
     <div class="ll-board${g.cover?"":" no-cover"}${live?" is-live":""}">
       <div class="ll-top">
-        <span class="ll-state">${live?`<span class="stamp solid">${icon("play")}</span><span data-t="ll_now_on_stage">${t("ll_now_on_stage")}</span>`
-                      :`<span class="stamp empty"></span><span data-t="ll_selected">${t("ll_selected")}</span>`}</span>
-        ${live?`<span class="ll-timer" id="llTimer" aria-live="polite">${llTimerHTML()}</span>`:""}
+        <span class="ll-state">${stIc}<span data-t="${stKey}">${t(stKey)}</span></span>
         <span class="ll-sp"></span>${llExitBtns()}
       </div>
       <div class="ll-main">
-        ${g.cover?`<figure class="hero-art"><img class="art-img" src="${escAttr(g.cover)}" alt=""></figure>`:""}
+        ${g.cover?`<figure class="hero-art"><img class="art-img" src="${escAttr(g.cover)}" alt="" decoding="async"></figure>`:""}
         <div class="ll-info">
           <div class="ll-idt">
             <div class="ll-no-row"><span class="ll-no num" aria-hidden="true">${pad2(no)}</span><span class="ll-of tab-num" aria-hidden="true">/ ${GAMES.length}</span></div>
             <h1 class="ll-name${g.game.length>28?" long":""}">${escHtml(g.game)}</h1>
             <p class="ll-team" lang="${nameLang(g.team)}">${escHtml(g.team)}</p>
-            <p class="ll-facts">
-              ${engine?`<span>${icon(web?"globe":"cpu")}${escHtml(engine)}</span>`:""}
-              ${currentExeName?`<span>${icon("gamepad")}<span class="exe">${escHtml(currentExeName)}</span></span>`:""}
-              ${g.is_broken?`<span class="bad">${icon("alert")}<span data-t="dl_row_noexe">${t("dl_row_noexe")}</span></span>`:""}
-            </p>
+            ${facts?`<p class="ll-facts">${facts}</p>`:""}
+            ${why}
           </div>
-          <div class="ll-controls">
-            ${g.is_broken ?
-              `<button class="btn btn-lg" type="button" disabled>${icon("alert")}<span data-t="unplayable_label">${t("unplayable_label")}</span></button>` :
-              `<button class="btn ${gateWaiting?"":"btn-primary "}btn-lg" id="heroPlay" type="button">${icon("play")}<span data-t="play">${t("play")}</span></button>`}
-            <div class="ll-stepper" role="group" aria-label="${escAttr(t("time_limit"))}" data-t-aria="time_limit">
-              <button type="button" id="llMinus" aria-label="${escAttr(t("ll_dur_less"))}" data-t-aria="ll_dur_less">${icon("minus")}</button>
-              <label for="llMinutes"><input id="llMinutes" type="number" min="0.5" max="60" step="0.5" value="${mins}" inputmode="decimal"><small data-t="min_unit">${t("min_unit")}</small></label>
-              <button type="button" id="llPlus" aria-label="${escAttr(t("ll_dur_more"))}" data-t-aria="ll_dur_more">${icon("plus")}</button>
-            </div>
-          </div>
-          <div class="ll-more">
-            ${multi?`<button class="btn btn-ghost btn-sm" id="heroSwitch" type="button">${icon("swap")}<span data-t="switch_exe">${t("switch_exe")}</span><span class="tab-num">(${g.currentExe+1}/${g.exes.length})</span></button>`:""}
-            <button class="btn btn-ghost btn-sm" id="heroEdit" type="button">${icon("edit")}<span data-t="edit_name">${t("edit_name")}</span></button>
-            <label class="ll-sw"><input type="checkbox" class="sw" id="llOverlay" ${CONFIG.launcher.timerOverlay!==false?"checked":""}><span data-t="ll_overlay">${t("ll_overlay")}</span></label>
-          </div>
+          ${clock}
+          ${main?`<div class="ll-controls">${main}</div>`:""}
+          <div class="ll-more">${second}</div>
         </div>
       </div>
     </div>
-
-    <nav class="ll-nav" aria-label="${escAttr(t("ll_prev"))} / ${escAttr(t("ll_up_next"))}">
-      <button class="ll-step geri" type="button" id="llPrev" ${prev?"":"disabled"}>
-        ${icon("left")}
-        <span class="k-t"><small data-t="ll_prev">${t("ll_prev")}</small><b>${prev?`<span class="k-no">${pad2(no-1)}</span> ${escHtml(prev.game)}`:"—"}</b></span>
-      </button>
-      <button class="ll-step ileri" type="button" id="llNext" ${next?"":"disabled"}>
-        <span class="k-t"><small>${escHtml(nextSub)}</small><b>${next?`<span class="k-no">${pad2(llIndex(next)+1)}</span> ${escHtml(next.game)}`:"—"}</b></span>
-        ${icon("right")}
-      </button>
-    </nav>`;
+    <div class="ll-strip" id="llStrip">${llStripHTML(g,next)}</div>`;
 
   const minsEl=$("#llMinutes");
-  const setMins=v=>{ v=Math.min(60,Math.max(0.5,Math.round(v*2)/2)); minsEl.value=v; window.__llMinutes=v; };
-  if(minsEl) minsEl.oninput=e=>{ window.__llMinutes=parseFloat(e.target.value)||CONFIG.launcher.defaultMinutes; };
-  if(minsEl) minsEl.onchange=()=>setMins(parseFloat(minsEl.value)||CONFIG.launcher.defaultMinutes);
-  $("#llMinus").onclick=()=>setMins((parseFloat(minsEl.value)||CONFIG.launcher.defaultMinutes)-0.5);
-  $("#llPlus").onclick=()=>setMins((parseFloat(minsEl.value)||CONFIG.launcher.defaultMinutes)+0.5);
-  const play=$("#heroPlay"); if(play) play.onclick=()=>startGame(g);
-  llWireTimer();
-  const sw=$("#heroSwitch"); if(sw) sw.onclick=()=>{ g.currentExe=(g.currentExe+1)%g.exes.length; renderHero(); };
-  const ed=$("#heroEdit"); if(ed) ed.onclick=()=>editGameInfo(g);
+  if(minsEl){
+    const setMins=v=>{ v=Math.min(60,Math.max(0.5,Math.round(v*2)/2)); minsEl.value=v; window.__llMinutes=v; };
+    minsEl.oninput=e=>{ window.__llMinutes=parseFloat(e.target.value)||CONFIG.launcher.defaultMinutes; };
+    minsEl.onchange=()=>setMins(parseFloat(minsEl.value)||CONFIG.launcher.defaultMinutes);
+    $("#llMinus").onclick=()=>setMins((parseFloat(minsEl.value)||CONFIG.launcher.defaultMinutes)-0.5);
+    $("#llPlus").onclick=()=>setMins((parseFloat(minsEl.value)||CONFIG.launcher.defaultMinutes)+0.5);
+  }
+  const on=(id,fn)=>{ const b=$("#"+id); if(b) b.onclick=fn; };
+  on("heroPlay",()=>startGame(g));
+  on("heroManual",()=>startGame(g,{manual:true}));
+  on("llRelaunch",()=>startGame(g,{relaunch:true}));
+  on("llPresentAgain",()=>startGame(g));
+  on("llGateStart",e=>{ e.currentTarget.disabled=true; Promise.resolve(Bridge.startTimer&&Bridge.startTimer()).catch(()=>{}); });
+  on("llFinish",()=>llFinish(g));
+  on("llGoNext",()=>{ if(next) llSelect(next.id); });
+  on("llSkip",()=>llDefer(g));
+  on("llUndefer",()=>{ LL.deferred.delete(g.id); renderGameRows(); renderHero(); });
+  on("heroSwitch",()=>{ g.currentExe=(g.currentExe+1)%g.exes.length; renderHero(); });
+  on("llPickLauncher",()=>llPickLauncher(g));
+  on("llClearLauncher",()=>llClearLauncher(g));
+  on("heroEdit",()=>editGameInfo(g));
   const ov=$("#llOverlay"); if(ov) ov.onchange=()=>{ CONFIG.launcher.timerOverlay=ov.checked; Bridge.saveConfig(CONFIG); };
-  const pv=$("#llPrev"); if(pv&&prev) pv.onclick=()=>llSelect(prev.id);
-  const nx=$("#llNext"); if(nx&&next) nx.onclick=()=>llSelect(next.id);
+  llWireStrip(next);
   llWireExit();
 }
+
+/* alt şerit: bu oyunun oyları (J/S/E çetele + rakam, canlı) · sıradaki · QR'ı sahneye */
+function llStripHTML(g,next){
+  const V=LL.vote;
+  let votes;
+  if(!V.running) votes=`<span class="ls-muted" data-t="ll_votes_off">${t("ll_votes_off")}</span>`;
+  else {
+    const row=((V.res&&V.res.games)||[]).find(x=>x.id===g.id);
+    const groups=CONFIG.voting&&CONFIG.voting.groups||{};
+    const keys=Object.keys(groups).filter(k=>groups[k].enabled);
+    let total=0;
+    const cells=keys.map(k=>{ const n=(row&&row.groups&&row.groups[k]&&row.groups[k].count)||0; total+=n;
+      return `<span class="ls-g" title="${escAttr((groups[k].label||k)+": "+n)}">${grpMark(k,groups[k].label)}${tallyHTML(n,2)}<b class="tab-num">${n}</b></span>`; }).join("");
+    votes=`${cells}${V.res&&V.res.closed?`<span class="ls-muted" data-t="vote_closed_short">${t("vote_closed_short")}</span>`:""}`;
+    if(!keys.length) votes=`<b class="tab-num">${total}</b>`;
+  }
+  const qr=V.running?`<button class="btn btn-sm" id="llQrStage" type="button">${icon("qr")}<span data-t="ll_qr_stage">${t("ll_qr_stage")}</span></button>`:"";
+  return `<div class="ls-sec ls-votes"><small data-t="ll_votes_this">${t("ll_votes_this")}</small><span class="ls-v">${votes}</span></div>
+    <button class="ls-sec ls-next" type="button" id="llNextPeek" ${next?"":"disabled"}><small data-t="ll_up_next">${t("ll_up_next")}</small><b>${llGameLabel(next)}</b></button>
+    <div class="ls-sec ls-qr">${qr}</div>`;
+}
+function llWireStrip(next){
+  const nx=$("#llNextPeek"); if(nx&&next) nx.onclick=()=>llSelect(next.id);
+  const q=$("#llQrStage"); if(q) q.onclick=()=>navigate("qr");
+}
+function llRefreshStrip(){
+  const s=$("#llStrip"), g=GAMES.find(x=>x.id===selectedGameId); if(!s||!g) return;
+  const next=llNextOf(g); s.innerHTML=llStripHTML(g,next); llWireStrip(next);
+}
+/* oy sayıları: yalnız Sunum açıkken ve oylama çalışırken 4 sn'de bir (gizli ekranda poll yok) */
+let _llVoteT=null;
+async function llPollVotes(){
+  if(currentScreen!=="launcher"){ llStopVotes(); return; }
+  let st=null, r=null;
+  try{ st=Bridge.getVotingStatus?await Bridge.getVotingStatus():null; }catch(e){}
+  const running=!!(st&&st.running);
+  if(running&&Bridge.getResults){ try{ r=await Bridge.getResults(); }catch(e){} }
+  LL.vote={running, res:r, status:st};
+  if(currentScreen!=="launcher") return;
+  if(llStaged && !LL.liveId) llInterQr(); else llRefreshStrip();
+}
+function llStartVotes(){ llStopVotes(); llPollVotes(); _llVoteT=setInterval(()=>{ if(!document.hidden) llPollVotes(); },4000); }
+function llStopVotes(){ if(_llVoteT){ clearInterval(_llVoteT); _llVoteT=null; } }
+
+/* ---- ARA KART: iki sunum arasında projektörde "Sıradaki: 02 · oyun · takım" ---- */
+function renderInterlude(g){
+  const hero=$("#launcherHero"); if(!hero) return;
+  const no=llIndex(g)+1;
+  const problem=llIsProblem(g)&&!g.customLauncher;
+  hero.innerHTML=`<div class="ll-inter-card" role="region" aria-label="${escAttr(t("ll_inter_next"))}">
+      <div class="li-top"><span class="li-k" data-t="ll_inter_next">${t("ll_inter_next")}</span>
+        ${CONFIG.jam.name?`<span class="li-jam">${escHtml(CONFIG.jam.name)}</span>`:""}<span class="ll-sp"></span>${llExitBtns()}</div>
+      <div class="li-main">
+        <span class="li-no num" aria-hidden="true">${pad2(no)}</span>
+        <div class="li-t"><h1 class="li-name${g.game.length>24?" long":""}">${escHtml(g.game)}</h1>
+          ${g.team?`<p class="li-team" lang="${nameLang(g.team)}">${escHtml(g.team)}</p>`:""}</div>
+      </div>
+      <div class="li-foot">
+        <div class="li-qr" id="llInterQr" hidden><span class="li-qr-box"><canvas id="llInterQrCv"></canvas></span><span class="li-qr-t"><b data-t="ll_inter_vote">${t("ll_inter_vote")}</b><small id="llInterQrUrl"></small></span></div>
+        <span class="ll-sp"></span>
+        ${problem&&!llCanManual()?"":`<button class="btn btn-lg" id="llInterStart" type="button">${icon(problem?"monitor":"play")}<span data-t="${problem?"ll_manual_start":"play"}">${t(problem?"ll_manual_start":"play")}</span></button>`}
+      </div>
+    </div>`;
+  const s=$("#llInterStart"); if(s) s.onclick=()=>startGame(g,{manual:problem});
+  llWireExit();
+  llInterQr();
+  if(Bridge.setUpcoming){ try{ const r=Bridge.setUpcoming(g.id); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
+}
+/* ara karttaki küçük oylama QR'ı: seyirci (yoksa ilk açık grup) bağlantısı, yalnız internet adresi hazırsa */
+function llInterQr(){
+  const box=$("#llInterQr"); if(!box) return;
+  const st=(LL.vote&&LL.vote.status)||_voteState;
+  const base=(st&&st.publicUrl)||_publicUrl, gt=st&&st.group_tokens;
+  const groups=CONFIG.voting&&CONFIG.voting.groups||{};
+  const k=gt?(gt.audience&&(!groups.audience||groups.audience.enabled)?"audience":Object.keys(gt).find(x=>!groups[x]||groups[x].enabled)):null;
+  const url=(base&&k&&gt[k])?`${base}/v/${gt[k]}`:"";
+  box.hidden=!url; if(!url) return;
+  if(box.dataset.url===url) return;
+  box.dataset.url=url;
+  $("#llInterQrUrl").textContent=url.replace(/^https?:\/\//,"");
+  drawQRCanvas($("#llInterQrCv"), url, 360);
+}
+
 /* "Sahneye yansıt": kabuğu gizleyip Sunum'u tam ekran sahne yapar; ✕ / ESC masaya döner */
 let llStaged=false;
 function llSetStaged(on){
@@ -4760,6 +5301,7 @@ function llSetStaged(on){
   document.body.classList.toggle("kiosk-mode", llStaged && currentScreen==="launcher");
   document.body.classList.toggle("ll-staged", llStaged && currentScreen==="launcher");
   if(Bridge&&Bridge.setFullscreen){ try{ const r=Bridge.setFullscreen(llStaged); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
+  if(llStaged && LL.editing) llSetEditing(false);
   renderHero();
 }
 function llExitBtns(){
@@ -4772,8 +5314,38 @@ function llWireExit(){
   const f=$("#llFull"); if(f) f.onclick=()=>llSetStaged(true);
 }
 function llSelect(id){
-  selectedGameId=id; renderGameRows($("#llSearch")?.value||""); renderHero();
-  const r=document.querySelector(`#llRows .game-row[data-game="${CSS.escape(id)}"]`); if(r) r.scrollIntoView({block:"nearest"});
+  selectedGameId=id; renderGameRows(); renderHero();
+  const r=document.querySelector(`#llRows [data-game="${CSS.escape(id)}"]`); if(r) r.scrollIntoView({block:"nearest"});
+}
+/* "Atla · sonra sun": oyun yerinde kalır, Ertelendi mührü alır; seçim sıradakine geçer */
+function llDefer(g){
+  LL.deferred.add(g.id);
+  const nx=llNextOf(g);
+  if(g.id===selectedGameId && nx) llSelect(nx.id); else { renderGameRows(); renderHero(); }
+}
+/* "Bitir · sıradaki": oyunu (ya da elle sunumu) kapat, sıradakini seç */
+function llFinish(g){
+  const nx=llNextOf(g);
+  const done=()=>{ if(LL.liveId===g.id){ LL.liveId=null; LL.liveManual=false; LL.timer=null; }
+    if(nx) llSelect(nx.id); else { renderGameRows(); renderHero(); } };
+  try{ Promise.resolve(Bridge.stopGame()).then(done,done); }catch(e){ done(); }
+}
+async function llPickLauncher(g){
+  if(!Bridge.pickCustomLauncher) return;
+  let r=null; try{ r=await Bridge.pickCustomLauncher(g.id); }catch(e){}
+  if(!r||r.cancelled||r.ok===false){ if(r&&r.error) toast(escHtml(r.error),"error"); return; }
+  await llRescan();
+}
+async function llClearLauncher(g){
+  if(!Bridge.clearCustomLauncher) return;
+  try{ await Bridge.clearCustomLauncher(g.id); }catch(e){}
+  await llRescan();
+}
+async function llRescan(){
+  const list=await Bridge.scanGames();
+  setScannedGames(list); _scannedDir=curGamesDir(); gamesLoaded=true;
+  if(!GAMES.find(x=>x.id===selectedGameId)) selectedGameId=GAMES[0]?.id;
+  renderGameRows(); renderHero(); loadCovers();
 }
 
 async function editGameInfo(g){
@@ -4783,87 +5355,132 @@ async function editGameInfo(g){
   if(res&&res.ok){
     if(name.trim()) g.game=name.trim();
     if(team.trim()) g.team=team.trim();
-    renderHero(); renderGameRows($("#llSearch")?.value||"");
+    llSyncOrder(false);   // telefondaki takım adı da güncellensin
+    renderHero(); renderGameRows();
     toast(t("edit_saved"),"success");
   } else toast(t("edit_fail"),"error");
 }
 
-function renderGameRows(filter=""){
+/* filtre sayıları tutarlı: Tümü = Sırada + Sorunlu + Sunuldu (ertelenen ve sahnedeki "Sırada"da) */
+function llCounts(states){
+  const c={all:GAMES.length, queue:0, problem:0, done:0};
+  GAMES.forEach(g=>{ const s=states.get(g.id); if(s==="done") c.done++; else if(s==="broken") c.problem++; else c.queue++; });
+  return c;
+}
+function renderGameRows(filter){
   const rows=$("#llRows"); if(!rows) return;
-  const f=filter.toLowerCase();
-  const states=new Map(GAMES.map(g=>[g.id,llRowState(g)]));
+  if(filter==null) filter=$("#llSearch")?.value||"";
+  const f=String(filter).toLowerCase();
+  const next=llAnchorNext();
+  const states=new Map(GAMES.map(g=>[g.id,llRowState(g,next)]));
+  const c=llCounts(states);
+  const cnt=$("#llCount");
+  if(cnt) cnt.textContent=GAMES.length?[`${GAMES.length} ${t("games_count")}`, c.done?`${c.done} ${t("ll_presented")}`:""].filter(Boolean).join(" · "):"";
+  const nAll=$("#llN_all"), nQ=$("#llN_queue"), nP=$("#llN_problem");
+  if(nAll) nAll.textContent=c.all||"";
+  if(nQ) nQ.textContent=c.queue||"";
+  if(nP) nP.textContent=c.problem||"";
+  const sub=g=>{ const bad=llIsProblem(g);
+    const s=[g.team, bad?"":llPlatformLabel(g)].filter(Boolean).map(escHtml).join(" · ");
+    return s+(bad?`${s?" · ":""}<em>${escHtml(llProblemText(g,true))}</em>`:""); };
+  if(LL.editing){
+    /* düzenleme: tüm oyunlar (filtre/arama yok), tutamaç + yukarı/aşağı; sürükle-bırak */
+    rows.innerHTML=GAMES.map((g,i)=>`<li class="game-row editing" draggable="true" data-game="${escAttr(g.id)}" tabindex="-1">
+      <span class="grip" aria-hidden="true">${icon("grip")}</span>
+      <span class="no num">${pad2(i+1)}</span>
+      <span class="meta"><span class="name">${escHtml(g.game)}</span><span class="team" lang="${nameLang(g.team)}">${sub(g)}</span></span>
+      <span class="mv">
+        <button class="iconbtn" type="button" data-move="${escAttr(g.id)}" data-dir="up" ${i?"":"disabled"} aria-label="${escAttr(t("ll_move_up")+": "+g.game)}">${icon("up")}</button>
+        <button class="iconbtn" type="button" data-move="${escAttr(g.id)}" data-dir="down" ${i<GAMES.length-1?"":"disabled"} aria-label="${escAttr(t("ll_move_down")+": "+g.game)}">${icon("down")}</button>
+      </span></li>`).join("");
+    llWireDrag(rows);
+    return;
+  }
   const inFilter=g=>{ const s=states.get(g.id);
     return LL.filter==="all" || (LL.filter==="problem" ? s==="broken" : (s!=="broken" && s!=="done")); };
-  const list=GAMES.filter(g=>inFilter(g) && (!f || g.game.toLowerCase().includes(f) || g.team.toLowerCase().includes(f)));
-  const done=GAMES.filter(g=>states.get(g.id)==="done").length, bad=GAMES.filter(g=>g.is_broken).length;
-  const cnt=$("#llCount");
-  if(cnt) cnt.textContent=GAMES.length?[`${GAMES.length} ${t("games_count")}`, done?`${done} ${t("ll_presented")}`:"", bad?`${bad} ${t("dl_problem_n")}`:""].filter(Boolean).join(" · "):"";
-  const nAll=$("#llN_all"), nQ=$("#llN_queue"), nP=$("#llN_problem");
-  if(nAll) nAll.textContent=GAMES.length||"";
-  if(nQ) nQ.textContent=GAMES.filter(g=>!["broken","done"].includes(states.get(g.id))).length||"";
-  if(nP) nP.textContent=bad||"";
+  const list=GAMES.filter(g=>inFilter(g) && (!f || g.game.toLowerCase().includes(f) || String(g.team||"").toLowerCase().includes(f)));
   if(!list.length){ rows.innerHTML=GAMES.length?`<li class="ll-none" data-t="ll_no_match">${t("ll_no_match")}</li>`:""; return; }
-  /* mühür hanesi: sunuldu = soluk check · sahnede = dolu play · sorunlu = uyarı · sıradaki = yazı */
+  /* mühür hanesi: sunuldu = soluk check · sahnede = dolu play · ertelendi = kesik halka · sorunlu = uyarı · sıradaki = ok */
   const ST={ done:[`<span class="stamp faded">${icon("check")}</span>`,"ll_done"], live:[`<span class="stamp solid">${icon("play")}</span>`,"ll_on_stage"],
-             next:["","ll_up_next"], broken:[`<span class="stamp bad">${icon("alert")}</span>`,"dl_row_noexe"], queue:["",""] };
+             deferred:[`<span class="stamp later">${icon("skip")}</span>`,"ll_deferred"],
+             next:[`<span class="stamp empty nx">${icon("right")}</span>`,"ll_up_next"], broken:[`<span class="stamp bad">${icon("alert")}</span>`,"ll_problem"], queue:["",""] };
   rows.innerHTML=list.map(g=>{
     const s=states.get(g.id), [ic,key]=ST[s], sel=g.id===selectedGameId;
-    const sub=[g.team, g.engine==="web"||g.is_web?t("dl_row_web"):llEngine(g)].filter(Boolean).map(escHtml).join(" · ");
     return `<li><button type="button" class="game-row ${s}${sel?" selected":""}" data-game="${escAttr(g.id)}"${sel?' aria-current="true"':""}>
       <span class="no num">${pad2(llIndex(g)+1)}</span>
-      <span class="meta"><span class="name">${escHtml(g.game)}</span><span class="team" lang="${nameLang(g.team)}">${sub}${s==="broken"?` · <em data-t="dl_row_noexe">${t("dl_row_noexe")}</em>`:""}</span></span>
-      <span class="st" title="${key?escAttr(t(key)):""}">${s==="next"?`<span class="stamp empty nx">${icon("right")}</span><span class="sr-only" data-t="ll_up_next">${t("ll_up_next")}</span>`:ic}${key&&s!=="next"?`<span class="sr-only" data-t="${key}">${t(key)}</span>`:""}</span>
+      <span class="meta"><span class="name">${escHtml(g.game)}</span><span class="team" lang="${nameLang(g.team)}" title="${escAttr(llIsProblem(g)?llProblemText(g):"")}">${sub(g)}</span></span>
+      <span class="st" title="${key?escAttr(t(key)):""}">${ic}${key?`<span class="sr-only">${escHtml(t(key))}</span>`:""}</span>
     </button></li>`;
   }).join("");
-  $$(".game-row",rows).forEach(b=>b.onclick=()=>{ selectedGameId=b.dataset.game; renderGameRows(filter); renderHero(); });
+  $$(".game-row",rows).forEach(b=>b.onclick=()=>{ selectedGameId=b.dataset.game; renderGameRows(); renderHero(); });
+}
+/* sürükle-bırak (fare) — klavye/erişim için yukarı/aşağı düğmeleri aynı işi yapar */
+function llWireDrag(rows){
+  let dragId=null;
+  rows.onclick=e=>{ const b=e.target.closest("[data-move]"); if(!b||b.disabled) return;
+    const i=GAMES.findIndex(g=>g.id===b.dataset.move); llMove(b.dataset.move, i+(b.dataset.dir==="up"?-1:1)); };
+  $$("li[data-game]",rows).forEach(li=>{
+    li.ondragstart=e=>{ dragId=li.dataset.game; li.classList.add("dragging"); try{ e.dataTransfer.effectAllowed="move"; e.dataTransfer.setData("text/plain",dragId); }catch(x){} };
+    li.ondragend=()=>{ dragId=null; $$("li",rows).forEach(x=>x.classList.remove("dragging","drop-before","drop-after")); };
+    li.ondragover=e=>{ if(!dragId||dragId===li.dataset.game) return; e.preventDefault();
+      const r=li.getBoundingClientRect(), after=e.clientY>r.top+r.height/2;
+      $$("li",rows).forEach(x=>{ if(x!==li) x.classList.remove("drop-before","drop-after"); });
+      li.classList.toggle("drop-after",after); li.classList.toggle("drop-before",!after); };
+    li.ondrop=e=>{ e.preventDefault(); if(!dragId||dragId===li.dataset.game) return;
+      const after=li.classList.contains("drop-after");
+      const from=GAMES.findIndex(g=>g.id===dragId); let to=GAMES.findIndex(g=>g.id===li.dataset.game)+(after?1:0);
+      if(from<to) to--;
+      const id=dragId; dragId=null; llMove(id,to); };
+  });
 }
 
-/* süre durumu (masaüstü): kapı bekleniyor → "Süre başlatılmadı" + Süreyi başlat; çalışıyor → kalan süre */
+/* süre durumu (masaüstü): kapı bekleniyor → "Süreyi başlat"; çalışıyor → kalan süre; bitti */
 function llFmt(sec){ sec=Math.max(0,Math.round(sec||0)); return pad2(Math.floor(sec/60))+":"+pad2(sec%60); }
-function llTimerHTML(){
-  const tm=LL.timer; if(!tm) return "";
-  if(tm.state==="waiting")
-    return `<span data-t="ll_gate_wait">${t("ll_gate_wait")}</span><button class="btn btn-primary btn-sm" type="button" id="llGateStart">${icon("play")}<span data-t="gate_start">${t("gate_start")}</span></button>`;
-  return `<span data-t="ll_time_left">${t("ll_time_left")}</span><b class="num" id="llTimerVal">${llFmt(tm.remaining)}</b>`;
-}
-function llWireTimer(){
-  const b=$("#llGateStart");
-  if(b) b.onclick=()=>{ b.disabled=true; Promise.resolve(Bridge.startTimer&&Bridge.startTimer()).catch(()=>{}); };
-}
 function llSetTimer(tm){
   const prevState=LL.timer&&LL.timer.state;
   LL.timer=tm;
   if(currentScreen!=="launcher") return;
-  /* durum değişince (kapı ↔ sayım) ana düğme de değişir → kahramanı yeniden çiz; tikte yalnız rakam */
+  /* durum değişince (kapı ↔ sayım ↔ bitti) ana düğme de değişir → kahramanı yeniden çiz; tikte yalnız rakam */
   if(!tm||prevState!==tm.state){ renderHero(); return; }
   const v=$("#llTimerVal"); if(v) v.textContent=llFmt(tm.remaining);
 }
 
-function startGame(g){
-  const mins=Math.max(0.5,parseFloat($("#llMinutes")?.value)||CONFIG.launcher.defaultMinutes);
-  LL.liveId=g.id; LL.presented.add(g.id); LL.timer=null;
-  renderGameRows($("#llSearch")?.value||""); renderHero();
-  /* oyun üstü süre şeridi: Sunum'daki sıra numarası + arayüzün geçerli açık/koyu modu */
-  const ovOpts={number:llIndex(g)+1, mode:document.documentElement.getAttribute("data-mode")==="light"?"light":"dark"};
-  Promise.resolve(Bridge.launchGame(g.id,g.currentExe,mins,ovOpts)).then(r=>{
-    if(r&&r.ok===false){ LL.liveId=null; LL.presented.delete(g.id);
-      renderGameRows($("#llSearch")?.value||""); renderHero(); if(r.error) toast(escHtml(r.error),"error"); }
+/* oyunu (ya da elle sunumu) başlat. opts.manual: oyun süreci yok, takım kendi bilgisayarından sunar */
+function startGame(g,opts){
+  opts=opts||{};
+  const mins=llMinutes();
+  const manual=!!opts.manual && llCanManual();
+  LL.liveId=g.id; LL.liveManual=manual; LL.presented.add(g.id); LL.deferred.delete(g.id); LL.timer=null;
+  renderGameRows(); renderHero();
+  /* oyun üstü süre şeridi / kapı: Sunum'daki sıra numarası + arayüzün geçerli açık/koyu modu */
+  const nx=llNextOf(g);
+  const ovOpts={number:llIndex(g)+1, mode:document.documentElement.getAttribute("data-mode")==="light"?"light":"dark",
+    /* süre bitti mührünün altındaki satır (oyun üstü şerit): yerelleştirilmiş hazır metin, sıradaki yoksa boş */
+    next: nx ? `${t("ll_inter_next")}: ${pad2(llIndex(nx)+1)} · ${nx.game}` : ""};
+  const call=manual ? Bridge.launchManual(g.id,mins,ovOpts) : Bridge.launchGame(g.id,g.currentExe,mins,ovOpts);
+  Promise.resolve(call).then(r=>{
+    if(r&&r.ok===false){ if(LL.liveId===g.id){ LL.liveId=null; LL.liveManual=false; } if(!opts.relaunch) LL.presented.delete(g.id);
+      renderGameRows(); renderHero(); if(r.error) toast(escHtml(r.error),"error"); }
   }).catch(()=>{});
 }
 
 function wireLauncher(){
-  $("#llRefresh").onclick=()=>{
-    Bridge.scanGames().then(g=>{ GAMES=g; _scannedDir=curGamesDir(); gamesLoaded=true; if(!GAMES.find(x=>x.id===selectedGameId))selectedGameId=GAMES[0]?.id; renderGameRows($("#llSearch").value); renderHero(); loadCovers(); }); };
+  $("#llRefresh").onclick=()=>llRescan();
   $("#llSearch").oninput=e=>renderGameRows(e.target.value);
   $("#llFilter").onclick=e=>{ const b=e.target.closest("button[data-f]"); if(!b) return;
     LL.filter=b.dataset.f; $$("#llFilter button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
-    renderGameRows($("#llSearch").value); };
+    renderGameRows(); };
+  $("#llEditOrder").onclick=()=>llSetEditing(true);
+  $("#llEditDone").onclick=()=>llSetEditing(false);
+  $("#llShuffle").onclick=llShuffle;
+  $("#llOrderReset").onclick=llOrderDefault;
   llWireExit();
   Bridge.on("timer:waiting",p=>{ if(LL.liveId) llSetTimer({state:"waiting", remaining:(p&&p.remaining)||0}); });
   Bridge.on("timer:started",p=>{ if(LL.liveId) llSetTimer({state:"running", remaining:(p&&p.remaining)||0}); });
   Bridge.on("timer:tick",p=>{ if(LL.liveId&&LL.timer&&LL.timer.state==="running") llSetTimer({state:"running", remaining:(p&&p.remaining)||0}); });
-  Bridge.on("game:closed",()=>{ LL.timer=null; if(!LL.liveId) return; LL.liveId=null;
-    if(currentScreen==="launcher"){ renderGameRows($("#llSearch")?.value||""); renderHero(); } });
+  Bridge.on("timer:timesup",()=>{ if(LL.liveId) llSetTimer({state:"over", remaining:0}); });
+  Bridge.on("game:closed",()=>{ LL.timer=null; if(!LL.liveId) return; LL.liveId=null; LL.liveManual=false;
+    if(currentScreen==="launcher"){ renderGameRows(); renderHero(); } });
 }
 
 /* ============================================================
@@ -5246,9 +5863,9 @@ function grpMark(k,lab){ const L=(Array.from(String(lab||k||"?").trim())[0]||"?"
 /* "%39" / "39 %" / "39%": dile göre yüzde biçimi */
 function vtPct(n){ return t("vote_pct").replace("{n}", String(n)); }
 /* çetele: 5'lik demet (dört çizgi + çapraz), en çok 6 demet, fazlası "…"; rakam her zaman yanında yazılır */
-function tallyHTML(n){
+function tallyHTML(n,MAX=5){
   n=Math.max(0,Math.floor(+n||0)); if(!n) return "";
-  const full=Math.floor(n/5), rest=n%5, MAX=5;
+  const full=Math.floor(n/5), rest=n%5;
   const bundle=k=>{ let p=""; for(let i=0;i<k;i++) p+=`<path d="M${3+i*5} 2v14"/>`;
     return `<svg viewBox="0 0 ${k===5?24:Math.max(6,k*5+1)} 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">${k===5?`<path d="M3 2v14M8 2v14M13 2v14M18 2v14M1 13 22 5"/>`:p}</svg>`; };
   let h=""; const shown=Math.min(full,MAX);
@@ -5317,7 +5934,11 @@ function screenVoting(){
             <button class="btn btn-ghost btn-sm" id="voteRefresh">${icon("refresh")}<span data-t="vote_refresh_now">${t("vote_refresh_now")}</span></button></div>
           <div id="voteCurrent" class="vote-current"></div>
           <div id="voteResults"></div>
+          <div id="voteRate" class="vt-rate" hidden></div>
         </section>
+        <div class="vt-danger">
+          <button class="linkbtn danger" id="voteReset" type="button"><span class="btn-spinner"></span>${icon("trash")}<span data-t="vote_reset_link">${t("vote_reset_link")}</span></button>
+        </div>
       </div>
 
       <div class="vt-panel tab-panel" id="vtPanel_cats" role="tabpanel" aria-labelledby="vtTab_cats" data-vt-panel="cats" hidden>
@@ -5367,10 +5988,10 @@ function screenVoting(){
       </div>
     </div>
 
-    <section class="vt-final" aria-label="${escAttr(t("vote_finalize"))}" data-t-aria="vote_finalize">
-      <p class="vt-note" data-t="vote_finalize_hint">${t("vote_finalize_hint")}</p>
-      <button class="btn btn-danger" id="voteReset" title="${escAttr(t("vote_reset_hint"))}" data-t-title="vote_reset_hint"><span class="btn-spinner"></span>${icon("trash")}<span data-t="vote_reset">${t("vote_reset")}</span></button>
-      <button class="btn btn-lg" id="voteFinalize"><span class="btn-spinner"></span><span class="vt-ic">${icon("lock")}</span><span class="btn-txt" data-t="vote_finalize">${t("vote_finalize")}</span></button>
+    <section class="vt-final" id="vtFinal" aria-label="${escAttr(t("vote_finalize"))}" data-t-aria="vote_finalize">
+      <p class="vt-note" id="vtFinalNote"></p>
+      <span class="vt-final-msg" id="vtFinalMsg" role="status" aria-live="polite"></span>
+      <span class="vt-final-acts" id="vtFinalActs"></span>
     </section>
   </section>`;
 }
@@ -5392,17 +6013,17 @@ function vtGrpShares(){
 function updateVoteShares(){
   const cs=vtCatShares();
   (CONFIG.voting.categories||[]).forEach((c,i)=>{ const n=$(`[data-cat-share="${i}"]`); if(n){ const s=cs.share(c); n.textContent=s==null?"–":vtPct(s); } });
-  const csum=$("#voteCatSum"); if(csum) csum.innerHTML=t("vote_weight_total").replace("{n}",`<b>${cs.sum}</b>`);
+  const csum=$("#voteCatSum"); if(csum) csum.textContent=t("vote_share_auto");
   const gs=vtGrpShares();
   Object.keys(CONFIG.voting.groups||{}).forEach(k=>{ const n=$(`[data-grp-share="${k}"]`); if(n){ const s=gs.share(k); n.textContent=s==null?"–":vtPct(s); } });
-  const gsum=$("#voteGrpSum"); if(gsum) gsum.innerHTML=t("vote_weight_total").replace("{n}",`<b>${gs.sum}</b>`);
+  const gsum=$("#voteGrpSum"); if(gsum) gsum.textContent=t("vote_share_auto");
 }
 /* ağırlık hücresi: elle yazılabilir sayı + kaydırıcı (ikisi senkron) */
 function vtWeightCell(kind,id,w,max,dis,name){
   const win=kind==="cat"?"data-cat-win":"data-grp-win", wr=kind==="cat"?"data-cat-w":"data-grp-w";
+  /* tek sayı kutusu (kaydırıcı kaldırıldı): ≥1 ağırlık, <1 katsayı (parseCoefInput) */
   return `<span class="vt-w">
       <input class="input vt-num coef-in" type="text" inputmode="decimal" ${win}="${id}" value="${w}"${dis} title="${escAttr(t("vote_weight_edit_hint"))}" data-t-title="vote_weight_edit_hint" aria-label="${escAttr(name+" · "+t("vote_col_weight"))}">
-      <input type="range" min="0" max="${max}" value="${w}" ${wr}="${id}"${dis} aria-label="${escAttr(name+" · "+t("vote_col_weight"))}">
     </span>`;
 }
 
@@ -5565,13 +6186,15 @@ function renderVoteCategories(){
   host.innerHTML=cats.map((c,i)=>{
     const dis=c.enabled?"":" disabled", s=cs.share(c);
     return `<div class="cat-row vt-cat-grid ${c.enabled?'':'off'}${c.multiplier?' mult':''}" data-ci="${i}">
-      <span><input type="checkbox" class="cb" ${c.enabled?'checked':''} data-cat-en="${i}" aria-label="${escAttr(c.label+" · "+t("vote_col_on"))}"></span>
+      <span><input type="checkbox" class="sw" ${c.enabled?'checked':''} data-cat-en="${i}" aria-label="${escAttr(c.label+" · "+t("vote_col_on"))}"></span>
       <input class="input" data-cat-label="${i}" value="${escAttr(c.label)}" aria-label="${escAttr(t("vote_col_cat"))}" data-t-aria="vote_col_cat">
       ${c.multiplier
-        ? `<span class="vt-mult-note">${t("vote_cat_mult_row")}</span>`
+        ? `<span class="vt-mult-note" title="${escAttr(t("vote_cat_mult_row"))}">${t("vote_mult_short")}</span>`
         : `${vtWeightCell("cat",i,c.weight,100,dis,c.label)}
       <span class="vt-share tab-num" data-cat-share="${i}">${s==null?"–":vtPct(s)}</span>`}
-      <label class="vt-mult" title="${escAttr(t("vote_cat_mult_hint"))}" data-t-title="vote_cat_mult_hint"><input type="checkbox" class="cb" data-cat-mult="${i}" ${c.multiplier?'checked':''}><span>${t("vote_cat_mult_apply")}</span></label>
+      <span class="seg seg-sm vt-mode" role="group" aria-label="${escAttr(c.label+" · "+t("vote_col_calc"))}" title="${escAttr(t("vote_cat_mult_hint"))}" data-t-title="vote_cat_mult_hint">
+        <button type="button" data-cat-mode="${i}" data-val="weight" aria-pressed="${!c.multiplier}">${t("vote_mode_weight")}</button><button type="button" data-cat-mode="${i}" data-val="mult" aria-pressed="${!!c.multiplier}">${t("vote_mode_mult")}</button>
+      </span>
       <button class="iconbtn vt-del" data-cat-del="${i}" aria-label="${escAttr(t("vote_cat_del")+": "+c.label)}" title="${escAttr(t("vote_cat_del"))}" data-t-title="vote_cat_del">${icon("trash")}</button>
     </div>`;
   }).join("");
@@ -5583,12 +6206,14 @@ function updateVoteToggle(running){
   b.classList.toggle("btn-primary",!running); b.classList.remove("btn-danger");
   b.innerHTML = running ? `${icon("stop")}<span>${t("vote_stop_server")}</span>` : `${icon("start")}<span>${t("vote_start_server")}</span>`;
   if(s){ s.innerHTML = running
-    ? `<span class="chip chip-ok vt-chip"><span class="dot"></span>${t("vote_running")}</span>`
+    ? (_voteClosed ? `<span class="chip vt-chip">${icon("lock")}${t("vote_closed_short")}</span>`
+                   : `<span class="chip chip-ok vt-chip"><span class="dot"></span>${t("vote_running")}</span>`)
     : `<span class="chip vt-chip"><span class="dot"></span>${t("vote_stopped")}</span>`; }
   const pw=$("#votePortWrap"); if(pw) pw.hidden=!!running;   // port yalnız başlatmadan önce anlamlı
   // ekranda tek birincil düğme: kapalıyken "Sunucuyu başlat", açıkken "Sonuçlandır"
   const fz=$("#voteFinalize"); if(fz) fz.classList.toggle("btn-primary",!!running);
   if(!running) vtServerState("off");
+  const rs=$("#voteReset"); if(rs) rs.title=t("vote_reset_hint");
 }
 /* bant durumu: off | wait | on | error (renk ve satır düzeni CSS'te) */
 function vtServerState(st){ const n=$("#voteServer"); if(n) n.dataset.state=st; }
@@ -5661,7 +6286,7 @@ function renderVoteLinks(st){
       <span class="url" data-copy="${escAttr(url)}" title="${escAttr(url)}">${vtUrlHtml(url)}</span>
       <button class="iconbtn copy-btn" data-copy="${escAttr(url)}" aria-label="${escAttr(lab+" · "+t("vote_copy_link"))}" data-tooltip="${escAttr(t("vote_copy_link"))}" data-t-tip="vote_copy_link">${icon("copy")}</button>
       <button class="iconbtn" data-qr="${escAttr(url)}" data-lab="${escAttr(lab)}" aria-label="${escAttr(lab+" · "+t("vote_qr"))}" data-tooltip="${escAttr(t("vote_qr"))}" data-t-tip="vote_qr">${icon("qr")}</button>
-      ${board?`<button class="iconbtn" data-board-copy="${escAttr(board)}" aria-label="${escAttr(lab+" · "+t("vote_board_copy"))}" data-tooltip="${escAttr(t("vote_board_copy"))}" data-t-tip="vote_board_copy">${icon("board")}</button>`:""}
+      ${board?`<button class="iconbtn" data-board-copy="${escAttr(board)}" aria-label="${escAttr(lab+" · "+t("vote_board_copy"))}" data-tooltip="${escAttr(t("vote_board_copy"))}" data-t-tip="vote_board_copy">${icon("board")}</button>`:`<span class="iconbtn-slot" aria-hidden="true"></span>`}
     </div>`;
   }).join("");
   host.innerHTML=`<div class="vt-link-grid">${rows}</div>`;
@@ -5715,7 +6340,7 @@ function renderVoteResults(r){
         <tbody>${rows}</tbody>
       </table>
     </div>
-    <p class="vt-hidden"><span class="pict" aria-hidden="true">${icon("lock")}</span><span>${t("vote_live_hint")}</span></p>`;
+    <p class="vt-hidden"><span class="pict" aria-hidden="true">${icon("lock")}</span><span>${t(_voteClosed?"vote_closed_hint":"vote_live_hint")}</span></p>`;
 }
 
 function renderVoteCurrent(game,r){
@@ -5736,8 +6361,10 @@ function renderVoteCurrent(game,r){
 async function fetchVoteResults(){
   if(!Bridge.getResults) return;
   const r=await Bridge.getResults();
+  if(r && "closed" in r) setVoteClosed(r.closed);
   renderVoteCurrent(r&&r.current_game, r);
   renderVoteResults(r);
+  renderVoteRate();
   renderVoteLoad(Bridge.getVotingStats?await Bridge.getVotingStats().catch(()=>null):null);
 }
 /* CANLI YÜK GÖSTERGESİ: aktif kişi · istek/sn · son 60 sn hata. Düzey, istek/sn'nin
@@ -5746,8 +6373,9 @@ async function fetchVoteResults(){
    Funnel'ın kendi 502'leri buradan görünmez. */
 function renderVoteLoad(st){
   const host=$("#voteLoad"); if(!host) return;
-  if(!st||!st.ok){ host.style.display="none"; host.innerHTML=""; return; }
-  const lvl=st.load<1?"ok":(st.load<1.55?"warn":"err");
+  const lvl=st&&st.ok?(st.load<1?"ok":(st.load<1.55?"warn":"err")):"ok";
+  /* yük satırı yalnız sorun varken (yüksek yük ya da son 60 sn'de hata) */
+  if(!st||!st.ok||(lvl==="ok"&&!st.errors60)){ host.style.display="none"; host.innerHTML=""; return; }
   const lvlKey={ok:"vote_load_ok",warn:"vote_load_warn",err:"vote_load_err"}[lvl];
   const w=Math.max(2,Math.min(100,Math.round((+st.load||0)/1.55*100)));
   host.style.display="";
@@ -5812,35 +6440,97 @@ function buildResultsPoster(r){
   return s;
 }
 
+/* karar şeridi: açıkken "Oylamayı kapat ve sonuçlandır"; kapalıyken "yeniden aç" + "Sonuçları aç".
+   Sonuçlandırmak oylamayı KAPATIR (yeni oy alınmaz, sıralama tören boyunca sabit); geri açılabilir. */
+let _voteClosed=false;
+function vtFinalMsg(txt,kind){ const m=$("#vtFinalMsg"); if(!m) return; m.textContent=txt||""; m.className="vt-final-msg"+(kind?" is-"+kind:""); }
+function renderVtFinal(){
+  const note=$("#vtFinalNote"), acts=$("#vtFinalActs"); if(!note||!acts) return;
+  const fin=$("#vtFinal"); if(fin) fin.classList.toggle("is-closed",_voteClosed);
+  if(_voteClosed){
+    note.innerHTML=`<span class="pict" aria-hidden="true">${icon("lock")}</span><span data-t="vote_closed_note">${t("vote_closed_note")}</span>`;
+    acts.innerHTML=`<button class="btn" id="voteReopen" type="button"><span class="btn-spinner"></span>${icon("rotate")}<span class="btn-txt" data-t="vote_reopen">${t("vote_reopen")}</span></button>
+      <button class="btn btn-primary btn-lg" id="voteOpenRes" type="button">${icon("trophy")}<span data-t="vote_open_results">${t("vote_open_results")}</span>${icon("right")}</button>`;
+    $("#voteReopen").onclick=reopenVoting;
+    $("#voteOpenRes").onclick=()=>navigate("results");
+  } else {
+    note.innerHTML=`<span data-t="vote_finalize_hint2">${t("vote_finalize_hint2")}</span>`;
+    acts.innerHTML=`<button class="btn btn-lg${_votingRunning?" btn-primary":""}" id="voteFinalize" type="button"><span class="btn-spinner"></span><span class="vt-ic">${icon("lock")}</span><span class="btn-txt" data-t="vote_close_finalize">${t("vote_close_finalize")}</span></button>`;
+    $("#voteFinalize").onclick=finalizeResults;
+  }
+}
+function setVoteClosed(c){ c=!!c; if(c===_voteClosed && $("#vtFinalActs")?.childElementCount) return; _voteClosed=c; renderVtFinal(); updateVoteToggle(_votingRunning); }
 async function finalizeResults(){
   if(!Bridge.getResults) return;
-  const btn=$("#voteFinalize"); setBtnLoading(btn,true);
+  const btn=$("#voteFinalize"); setBtnLoading(btn,true); vtFinalMsg("");
   try{
     const r=await Bridge.getResults();
     const games=(r&&r.games)||[];
-    if(!games.length){ toast(t("vote_no_votes"),"warning"); return; }
-    LAST_RESULTS=r;
-    toast(t("vote_finalized"),"success");
+    if(!games.length){ vtFinalMsg(t("vote_no_votes"),"warn"); return; }
+    if(Bridge.finalizeVoting){
+      const f=await Bridge.finalizeVoting();
+      if(f&&f.ok===false){ vtFinalMsg(f.error?String(f.error):t("vote_close_fail"),"err"); return; }
+    }
+    let fin=r; try{ const r2=await Bridge.getResults(); if(r2&&r2.games&&r2.games.length) fin=r2; }catch(e){}
+    LAST_RESULTS=fin;
+    setVoteClosed(true);
     navigate("results");
-  }catch(e){ console.error(e); toast(t("vote_xlsx_fail"),"error"); }
+  }catch(e){ console.error(e); vtFinalMsg(t("vote_close_fail"),"err"); }
   finally{ setBtnLoading(btn,false); }
 }
-
+async function reopenVoting(){
+  const btn=$("#voteReopen"); setBtnLoading(btn,true); vtFinalMsg("");
+  try{
+    const r=Bridge.reopenVoting?await Bridge.reopenVoting():{ok:true};
+    if(r&&r.ok===false){ vtFinalMsg(r.error?String(r.error):t("vote_close_fail"),"err"); return; }
+    setVoteClosed(false); vtFinalMsg(t("vote_reopened"),"ok");
+  }catch(e){ console.error(e); vtFinalMsg(t("vote_close_fail"),"err"); }
+  finally{ setBtnLoading(btn,false); }
+}
+/* "Tüm oyları sıfırla…": Sandık sekmesinin altında küçük tehlike bağlantısı; modal gerçek sayıyı söyler,
+   varsayılan odak Vazgeç, onay etiketi "Evet, sil". Sonuç satır içi durumda (bildirim değil). */
 async function resetVotes(){
   if(!Bridge.resetVotes) return;
-  modal({title:t("vote_reset_q"), body:t("vote_reset_confirm"), danger:true, confirmLabel:t("vote_reset"), onConfirm:async()=>{
+  let n=0; try{ const r=await Bridge.getResults(); ((r&&r.games)||[]).forEach(g=>Object.keys(g.groups||{}).forEach(k=>{ n+=(g.groups[k]&&g.groups[k].count)||0; })); }catch(e){}
+  modal({title:t("vote_reset_q"), body:escHtml(t(n?"vote_reset_body":"vote_reset_body_none").replace("{n}",n)), danger:true, confirmLabel:t("vote_reset_yes"), onConfirm:async()=>{
     const btn=$("#voteReset"); setBtnLoading(btn,true);
     try{
       const res=await Bridge.resetVotes();
       if(res&&res.ok){
-        toast(t("vote_reset_done"),"success");
-        LAST_RESULTS=null;
+        LAST_RESULTS=null; VOTE_HIST.length=0;
+        setVoteClosed(false);
+        vtFinalMsg(t("vote_reset_done"),"ok");
         fetchVoteResults();
-      } else toast(res&&res.error?escHtml(res.error):t("vote_reset_fail"),"error");
-    }catch(e){ console.error(e); toast(t("vote_reset_fail"),"error"); }
+      } else vtFinalMsg(res&&res.error?String(res.error):t("vote_reset_fail"),"err");
+    }catch(e){ console.error(e); vtFinalMsg(t("vote_reset_fail"),"err"); }
     finally{ setBtnLoading(btn,false); }
   }});
 }
+
+/* oy/dk mini grafiği (son 25 dk): toplam oy sayısı band yoklamasından örneklenir (gizli ekranda da
+   toplanır — oylama sürerken her 5 sn'de zaten sorulan değer; ek istek yok) */
+const VOTE_HIST=[];
+function voteHistPush(total){
+  const now=Date.now();
+  const last=VOTE_HIST[VOTE_HIST.length-1];
+  if(last && total<last.v) VOTE_HIST.length=0;          // sıfırlandı
+  VOTE_HIST.push({t:now, v:total});
+  while(VOTE_HIST.length && VOTE_HIST[0].t<now-26*60e3) VOTE_HIST.shift();
+}
+function voteRateHTML(){
+  if(VOTE_HIST.length<2) return "";
+  const now=Date.now(), M=25, bars=[];
+  const at=ts=>{ let v=null; for(const s of VOTE_HIST){ if(s.t<=ts) v=s.v; else break; } return v; };
+  for(let i=M-1;i>=0;i--){
+    const a=at(now-(i+1)*60e3), b=at(now-i*60e3);
+    bars.push(a==null||b==null?null:Math.max(0,b-a));
+  }
+  const max=Math.max(1,...bars.filter(x=>x!=null)), cur=bars[bars.length-1]||0;
+  return `<div class="vt-rate-h"><span data-t="vote_rate_title">${t("vote_rate_title")}</span><b class="tab-num">${cur}</b></div>
+    <div class="vt-rate-bars" role="img" aria-label="${escAttr(t("vote_rate_title"))}">${bars.map(x=>`<i class="${x==null?"na":""}" style="height:${x==null?0:Math.max(6,Math.round(x/max*100))}%"></i>`).join("")}</div>
+    <div class="vt-rate-ax"><span>−25 ${escHtml(t("min_unit"))}</span><span>${escHtml(t("vote_rate_now"))}</span></div>`;
+}
+function renderVoteRate(){ const h=$("#voteRate"); if(!h) return; const html=voteRateHTML(); h.hidden=!html; if(html) h.innerHTML=html; }
 
 function setInetStatus(txt){ const s=$("#voteInetStatus"); if(s){ s.removeAttribute("data-t"); s.textContent=txt; s.style.display=txt?"":"none"; } }
 function resetInternet(){
@@ -5863,13 +6553,13 @@ async function startInternetTunnel(){
 function applyVotingStatus(st){
   const running=!!(st&&st.running);
   _votingRunning=running;
+  if(st && "closed" in st) _voteClosed=!!st.closed;
+  renderVtFinal();
   renderVoteGroups();   // kapasite/erişim alanlarını çalışırken kilitle / dururken aç
   updateVoteToggle(running);
   if(!running) resetInternet();
   renderVoteLinks(running?st:null);
   if(currentScreen==="qr") renderQrStage(); // sunucu durumu değişirse sahne tazelensin
-  // Finalize her zaman görünür: sunucu kapalıyken bile eski oylar (votes.json) açılabilsin.
-  const fb=$("#voteFinalize"); if(fb){ fb.style.display=""; }
   if(running) startVotePolling();
   // Sunucu kapalı: polling yok ama eski oyları BİR KEZ göster (yoksa boş mesaj düşer).
   else { stopVotePolling(); fetchVoteResults(); }
@@ -5978,14 +6668,14 @@ function wireVoting(){
       if(wi!==undefined){ CONFIG.voting.categories[+wi].weight=+e.target.value; const ci=$(`[data-cat-win="${wi}"]`); if(ci) ci.value=String(+e.target.value); }
       if(ei!==undefined){ CONFIG.voting.categories[+ei].enabled=e.target.checked;
         const row=$(`.cat-row[data-ci="${ei}"]`); if(row){ row.classList.toggle("off",!e.target.checked);
-          const rng=row.querySelector("input[type=range]"); if(rng) rng.disabled=!e.target.checked;
           const ci2=row.querySelector(".coef-in"); if(ci2) ci2.disabled=!e.target.checked; } }
       if(wi!==undefined||ei!==undefined) updateVoteShares();
       persistVoting();
     };
     catsHost.onclick=e=>{
-      const mb=e.target.closest("[data-cat-mult]");
-      if(mb){ const i=+mb.dataset.catMult, cats=CONFIG.voting.categories, on=!cats[i].multiplier;
+      const mb=e.target.closest("[data-cat-mode]");
+      if(mb){ const i=+mb.dataset.catMode, cats=CONFIG.voting.categories, on=mb.dataset.val==="mult";
+        if(!!cats[i].multiplier===on) return;
         cats.forEach((c,j)=>{ if(j===i) c.multiplier=on; else delete c.multiplier; });   // en fazla bir çarpan
         if(!on) delete cats[i].multiplier;
         renderVoteCategories(); persistVoting(); return; }
@@ -6013,7 +6703,7 @@ function wireVoting(){
   if(port) port.onchange=()=>{ CONFIG.voting.port=+port.value||8770; persistVoting(); };
   const tg=$("#voteToggle"); if(tg) tg.onclick=toggleVoting;
   const rf=$("#voteRefresh"); if(rf) rf.onclick=fetchVoteResults;
-  const fin=$("#voteFinalize"); if(fin) fin.onclick=finalizeResults;
+  renderVtFinal();
   const rst=$("#voteReset"); if(rst) rst.onclick=resetVotes;
   if(!window.__tunnelWired){ window.__tunnelWired=true;
     Bridge.on("tunnel:progress",p=>{ if(!$("#voteInetStatus"))return; const stg=p&&p.stage;
@@ -6137,8 +6827,10 @@ function screenCeremony(){
         <button class="btn" id="cerPrev">${icon("left")}<span>${t("cer_prev")}</span></button>
         <span class="cer-count" id="cerCount"></span>
         <span class="spacer"></span>
-        <button class="btn btn-primary" id="cerShowAll" hidden></button>
         <button class="btn btn-ghost" id="cerExit">${icon("x")}<span>${t("cer_exit")}</span></button>
+        <span class="cer-keys" aria-hidden="true" data-t="cer_keys">${t("cer_keys")}</span>
+        <button class="btn btn-primary btn-lg" id="cerNextBtn" type="button"><span>${t("cer_next")}</span>${icon("right")}</button>
+        <button class="btn btn-primary btn-lg" id="cerShowAll" hidden></button>
       </div>
     </div>
   </section>`;
@@ -6167,6 +6859,7 @@ function resultsHeadHTML(n){
 
 function renderResults(hostSel){
   const host=$(hostSel||"#resStage"); if(!host) return;
+  host.classList.toggle("v-top3", RES_VARIANT==="top3");
   const games=resultsSorted();
   if(!games.length){
     host.innerHTML=`${resultsHeadHTML(0)}
@@ -6408,6 +7101,7 @@ function cerRender(animate){
     if(count) count.textContent=`0 / ${total}`;
     if(prev) prev.style.visibility="hidden";
     if(showAll) showAll.hidden=true;
+    cerNextVis();
     return;
   }
   const rank=C.order[C.pos-1];
@@ -6423,7 +7117,7 @@ function cerRender(animate){
   stage.innerHTML=`<div class="cer-reveal ${cls}${animate?" go":""}">
       <div class="cer-rk"><span class="num cer-digit${digits>1?" d"+Math.min(digits,3):""}">${rank}</span></div>
       <div class="cer-txt"><h1 class="cer-name ${resNameCls(g.name||g.id)}">${escHtml(g.name||g.id||"")}</h1>${gm.team?`<p class="cer-team" lang="${nameLang(gm.team)}">${escHtml(gm.team)}</p>`:""}</div>
-      ${cerCover(gm)}
+      <div class="cer-cw">${cerCover(gm)}${rank===1?`<span class="num cer-seal" aria-hidden="true">1</span>`:""}</div>
     </div>${miniHTML}`;
   if(animate){
     // her açılışta şerit konfeti (1.'ye doğru yoğunlaşır)
@@ -6435,7 +7129,9 @@ function cerRender(animate){
     showAll.hidden=(C.pos<total);
     if(C.pos>=total) showAll.innerHTML=`${icon("list")}<span>${t("cer_show_all")}</span>`;
   }
+  cerNextVis();
 }
+function cerNextVis(){ const nb=$("#cerNextBtn"), C=CEREMONY; if(nb) nb.hidden=C.pos>=C.depth; const k=$(".cer-keys"); if(k) k.hidden=C.pos>=C.depth; }
 function cerNext(){
   const C=CEREMONY;
   if(C.lock) return;
@@ -6453,12 +7149,14 @@ function cerBack(){
 function cerLabels(){
   const pv=$("#cerPrev span"); if(pv) pv.textContent=t("cer_prev");
   const ex=$("#cerExit span"); if(ex) ex.textContent=t("cer_exit");
+  const nb=$("#cerNextBtn span"); if(nb) nb.textContent=t("cer_next");
 }
 function cerRefreshText(){ cerLabels(); cerRender(false); }
 function wireCeremony(){
   const ex=$("#cerExit"); if(ex) ex.onclick=e=>{ e.stopPropagation(); exitCeremony(); };
   const sa=$("#cerShowAll"); if(sa) sa.onclick=()=>{ cerForceAll=true; navigate("results"); };
   const pv=$("#cerPrev"); if(pv) pv.onclick=e=>{ e.stopPropagation(); cerBack(); };
+  const nb=$("#cerNextBtn"); if(nb) nb.onclick=e=>{ e.stopPropagation(); cerNext(); };
   const stg=$("#cerStage"); if(stg) stg.onclick=cerNext;
 }
 
@@ -6470,6 +7168,8 @@ function navigate(id){
   if(currentScreen==="ceremony" && id!=="ceremony") stopCeremony();   // tören efektini/raf'ı temizle
   currentScreen=id;
   if(id!=="voting") stopVotePolling();
+  if(id!=="launcher"){ llStopVotes(); document.body.classList.remove("ll-inter"); }
+  if(id!=="qr") qrStopPoll();
   if(id!=="countdownstage" && window.cdStopFx) cdStopFx();   // sahne efekti boşa dönmesin
   $$(".screen").forEach(s=>s.classList.remove("active"));
   $("#screen-"+id)?.classList.add("active");
@@ -6481,6 +7181,7 @@ function navigate(id){
   document.body.classList.toggle("kiosk-mode", (id==="launcher"&&llStaged)||id==="qr"||id==="countdownstage"||id==="resultstage"||id==="ceremony");
   // sayaç sahnesi: pencere bulunduğu monitörde gerçek tam ekran (Windows üst çubuğu da gizli)
   if(Bridge.setFullscreen && id!=="launcher"){ try{ const r=Bridge.setFullscreen(id==="countdownstage"); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
+  if(id==="launcher") llStartVotes();
   if(id==="launcher"||id==="download"){ ensureGamesLoaded().then(()=>{ if(id==="download"&&!DL_RUN.length) renderDlList(); loadCovers(); }).catch(()=>{}); }
   if(id!=="setup" && window.unmountSetup) window.unmountSetup(); // efekt önizlemeleri boşa dönmesin
   if(id==="setup" && window.mountSetup) window.mountSetup();
@@ -6506,17 +7207,17 @@ async function ensureGamesLoaded(){
   if(_scanJob && _scanJob.dir===dir) return _scanJob.p;   // aynı klasör için süren tarama: bekle
   const job={dir}; _scanJob=job;
   job.p=(async()=>{
-    if(dir!==_scannedDir){ GAMES=[]; selectedGameId=null; _coverGen++; }
+    if(dir!==_scannedDir){ GAMES=[]; GAMES_SCAN=[]; FOREIGN_GAMES=[]; selectedGameId=null; _coverGen++; }
     const list=await Bridge.scanGames();
     if(_scanJob!==job) return;                             // bu arada klasör yine değişti
-    GAMES=list; _scannedDir=dir; gamesLoaded=true; _scanJob=null;
+    setScannedGames(list); _scannedDir=dir; gamesLoaded=true; _scanJob=null;
     afterGamesScanned();
   })();
   return job.p;
 }
 function afterGamesScanned(){
   if(GAMES.length && !GAMES.find(x=>x.id===selectedGameId)) selectedGameId=GAMES[0].id;
-  renderGameRows($("#llSearch")?.value||""); renderHero();
+  renderGameRows(); renderHero();
   if(currentScreen==="launcher"||currentScreen==="download") loadCovers();
 }
 /* Kurulum'da oyun klasörü değişti (klasör seçimi / içe aktarma / sıfırlama): İndir'deki yol
@@ -6597,7 +7298,7 @@ window.__rerenderText=function(){
   renderDlList();   // İndir listesi başlığı/meta (dl_games, dl_this_run…) dinamik yazılır
   $$("#sideLang, #suLang").forEach(sel=>{ if(sel)sel.value=LANG; });
   refreshModeBtn();   // bant mod düğmesinin etiketi
-  if(currentScreen==="launcher"){ renderHero(); renderGameRows($("#llSearch")?.value||""); }
+  if(currentScreen==="launcher"){ renderHero(); renderGameRows(); }
   if(currentScreen==="setup"&&window.refreshSetupText) window.refreshSetupText();
   if(currentScreen==="guide") renderGuide();
   if(currentScreen==="voting") renderVoting();

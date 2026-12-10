@@ -111,7 +111,7 @@ def check_argv():
     step("adlı biçim gidiş-dönüş", r == {"minutes_str": "2.5", "accent_color": "#ff5a1f", "parent_pid": "99",
                                        "done_text": "-Süre bitti", "number": "07", "mode": "light",
                                        "gate_dir": None, "gate_label": None, "gate_title": None,
-                                       "gate_dur": None, "gate_hwnd": None, "strip": True}, str(r))
+                                       "gate_dur": None, "gate_hwnd": None, "strip": True, "next_text": None}, str(r))
     r = parse_overlay_argv(overlay_argv(5, "#000", 1, "Bitti", gate="C:/t/g", gate_label="Süreyi başlat",
                                         gate_title="Oyun: -x", gate_dur="5 dk", gate_hwnd=123, strip=False))
     step("kapı bayrakları gidiş-dönüş", (r["gate_dir"], r["gate_label"], r["gate_title"], r["gate_dur"], r["gate_hwnd"], r["strip"])
@@ -125,11 +125,72 @@ def check_argv():
     r = parse_overlay_argv(["4", "#00f2ff", "123", "Time's up"])
     step("eski konumsal biçim", (r["minutes_str"], r["parent_pid"], r["done_text"], r["number"]) == ("4", "123", "Time's up", None), str(r))
     r = parse_overlay_argv([])
-    step("argümansız varsayılan", r["minutes_str"] == "5" and r["parent_pid"] is None, str(r))
+    step("argümansız varsayılan", r["minutes_str"] == "5" and r["parent_pid"] is None and r["next_text"] is None, str(r))
+    a = overlay_argv(5, "#000", 1, "Süre bitti", number="07", next_text="Sıradaki: 08 · -Dash")
+    r = parse_overlay_argv(a)
+    step("--next gidiş-dönüş (tire ile başlayan ad dahil)", "--next=Sıradaki: 08 · -Dash" in a
+         and r["next_text"] == "Sıradaki: 08 · -Dash" and r["number"] == "07", str(r))
+    step("--next boşsa satır yok", parse_overlay_argv(["--next="])["next_text"] is None
+         and "--next" not in " ".join(overlay_argv(5, "#000", next_text="")))
+    from backend.overlay import _rot
+    pts = _rot([(10, 0)], 0, 0, 90)
+    step("mühür döndürme: +açı ekranda saat yönünün tersine", abs(pts[0]) < 1e-9 and abs(pts[1] + 10) < 1e-9, str(pts))
+
+
+STAMP_PROBE = """
+import sys, json, tkinter as tk
+from backend import overlay
+nxt = sys.argv[1] or None
+class Root(tk.Tk):
+    def __init__(self):
+        super().__init__()
+        self.after(3500, self.probe)
+    def probe(self):
+        cv = [w for w in self.winfo_children() if isinstance(w, tk.Canvas)]
+        out = {"canvas": bool(cv), "w": self.winfo_width(), "h": self.winfo_height(), "texts": [], "angles": []}
+        try:
+            out["key"] = self.attributes("-transparentcolor")
+        except Exception:
+            out["key"] = None
+        if cv:
+            for it in cv[0].find_all():
+                if cv[0].type(it) == "text":
+                    out["texts"].append(cv[0].itemcget(it, "text"))
+                    out["angles"].append(float(cv[0].itemcget(it, "angle")))
+        print(json.dumps(out), flush=True)
+        self.destroy()
+tk.Tk = Root
+overlay.TIMEUP_AUTOCLOSE_SEC = 60
+overlay.run_overlay("0.02", "#d4ee2a", done_text="Zeit abgelaufen", number="07", mode="light", next_text=nxt)
+"""
+
+
+def check_stamp():
+    """Süre bitti: −4° eğik mühür (tuval metni 4° döndürülmüş, köşeler saydam) + isteğe bağlı sıradaki."""
+    import json
+    for nxt in ("Sıradaki: 08 · Kar Tanesi Protokolü", ""):
+        p = spawn([sys.executable, "-c", STAMP_PROBE, nxt], cwd=ROOT, env=SRC_ENV, stdout=subprocess.PIPE, text=True,
+                  encoding="utf-8")
+        try:
+            out, _ = p.communicate(timeout=15)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            out = ""
+        try:
+            r = json.loads(out.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            r = {}
+        if nxt:
+            step("süre bitti: eğik mühür + sıradaki satırı", r.get("canvas") and r.get("texts") == ["Zeit abgelaufen", nxt]
+                 and r.get("angles", [0])[0] == 4.0 and r.get("angles", [0, 1])[1] == 0.0 and r.get("w", 0) > 500
+                 and r.get("key"), str(r))
+        else:
+            step("süre bitti: --next yokken satır yok", r.get("canvas") and r.get("texts") == ["Zeit abgelaufen"], str(r))
 
 
 def main():
     check_argv()
+    check_stamp()
     me = os.getpid()
     parent = spawn([sys.executable, "-c", "import time; time.sleep(60)"])
 

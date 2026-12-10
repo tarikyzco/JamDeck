@@ -63,25 +63,26 @@ h1,h2{font-weight:700; letter-spacing:-.015em; text-wrap:balance; overflow-wrap:
 :lang(ja) h1,:lang(ja) h2{word-break:auto-phrase; letter-spacing:0}
 .band{background:var(--accent); color:var(--accent-ink)}
 
-/* üst şerit: jam işareti · jam · grup, dil, görünüm */
-.top{display:flex; align-items:center; gap:4px; min-height:60px; border-bottom:1px solid var(--rule);
-  padding:env(safe-area-inset-top) max(8px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left))}
-.jam-mark{width:28px; height:28px; border-radius:50%; flex:none; display:grid; place-items:center; margin-right:6px;
+/* üst şerit: jam işareti · jam · grup (tek satır), dil kodu, görünüm — iki 44 px kare düğme */
+.top{display:flex; align-items:center; gap:8px; min-height:60px; border-bottom:1px solid var(--rule);
+  padding:env(safe-area-inset-top) max(10px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left))}
+.jam-mark{width:28px; height:28px; border-radius:50%; flex:none; display:grid; place-items:center; margin-right:2px;
   background:var(--accent); color:var(--accent-ink); font:12px/1 var(--f-num); box-shadow:inset 0 0 0 1px var(--accent-edge)}
 .jam-mark:empty{display:none}
-.who{flex:1; min-width:0; font-size:13.5px; line-height:1.25; overflow:hidden; overflow-wrap:anywhere;
-  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2}
+.who{flex:1; min-width:0; display:flex; align-items:baseline; gap:0 .35em; font-size:13.5px; line-height:1.3;
+  white-space:nowrap; overflow:hidden}
+.who > *{min-width:0; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto}
+.who > .dot{flex:none; color:var(--muted)}
 .who b{font-weight:700}
-/* 48 px dokunma alanı, içinde 40 px görünen kutu (saydam kenar + iç çizgi) */
-.lang{position:relative; flex:none; display:flex; align-items:center}
-.lang-sel,.iconbtn{-webkit-appearance:none; appearance:none; height:48px; border:4px solid transparent; border-radius:7px;
-  background:var(--sheet); background-clip:padding-box; box-shadow:inset 0 0 0 1px var(--rule)}
-.lang-sel{max-width:112px; padding:0 24px 0 9px; font-size:13.5px; text-overflow:ellipsis; cursor:pointer}
+/* dil: görünen yüz "TR"; üstünde saydam yerel <select> → dokununca telefonun kendi dil listesi açılır */
+.lang,.iconbtn{position:relative; flex:none; width:44px; height:44px; display:grid; place-items:center; padding:0;
+  border:0; border-radius:var(--r); background:var(--sheet); box-shadow:inset 0 0 0 1px var(--rule); color:var(--ink)}
+.lang-code{font:700 13px/1 var(--f-ui); letter-spacing:.06em}
+.lang-sel{-webkit-appearance:none; appearance:none; position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0;
+  border:0; opacity:0; font-size:16px; cursor:pointer}
 .lang-sel option{background:var(--sheet); color:var(--ink)}
-.lang .ic{position:absolute; right:11px; width:14px; height:14px; pointer-events:none; color:var(--muted)}
-.iconbtn{width:48px; display:grid; place-items:center; flex:none; padding:0}
+.lang:focus-within{outline:2px solid var(--stamp); outline-offset:2px}
 .iconbtn .ic{width:18px; height:18px}
-.lang-sel:focus-visible,.iconbtn:focus-visible{outline-offset:-2px}
 
 /* düğmeler: birincil = vurgu dolgusu, ikincil = kâğıt + ince çizgi */
 .btn{-webkit-appearance:none; appearance:none; display:flex; align-items:center; justify-content:center; gap:10px;
@@ -175,6 +176,23 @@ _HEAD = ('<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8">'
          '<link rel="preload" href="/fonts/alfaslab-400.woff2" as="font" type="font/woff2" crossorigin>'
          '<style>' + FONT_FACE_CSS + _BASE_CSS)
 
+# Telefon sayfasının yeni metinleri (Pusula v2). Önce gömülü I18N (frontend/i18n.js "voter")
+# okunur; anahtar orada yoksa buradaki 7 dilli yedek kullanılır — i18n.js'e eklenince o geçerli olur.
+_VX_JS = r"""
+var VX={
+ tr:{receipt_title:"Senin pusulan",on_stage_now:"Sahnede artık {no}",go_there:"Ona geç",language:"Dil"},
+ en:{receipt_title:"Your ballot",on_stage_now:"Now on stage: {no}",go_there:"Switch",language:"Language"},
+ fr:{receipt_title:"Ton bulletin",on_stage_now:"Sur scène : {no}",go_there:"Y aller",language:"Langue"},
+ de:{receipt_title:"Dein Stimmzettel",on_stage_now:"Jetzt auf der Bühne: {no}",go_there:"Wechseln",language:"Sprache"},
+ es:{receipt_title:"Tu papeleta",on_stage_now:"Ahora en escena: {no}",go_there:"Ir",language:"Idioma"},
+ pt:{receipt_title:"Sua cédula",on_stage_now:"Agora no palco: {no}",go_there:"Ir",language:"Idioma"},
+ ja:{receipt_title:"あなたの投票用紙",on_stage_now:"今のステージ：{no}",go_there:"移動",language:"言語"}
+};
+function tx(k){var v=(typeof S!=='undefined'&&S)?S[k]:null; if(v) return v; var d=VX[LANG]||VX.en; return d[k]||VX.en[k]||'';}
+function syncLangBtn(){var c=document.getElementById('langCode'),s=document.getElementById('voterLang');
+  if(c) c.textContent=String(LANG||'').toUpperCase(); if(s){ s.setAttribute('aria-label',tx('language')); s.title=tx('language'); }}
+"""
+
 VOTER_PAGE = _HEAD + r"""
 /* ─── oyun koçanı: numara (mühür mürekkebi) + sahnedeki oyunun adı, sayfanın en büyük yazısı ─── */
 .game{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:2px 12px;
@@ -185,6 +203,8 @@ VOTER_PAGE = _HEAD + r"""
 .live-badge i{width:9px; height:9px; border-radius:50%; background:var(--stamp)}
 .live-badge[hidden]{display:none}
 .g-name{grid-column:1 / -1; margin-top:8px; font:700 clamp(28px,8vw,34px)/1.1 var(--f-ui); letter-spacing:-.02em; hyphens:manual}
+.g-team{grid-column:1 / -1; font-size:14.5px; color:var(--muted); overflow-wrap:anywhere}
+.g-team[hidden]{display:none}
 .game.flash .g-name,.game.flash .g-no{animation:nameIn .45s var(--ease) both}
 .game.flash .g-name{animation-delay:.05s}
 @keyframes nameIn{from{opacity:0; transform:translateY(8px)}}
@@ -225,10 +245,7 @@ li.bos .s-name{color:var(--muted)}
 .cat-block{padding:14px 16px 16px}
 .cat-block.in{animation:catIn .24s var(--ease) both}
 @keyframes catIn{from{opacity:0; transform:translateY(var(--dir,8px))}}
-.cat-label{display:flex; align-items:baseline; justify-content:space-between; gap:12px}
 .cat-name{font-size:22px; line-height:1.15; min-width:0}
-.cat-pos{font-size:13px; color:var(--muted); white-space:nowrap}
-.cat-pos[hidden]{display:none}
 .cat-hint{font-size:13.5px; color:var(--muted); margin:3px 0 12px}
 .rating{display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px}
 .rating button{-webkit-appearance:none; appearance:none; height:58px; padding:0; display:grid; place-items:center;
@@ -238,9 +255,29 @@ li.bos .s-name{color:var(--muted)}
 .rating button:active{transform:translateY(1px)}
 .rating button.peak{background:var(--accent); border-color:var(--accent-edge); color:var(--accent-ink)}
 
-/* gönderildi: mühür + teşekkür + bekleyiş; altında mühürlü pusula (dokununca düzenlenir) */
-.done{display:none; padding:22px 16px 18px}
-body.is-done .done{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:14px 16px}
+/* gönderildi: mühür + tek teşekkür cümlesi, delikli kenarlı "Senin pusulan" makbuzu, bekleyiş.
+   Puanlar makbuzda; liste ve ilerleme gizlenir ("Puanlarımı değiştir" listeyi geri açar). */
+.done{display:none; padding:20px 16px 18px}
+body.is-done .done{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:16px}
+body.is-done .prog,body.is-done #sumList{display:none}
+body.is-done .status.ok{display:none}
+.receipt{grid-column:1 / -1; display:grid; grid-template-columns:minmax(0,1fr) 12px 72px; border:1px solid var(--rule);
+  border-radius:var(--r); background:var(--sheet); overflow:hidden}
+.rc-l{padding:12px 14px 8px; min-width:0}
+.rc-h{font-size:13px; font-weight:600; color:var(--muted); margin-bottom:2px}
+.rc-list{list-style:none}
+.rc-list li{display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:34px; padding:4px 0;
+  border-top:1px dashed var(--rule-soft); font-size:14.5px; line-height:1.25}
+.rc-list li:first-child{border-top:0}
+.rc-list li span{min-width:0; overflow-wrap:anywhere}
+.rc-list b{flex:none; font:20px/1 var(--f-num); font-weight:400}
+.rc-list small{font-size:11px; color:var(--muted)}
+.perf{background-color:var(--rule-soft); background-image:radial-gradient(circle, var(--sheet) 3px, transparent 3.6px);
+  background-size:12px 12px; background-position:center 6px}
+.rc-r{background:var(--rule-soft); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:10px 4px; text-align:center}
+.rc-no{font:30px/1 var(--f-num)}
+.rc-time{font:600 13px/1 var(--f-code); color:var(--muted)}
+.rc-time:empty{display:none}
 .seal{--s:64px; width:var(--s); height:var(--s); border-radius:50%; display:grid; place-items:center; position:relative;
   transform:rotate(-8deg); background:var(--accent); color:var(--accent-ink); box-shadow:inset 0 0 0 2px var(--accent-edge)}
 .seal::before{content:""; position:absolute; inset:5px; border-radius:50%; border:1.5px solid currentColor; opacity:.55}
@@ -264,19 +301,23 @@ body.is-done .seal{animation:basil .32s cubic-bezier(.2,.8,.2,1) both}
   text-overflow:ellipsis; cursor:pointer}
 .nav-select option{background:var(--sheet); color:var(--ink)}
 .nav-picker .ic{position:absolute; right:12px; top:14px; pointer-events:none; color:var(--muted)}
-.nav-live{-webkit-appearance:none; appearance:none; display:none; margin:12px 16px 0; align-items:center; justify-content:space-between; gap:10px;
-  min-height:52px; padding:0 14px 0 16px; border:1px solid var(--stamp); border-radius:var(--r); background:var(--tint); color:var(--ink);
-  font-size:16px; font-weight:650; text-align:left}
-.nav-live::before{content:""; width:9px; height:9px; border-radius:50%; background:var(--stamp); flex:none}
-.nav-live span{flex:1}
+/* eski oyuna bakarken: nötr bilgi şeridi (vurgu yok; vurgu yalnız alttaki ana düğmede) */
+.nav-live{-webkit-appearance:none; appearance:none; display:none; width:calc(100% - 32px); margin:12px 16px 0; align-items:center;
+  justify-content:space-between; gap:12px; min-height:48px; padding:6px 12px 6px 14px; border:1px solid var(--rule);
+  border-radius:var(--r); background:var(--paper); color:var(--ink); font-size:14.5px; text-align:left}
+.nl-t{flex:1; min-width:0; color:var(--muted); overflow-wrap:anywhere}
+.nl-go{flex:none; display:flex; align-items:center; gap:4px; font-weight:650; white-space:nowrap}
+.nl-go .ic{width:18px; height:18px}
 body[data-state="vote"] .nav-live:not([hidden]){display:flex}
 
 /* alt eylem şeridi: başparmağın altında, tek birincil düğme */
 .actionbar{position:sticky; bottom:0; z-index:5; margin-top:auto; background:var(--sheet); border-top:1px solid var(--rule);
   padding:12px max(16px, env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left))}
-.ab-row{display:flex; gap:10px}
+.ab-row{display:flex; align-items:center; gap:12px}
 .ab-row > .btn{flex:1 1 0}
-.ab-row > #prevCatBtn{flex:0 0 auto; padding:0 14px}
+/* geri: yalnız ikon, 44×44; ana düğmeden 12 px uzakta (yanlış dokunma olmasın) */
+.ab-row > #prevCatBtn{flex:0 0 44px; width:44px; height:44px; min-height:44px; padding:0}
+#prevCatBtn:disabled{opacity:.4}
 #submitBtn{justify-content:center}
 #submitBtn:disabled:not(.voted){background:var(--rule-soft); color:var(--ink); border:1px dashed var(--rule); font-weight:700}
 #submitBtn.voted{background:var(--sheet); color:var(--ok); border-color:var(--ok); cursor:default}
@@ -331,6 +372,7 @@ body[data-state^="gate"] #gate,
 body[data-state="closed"] #disabledMsg,
 body[data-state="full"] #disabledMsg,
 body[data-state="waiting"] #waitMsg{display:flex}
+@media (max-height:700px){.done{padding-top:16px; gap:12px 16px} .rc-list li{min-height:30px; padding:3px 0}}
 @media (max-width:350px){.rating{gap:6px} .g-no{font-size:44px} .btn{font-size:15px}}
 :lang(ja) .g-name{font-size:clamp(26px,7.4vw,31px); letter-spacing:0}
 :lang(ja) .note h1{font-size:23px}
@@ -342,8 +384,8 @@ body[data-state="waiting"] #waitMsg{display:flex}
 <div class="wrap">
   <header class="top">
     <span class="jam-mark" id="jamMark" aria-hidden="true"></span>
-    <span class="who"><b id="jamName">__JAM__</b> · <span id="grpLabel">__LABEL__</span> <span id="vWord"></span></span>
-    <label class="lang"><span class="sr" id="langLbl">Language</span><select class="lang-sel" id="voterLang" aria-labelledby="langLbl"></select><svg class="ic"><use href="#i-chev"/></svg></label>
+    <span class="who"><b id="jamName">__JAM__</b><span class="dot" aria-hidden="true">·</span><span id="grpLabel">__LABEL__</span><span class="sr" id="vWord"></span></span>
+    <label class="lang"><span class="lang-code" id="langCode" aria-hidden="true"></span><select class="lang-sel" id="voterLang" aria-label="Language"></select></label>
     <button class="iconbtn" id="modeBtn" type="button"><svg class="ic"><use id="modeIc" href="#i-sun"/></svg></button>
   </header>
 
@@ -374,15 +416,21 @@ body[data-state="waiting"] #waitMsg{display:flex}
     <span class="g-no" id="gNo" aria-hidden="true"></span>
     <p class="g-meta"><span class="live-badge" id="liveBadge" hidden><i></i><span id="liveTxt"></span></span></p>
     <h1 class="g-name" id="gName"></h1>
+    <p class="g-team" id="gTeam" hidden></p>
   </section>
 
-  <button class="nav-live" id="nextBtn" type="button" hidden></button>
+  <button class="nav-live" id="nextBtn" type="button" hidden><span class="nl-t" id="nlTxt"></span><span class="nl-go"><span id="nlGo"></span><svg class="ic"><use href="#i-right"/></svg></span></button>
 
   <main id="ratingArea">
     <div class="prog"><span class="progress" id="heroProg"></span><span class="steps" id="steps" aria-hidden="true"></span></div>
     <div class="done" id="doneView">
       <span class="seal" aria-hidden="true"><svg class="ic"><use href="#i-check"/></svg></span>
       <h2 id="doneTitle"></h2>
+      <div class="receipt" id="receipt">
+        <div class="rc-l"><p class="rc-h" id="rcTitle"></p><ol class="rc-list" id="rcList"></ol></div>
+        <span class="perf" aria-hidden="true"></span>
+        <p class="rc-r" id="rcStub"><span class="rc-no" id="rcNo"></span><span class="rc-time" id="rcTime"></span></p>
+      </div>
       <p class="wait"><span class="pulse" aria-hidden="true"></span><span id="doneSub"></span></p>
     </div>
     <ol class="pusula" id="sumList"></ol>
@@ -401,7 +449,7 @@ body[data-state="waiting"] #waitMsg{display:flex}
 
   <div class="actionbar"><div class="status" id="status" role="status" aria-live="polite"></div>
     <div class="ab-row">
-      <button class="btn" id="prevCatBtn" type="button"><svg class="ic"><use href="#i-left"/></svg><span id="prevCatTxt"></span></button>
+      <button class="btn" id="prevCatBtn" type="button"><svg class="ic"><use href="#i-left"/></svg></button>
       <button class="btn primary go" id="nextCatBtn" type="button"><span class="b-t"><small id="nextCatSmall"></small><span id="nextCatName"></span></span><span class="pict-s"><svg class="ic"><use href="#i-right"/></svg></span></button>
       <button class="btn primary" id="submitBtn" type="button" disabled></button>
       <button class="btn" id="editBtn" type="button" hidden></button>
@@ -410,6 +458,7 @@ body[data-state="waiting"] #waitMsg{display:flex}
 </div>
 <script>
 /*__I18N__*/
+""" + _VX_JS + r"""
 if(location.search.indexOf('debug')>=0) document.body.classList.add('debug');
 /* tarayıcı çubuğu rengi = zemin */
 function syncMetaTheme(){
@@ -452,6 +501,8 @@ function updateProgress(){
   const mp=document.getElementById('miniProg'); if(mp) mp.textContent=n+'/'+cats.length;
 }
 function pad2(n){return n<10?'0'+n:String(n);}
+/* oyun numarası: sunucu Sunum programındaki sıra numarasını (no) gönderir; yoksa açılış sırası */
+function gno(g,i){return pad2(g&&g.no?g.no:i+1);}
 function catName(c){return localCatLabel(c.id,c.label);}
 function applyStaticI18n(){
   document.getElementById('vWord').textContent=S.voting_word;
@@ -462,7 +513,9 @@ function applyStaticI18n(){
   document.getElementById('waitTitle').textContent=S.no_game_title;
   document.getElementById('waitSub').textContent=S.no_game_sub;
   document.getElementById('liveTxt').textContent=S.live_now;
-  document.getElementById('prevCatTxt').textContent=S.back;
+  const pcb=document.getElementById('prevCatBtn'); pcb.setAttribute('aria-label',S.back); pcb.title=S.back;
+  document.getElementById('rcTitle').textContent=tx('receipt_title');
+  syncLangBtn();
   document.getElementById('doneTitle').textContent=S.thanks;
   document.getElementById('doneSub').textContent=S.wait_next;
   document.getElementById('sumList').setAttribute('aria-label',S.your_scores);
@@ -539,6 +592,7 @@ function layoutVote(){
   const sb=document.getElementById('submitBtn'),ed=document.getElementById('editBtn');
   const missing=cats.findIndex(function(c){return selected[c.id]==null;});
   pv.hidden=done||n<=1; pv.disabled=(curCat<=0);
+  if(done) fillReceipt();
   ed.hidden=!submitted;
   if(submitted){ ed.className='btn'+(done?'':' primary');
     ed.innerHTML='<svg class="ic"><use href="#i-'+(done?'edit':'check')+'"/></svg><span></span>';
@@ -553,6 +607,22 @@ function layoutVote(){
     document.getElementById('nextCatSmall').textContent=last?ratedText():S.next_label;
     document.getElementById('nextCatName').textContent=cats[target]?catName(cats[target]):'';
   }
+}
+/* "Senin pusulan" makbuzu: her kategori + puan; koçanda oyun no + oy saati */
+function fillReceipt(){
+  const g=displayed(), ol=document.getElementById('rcList'); if(!ol) return;
+  ol.innerHTML='';
+  cats.forEach(function(c){ if(selected[c.id]==null) return;
+    const li=document.createElement('li'), nm=document.createElement('span'), v=document.createElement('b');
+    nm.textContent=catName(c); v.textContent=selected[c.id];
+    const sm=document.createElement('small'); sm.className='sr'; sm.textContent='/'+SCALE; v.appendChild(sm);
+    li.appendChild(nm); li.appendChild(v); ol.appendChild(li); });
+  const no=document.getElementById('rcNo'), tm=document.getElementById('rcTime');
+  no.textContent=gno(games[idx],idx); no.setAttribute('title',(S.game_word||'')+' '+gno(games[idx],idx));
+  let t=''; const ts=g&&votedAt[g.id];
+  if(ts){ try{ t=new Date(ts).toLocaleTimeString(LANG,{hour:'2-digit',minute:'2-digit'}); }catch(e){
+    const d=new Date(ts); t=pad2(d.getHours())+':'+pad2(d.getMinutes()); } }
+  tm.textContent=t;
 }
 function goCat(i){
   if(i<0||i>=cats.length) return;
@@ -595,11 +665,8 @@ function renderCats(list){
   list.forEach(function(c,ci){
     const nm=catName(c);
     const block=document.createElement('div');block.className='cat-block';block.dataset.cid=c.id;
-    const lbl=document.createElement('div');lbl.className='cat-label';
+    // "3 / 5" yazılmaz: ilerleme çubukları zaten söylüyor
     const name=document.createElement('h2');name.className='cat-name';name.textContent=nm;
-    const pos=document.createElement('span');pos.className='cat-pos';pos.textContent=(ci+1)+' / '+list.length;
-    pos.hidden=(list.length<=1);
-    lbl.appendChild(name);lbl.appendChild(pos);
     const hp=document.createElement('p');hp.className='cat-hint';hp.textContent=hint;
     const row=document.createElement('div');row.className='rating'+(SCALE<=5?' s5':'');row.setAttribute('role','group');row.setAttribute('aria-label',nm);
     for(let i=1;i<=SCALE;i++){
@@ -614,7 +681,7 @@ function renderCats(list){
       });
       row.appendChild(btn);
     }
-    block.appendChild(lbl);block.appendChild(hp);block.appendChild(row);
+    block.appendChild(name);block.appendChild(hp);block.appendChild(row);
     // pusula satırı: kapalıyken ad + mühür (ya da boş daire); açıkken yerine kategori bloğu
     const li=document.createElement('li');li.dataset.cid=c.id;li.className='bos';
     const sb=document.createElement('button');sb.type='button';sb.className='s-row';
@@ -630,9 +697,13 @@ function renderCats(list){
 const VOTED_KEY='jamdeck_voted_'+TOKEN;
 let votedScores={};
 try{ votedScores=JSON.parse(localStorage.getItem(VOTED_KEY)||'{}')||{}; }catch(e){ votedScores={}; }
+const VOTED_TS_KEY='jamdeck_voted_ts_'+TOKEN;
+let votedAt={};
+try{ votedAt=JSON.parse(localStorage.getItem(VOTED_TS_KEY)||'{}')||{}; }catch(e){ votedAt={}; }
 function saveVoted(gid,scores){
   votedScores[gid]=Object.assign({},scores);
-  try{ localStorage.setItem(VOTED_KEY,JSON.stringify(votedScores)); }catch(e){}
+  votedAt[gid]=Date.now();
+  try{ localStorage.setItem(VOTED_KEY,JSON.stringify(votedScores)); localStorage.setItem(VOTED_TS_KEY,JSON.stringify(votedAt)); }catch(e){}
 }
 function applySelectionFor(g){
   resetSelection();
@@ -673,14 +744,18 @@ function updateNav(){
       opt.value=String(i);
       const liveTag=(g.id===currentId)?(' · '+(S.live_tag||'LIVE')):'';
       const mark=(votedScores[g.id]?(' · '+(S.submitted||'')):'')+liveTag;
-      opt.textContent=pad2(i+1)+' · '+g.name+mark;
+      opt.textContent=gno(g,i)+' · '+g.name+mark;
       if(i===idx) opt.selected=true;
       sel.appendChild(opt);
     });
   }
   const showNext=(idx>=0&&idx<games.length-1);
   if(nx){nx.hidden=!showNext;
-    if(showNext){nx.innerHTML='<span></span><svg class="ic"><use href="#i-right"/></svg>';nx.firstChild.textContent=txt(S.next_game);}}
+    if(showNext){
+      document.getElementById('nlTxt').textContent=tx('on_stage_now').replace('{no}',gno(games[games.length-1],games.length-1));
+      document.getElementById('nlGo').textContent=tx('go_there');
+      nx.setAttribute('aria-label',tx('on_stage_now').replace('{no}',gno(games[games.length-1],games.length-1)+' · '+(games[games.length-1].name||''))+' · '+tx('go_there'));
+    }}
 }
 function setDisabledMsg(title,sub,icon){
   document.getElementById('disabledTitle').textContent=title;
@@ -721,9 +796,10 @@ function renderGame(){
   const g=displayed();
   if(g){
     setState('vote');
-    const no=pad2(idx+1);
+    const no=gno(g,idx);
     document.getElementById('gNo').textContent=no;
     document.getElementById('gName').textContent=g.name;
+    const tm=document.getElementById('gTeam'); tm.textContent=g.team?String(g.team):''; tm.hidden=!g.team;
     document.getElementById('hero').setAttribute('aria-label',(S.game_word||'')+' '+(idx+1));
     document.getElementById('miniNo').textContent=no;
     document.getElementById('miniName').textContent=g.name;
@@ -790,7 +866,7 @@ async function flushOutbox(){
         if(resp.status===200){ delete outbox[gid]; saveOutbox(); continue; }
         // KALICI ret (full/need_access/unknown_game…) → kuyruktan düş; sonsuz denenmesin
         let err=''; try{ err=(await resp.json()).error||''; }catch(e){}
-        if(['full','need_access','unknown_game','group disabled','invalid token','missing token','invalid score','no valid scores','missing fields','invalid json','bad_voter'].indexOf(err)>=0){
+        if(['closed','full','need_access','unknown_game','group disabled','invalid token','missing token','invalid score','no valid scores','missing fields','invalid json','bad_voter'].indexOf(err)>=0){
           delete outbox[gid]; saveOutbox();
         }
         // 429/5xx/diğer GEÇİCİ → bırak, sonraki turda yeniden denenir
@@ -817,7 +893,8 @@ async function fetchCurrent(){
       if(dbg)dbg.textContent=S.status_label+': ok=false ('+resp.status+')';
       return;
     }
-    enabled=data.enabled;groupLabel=data.label||'';groupId=data.group||'';currentId=data.current!=null?data.current:null;
+    enabled=data.enabled&&!data.closed;   /* sonuçlandırıldı → oylama kapalı ekranı */
+    groupLabel=data.label||'';groupId=data.group||'';currentId=data.current!=null?data.current:null;
     access=data.access||'open';authed=(data.authed!==undefined)?data.authed:(access==='open');full=!!data.full;
     const newCats=data.categories||[];
     if(catsKey(newCats)!==catsKey(cats)){cats=newCats;renderCats(cats);}
@@ -897,8 +974,8 @@ CODES_PAGE = _HEAD + r"""
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="wrap">
   <header class="top">
-    <span class="who" id="grpName"><b>__JAM__</b> · <span id="grpLabel">__LABEL__</span> · <span id="codesWord"></span></span>
-    <label class="lang"><span class="sr" id="langLbl">Language</span><select class="lang-sel" id="voterLang" aria-labelledby="langLbl"></select><svg class="ic"><use href="#i-chev"/></svg></label>
+    <span class="who" id="grpName"><b>__JAM__</b><span class="dot" aria-hidden="true">·</span><span id="grpLabel">__LABEL__</span><span class="dot" aria-hidden="true">·</span><span id="codesWord"></span></span>
+    <label class="lang"><span class="lang-code" id="langCode" aria-hidden="true"></span><select class="lang-sel" id="voterLang" aria-label="Language"></select></label>
   </header>
   <section class="c-band">
     <h1 id="codesH1"></h1>
@@ -913,6 +990,7 @@ CODES_PAGE = _HEAD + r"""
 </div>
 <script>
 /*__I18N__*/
+""" + _VX_JS + r"""
 (function(){var m=document.getElementById('metaTheme'),bg=getComputedStyle(document.documentElement).getPropertyValue('--ground').trim();if(m&&bg)m.content=bg;})();
 var TOKEN=location.pathname.split('/k/')[1]||'';
 document.getElementById('goVote').href='/v/'+TOKEN;
@@ -925,6 +1003,7 @@ function applyStaticI18n(){
   document.getElementById('codesH1').textContent=S.codes_h1;
   document.getElementById('codesHint').innerHTML=esc(S.codes_hint_a)+'<b>'+esc(S.codes_hint_b)+'</b>'+esc(S.codes_hint_c);
   document.getElementById('goVoteTxt').textContent=S.go_vote;
+  syncLangBtn();
 }
 function setVoterLang(code){
   if(!I18N[code]) return; LANG=code; S=I18N[code];

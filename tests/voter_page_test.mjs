@@ -3,6 +3,8 @@
 // puanlanan satır mühürlü, kalanlar boş daire), mühür mürekkebi kontrastı,
 // alt eylem çubuğu, kaydırınca üst şerit, oy gönderme + gönderildi ekranı, yeni oyun geçişi,
 // yenileyince kayıtlı puanlar, bant yazısı kontrastı, kod kapısı, isim kapısı (uçtan uca), ölçek 5.
+// Pusula v2: tek satır başlık + 44 px "TR" dil düğmesi, ikon "Geri" 44×44, "3 / 5" tekrarı yok,
+// bekleme ekranında tek mesaj + "Senin pusulan" makbuzu, eski oyunda nötr "Sahnede artık 02" şeridi.
 // Çalıştır: node tests/voter_page_test.mjs
 import { chromium } from 'playwright';
 import { spawn } from 'node:child_process';
@@ -64,14 +66,24 @@ try {
   chk('başta Gönder yok, birincil düğme sıradaki kategori', !(await p.isVisible('#submitBtn')) && await p.isVisible('#nextCatBtn') && (await p.$eval('#submitBtn', e => e.disabled)));
   const barBottom = await p.$eval('.actionbar', e => Math.round(e.getBoundingClientRect().bottom));
   chk('eylem çubuğu ekranın altında görünür', barBottom <= 844 && barBottom > 780, 'bottom=' + barBottom);
-  const tgt = await p.$$eval('.rating button, .actionbar button, .ozet button, .top select, #modeBtn', es => es.filter(e => e.offsetParent !== null).map(e => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height)));
-  chk('dokunma hedefleri ≥48px', tgt.every(v => v >= 47.5), 'min=' + Math.min(...tgt));
+  const tgt = await p.$$eval('.rating button, .actionbar button, .top select, #modeBtn', es => es.filter(e => e.offsetParent !== null).map(e => Math.min(e.getBoundingClientRect().width, e.getBoundingClientRect().height)));
+  chk('dokunma hedefleri ≥44px', tgt.length > 5 && tgt.every(v => v >= 43.5), 'min=' + Math.min(...tgt));
+  const top = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect();
+    const who = document.querySelector('.top .who');
+    return { lang: r('.top .lang'), sel: r('#voterLang'), mode: r('#modeBtn'), code: document.getElementById('langCode').textContent,
+      whoH: who.getBoundingClientRect().height, lh: parseFloat(getComputedStyle(who).lineHeight) }; });
+  chk('dil düğmesi 44×44 "TR", seçici düğmeyi kaplıyor', Math.round(top.lang.width) === 44 && Math.round(top.lang.height) === 44 && top.code === 'TR'
+    && Math.round(top.sel.width) === 44 && Math.round(top.mode.width) === 44, JSON.stringify(top));
+  chk('üst başlık tek satır', top.whoH <= top.lh * 1.5, top.whoH + ' / ' + top.lh);
+  chk('kategori başlığında "n / t" tekrarı yok', (await p.$$('.cat-pos')).length === 0 && !(await p.textContent('.cat-block.cur')).match(/\d+\s*\/\s*\d+/));
   for (let i = 0; i < 7; i++) {
     await p.click('.cat-block.cur .rating button:nth-child(' + (i % 5 + 1) + ')');
     if (i < 6) await p.click('#nextCatBtn');
     if (i === 0) {
       chk('puanlanan kategori mühürlü satıra indi', await p.isVisible('#sumList li:first-child .picked') && !(await p.isVisible('#sumList li:first-child .cat-block')));
       chk('kalan kategoriler boş daire', await p.isVisible('#sumList li:last-child .pend'));
+      const back = await p.$eval('#prevCatBtn', e => ({ w: e.getBoundingClientRect().width, h: e.getBoundingClientRect().height, t: e.textContent.trim(), a: e.getAttribute('aria-label') }));
+      chk('"Geri" yalnız ikon 44×44 (erişilebilir adlı)', Math.round(back.w) === 44 && Math.round(back.h) === 44 && back.t === '' && !!back.a, JSON.stringify(back));
     }
   }
   chk('ilerleme 7/7', (await p.textContent('#heroProg')).includes('7/7'), await p.textContent('#heroProg'));
@@ -87,6 +99,14 @@ try {
   await p.click('#submitBtn');
   await p.waitForFunction(() => document.getElementById('submitBtn').classList.contains('voted'));
   chk('gönderildi ekranı açıldı', await p.isVisible('#doneView') && await p.isVisible('#editBtn'));
+  const rc = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#rcList li')].map(li => li.textContent), no: document.getElementById('rcNo').textContent,
+    time: document.getElementById('rcTime').textContent, perf: getComputedStyle(document.querySelector('.receipt .perf')).backgroundImage }));
+  chk('makbuz: 7 puan + oyun no + saat + delikli kenar', rc.rows.length === 7 && rc.rows[0].endsWith('1/5') && rc.rows[4].endsWith('5/5') && rc.no === '01'
+    && /\d{1,2}[:.]\d{2}/.test(rc.time) && rc.perf.includes('radial-gradient'), JSON.stringify(rc));
+  chk('makbuz görünür, puan listesi + ilerleme gizli', await p.isVisible('#receipt') && !(await p.isVisible('#sumList')) && !(await p.isVisible('.prog')));
+  await p.waitForFunction(() => document.getElementById('status').textContent.length > 0 && document.getElementById('status').classList.contains('ok'), null, { timeout: 5000 }).catch(() => {});
+  chk('tek mesaj: "Oy kaydedildi" durumu bekleme ekranında gizli', !(await p.isVisible('#status')));
+  chk('"Puanlarımı değiştir" ikincil', !(await p.$eval('#editBtn', e => e.classList.contains('primary'))));
   await p.waitForTimeout(800);
   const votes = JSON.parse(await cmd('votes'));
   chk('oy sunucuya ulaştı (doğru puanlar)', votes.length === 1 && JSON.stringify(votes[0].scores) === JSON.stringify({ overall: 1, fun: 2, art: 3, theme: 4, audio: 5, story: 1, polish: 2 }), JSON.stringify(votes[0]?.scores));
@@ -102,6 +122,10 @@ try {
   await p.click('#prevBtn');
   chk('yenileyince kayıtlı puanlar geri geldi', (await p.textContent('#sumList li[data-cid="overall"] .picked')).startsWith('1') && await p.evaluate(() => document.body.classList.contains('is-done')));
   chk('eski oyundayken sahnedekine dönüş düğmesi', await p.isVisible('#nextBtn'));
+  const nl = await p.$eval('#nextBtn', e => { const cs = getComputedStyle(e), st = getComputedStyle(document.documentElement).getPropertyValue('--stamp').trim();
+    const hex = c => '#' + c.match(/\d+/g).slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('');
+    return { txt: e.textContent, border: hex(cs.borderTopColor), bg: hex(cs.backgroundColor), st: st.toLowerCase(), h: e.getBoundingClientRect().height }; });
+  chk('önceki oyun şeridi nötr ("Sahnede artık 02", vurgu yok)', nl.txt.includes('Sahnede artık 02') && nl.border !== nl.st && nl.bg !== nl.st && nl.h >= 44, JSON.stringify(nl));
   // bant yazısı: her vurguda siyah/beyazdan kontrastı ≥4.5 olan
   const worst = await p.evaluate(() => {
     const R = document.documentElement, hex = ['#ff5a1f', '#5b34e6', '#ffe14a', '#14213d', '#ffffff', '#777777', '#00f2ff', '#e11d48', '#3fae48'];

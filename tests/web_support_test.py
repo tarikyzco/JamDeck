@@ -11,6 +11,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
+os.environ["LOCALAPPDATA"] = tempfile.mkdtemp(prefix="jd_webtest_")   # gerçek veriye dokunma
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from backend.web_server import serve_folder           # noqa: E402
 from backend.api import JamDeckAPI, _find_browser, _find_web_index  # noqa: E402

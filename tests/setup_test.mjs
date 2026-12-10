@@ -94,8 +94,10 @@ step('mode segment switches back to dark', await page.evaluate(()=>document.docu
 await page.evaluate(()=>suTab('app')); // Pusula: dil/dışa aktar "Uygulama" sekmesinde
 await page.selectOption('#suLang', 'en').catch(()=>{});
 await page.waitForTimeout(250);
-const saveLabel = await page.$eval('#suSave [data-t="save"]', el=>el.textContent).catch(()=>'');
-step('language switch to EN works', saveLabel==='Save', `saveLabel="${saveLabel}"`);
+// Pusula #12: büyük Kaydet yok (oto-kayıt) → "Kaydedildi ✓" çipi
+const saveLabel = await page.$eval('#suSaved [data-t="su_saved"]', el=>el.textContent).catch(()=>'');
+step('language switch to EN works', saveLabel==='Saved', `saveLabel="${saveLabel}"`);
+step('no big Save button (autosave)', !(await page.$('#suSave')));
 
 // 10. export triggers a download (mock path -> blob)
 let downloadHappened = false;

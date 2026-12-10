@@ -112,14 +112,12 @@ def localize_vote_defaults(voting_cfg: dict, lang: str) -> dict:
             g["label"] = cur_grp[gid]
     return voting_cfg
 
-BANNED_EXES = {
-    "UnityCrashHandler64.exe", "UnityCrashHandler.exe",
-    "Uninstall.exe", "unins000.exe", "dxwebsetup.exe",
-    "createdump.exe", "adb.exe", "python.exe",
-    "vc_redist.x64.exe", "vcredist_x64.exe",
-    "UE4PrereqSetup_x64.exe", "SanityCheck.exe",
-    "AyazJam_Manager.exe", "JamDeck.exe",
-}
+# Çıkarma/düzenleme/sınıflandırma hattı ayrı modülde (backend/organize.py)
+try:
+    from backend import organize as ORG
+except ImportError:  # backend/ doğrudan sys.path'teyse
+    import organize as ORG
+BANNED_EXES = ORG.BANNED_EXES
 
 DEFAULT_CONFIG = {
     "jam": {
@@ -201,6 +199,9 @@ DEFAULT_CONFIG = {
     },
     # Güncelleme: GitHub Releases'tan denetle/indir/kur (repo version.py'de gömülü)
     "update": {"auto": True},
+    # Sunum programının düzenlenmiş sırası (oyun kimlikleri). Boş = tarama sırası.
+    # Yeni taranan oyunlar sona eklenir, silinenler düşer; dışa/içe aktarmaya dahildir.
+    "presentation": {"order": []},
 }
 
 
@@ -271,96 +272,18 @@ except ImportError:  # backend/ doğrudan sys.path'teyse
     from overlay import overlay_argv
 
 
-ARCHIVE_EXTS = (".zip", ".rar", ".7z", ".tar.gz", ".tgz", ".tar", ".tar.bz2", ".tar.xz")
-_TAR_EXTS = (".tar.gz", ".tgz", ".tar", ".tar.bz2", ".tar.xz")
-_NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-
-
-def _find_winrar():
-    which = shutil.which("WinRAR") or shutil.which("Rar")
-    if which:
-        return which
-    for p in [
-        r"C:\Program Files\WinRAR\WinRAR.exe",
-        r"C:\Program Files (x86)\WinRAR\WinRAR.exe",
-        r"D:\Program Files\WinRAR\WinRAR.exe",
-    ]:
-        if os.path.exists(p):
-            return p
-    return None
-
-
-def _find_7zip():
-    """Locate a 7-Zip CLI (handles zip/rar/7z + more with proper return codes)."""
-    which = shutil.which("7z") or shutil.which("7za")
-    if which:
-        return which
-    for p in [
-        r"C:\Program Files\7-Zip\7z.exe",
-        r"C:\Program Files (x86)\7-Zip\7z.exe",
-        r"C:\Program Files\7-Zip\7za.exe",
-        r"C:\Program Files (x86)\7-Zip\7za.exe",
-    ]:
-        if os.path.exists(p):
-            return p
-    return None
+ARCHIVE_EXTS = ORG.ARCHIVE_EXTS
+_TAR_EXTS = ORG._TAR_EXTS
+_NO_WINDOW = ORG._NO_WINDOW
+_find_winrar = ORG.find_winrar
+_find_7zip = ORG.find_7zip
 
 
 def _extract_archive(arch, dest, sevenzip=None, winrar=None):
-    """Extract one archive (zip/rar/7z/...) into dest. Tries multiple backends and
-    returns True on the first success. Order: native zipfile (zip) -> 7-Zip CLI ->
-    WinRAR CLI -> py7zr (7z, pure-python) -> shutil. dest is created if missing."""
-    os.makedirs(dest, exist_ok=True)
-    low = arch.lower()
-
-    # 0) tar family (.tar/.tar.gz/.tgz/...) — shutil extracts in one shot
-    if low.endswith(_TAR_EXTS):
-        try:
-            shutil.unpack_archive(arch, dest)
-            return True
-        except Exception:
-            pass
-
-    # 1) native zip (fast, no external process)
-    if low.endswith(".zip"):
-        try:
-            with zipfile.ZipFile(arch, "r") as z:
-                z.extractall(dest)
-            return True
-        except Exception:
-            pass
-
-    # 2) 7-Zip / 3) WinRAR — both extract zip/rar/7z
-    cli = [
-        (sevenzip, [sevenzip, "x", "-y", "-bso0", "-bsp0", "-bse0", arch, "-o" + dest]),
-        (winrar,   [winrar, "x", "-y", "-ibck", "-inul", "-o+", arch, dest + os.sep]),
-    ]
-    for tool, cmd in cli:
-        if not tool:
-            continue
-        try:
-            if subprocess.run(cmd, creationflags=_NO_WINDOW,
-                              capture_output=True).returncode == 0:
-                return True
-        except Exception:
-            pass
-
-    # 4) py7zr — pure-python .7z fallback (no binary needed)
-    if low.endswith(".7z"):
-        try:
-            import py7zr
-            with py7zr.SevenZipFile(arch, "r") as z:
-                z.extractall(path=dest)
-            return True
-        except Exception:
-            pass
-
-    # 5) last resort (zip/tar)
-    try:
-        shutil.unpack_archive(arch, dest)
-        return True
-    except Exception:
-        return False
+    """Geriye uyumlu: arşivi dest'e güvenle çıkar (staging → üzerine yazmadan yerleştir).
+    Arşivi SİLMEZ. True = bir şey çıkarıldı ve yerleştirildi. Asıl hat: backend/organize.py."""
+    res, placed = ORG.extract_into(arch, dest, sevenzip, winrar, merge=True)
+    return bool(res.ok and placed)
 
 
 def _itch_url_label(url):
@@ -483,76 +406,21 @@ def _bring_to_front(hwnd):
         pass
 
 
-def _multi_game_subdirs(folder):
-    """itch-dl indirmesi <geliştirici>/<oyun>/metadata.json yapısındadır. Bir geliştirici
-    klasöründe metadata.json'lı ≥2 alt klasör varsa bunlar AYRI oyunlardır → adlarını
-    döndür (değilse boş liste)."""
-    try:
-        subs = [s for s in sorted(os.listdir(folder))
-                if os.path.isfile(os.path.join(folder, s, "metadata.json"))]
-    except OSError:
-        return []
-    return subs if len(subs) >= 2 else []
-
-
-def _game_dirs(games_dir):
-    """Oyun klasörleri: [(oyun_id, yol)]. Çok oyunlu geliştirici klasörü oyun oyun açılır
-    (id = 'geliştirici/oyun'); tek oyunlu klasör olduğu gibi (id = klasör adı)."""
-    out = []
-    for name in sorted(os.listdir(games_dir)):
-        p = os.path.join(games_dir, name)
-        if not os.path.isdir(p):
-            continue
-        subs = _multi_game_subdirs(p)
-        if subs:
-            out.extend((f"{name}/{s}", os.path.join(p, s)) for s in subs)
-        else:
-            out.append((name, p))
-    return out
+_multi_game_subdirs = ORG.multi_game_subdirs
+_game_dirs = ORG.game_dirs      # (oyun_id, yol); kimlik kuralı organize.game_dirs_ex'te
 
 
 def _normalize_game_dir(fp):
-    """Tek bir oyun klasörünü oynanır hale getir → (düzeltme sayısı, oynanamaz mı)."""
-    fixed = 0
-    _cleanup_folder(fp)
-    fixed += _flatten_folder(fp)
-    # temizlik flatten'dan SONRA da: iç klasörden yukarı taşınan site.html kalmasın
-    _cleanup_folder(fp)
-    fixed += _engine_fixups(fp)
-    bp = os.path.join(fp, ".broken")
-    if _folder_has_exe(fp) or _folder_has_web(fp):
-        if os.path.exists(bp):
-            try:
-                os.remove(bp)
-            except Exception:
-                pass
-        return fixed, False
-    try:
-        with open(bp, "w") as f:
-            f.write("no_exe")
-    except Exception:
-        pass
-    return fixed, True
+    """Geriye uyumlu: tek oyun klasörünü oynanır hale getir → (düzeltme sayısı, oynanamaz mı)."""
+    fixed, info = ORG.normalize_game_dir(fp, _find_7zip(), _find_winrar())
+    return fixed, not info["runnable"]
 
 
 def _similar(a, b):
     return SequenceMatcher(None, a.lower(), b.lower()).ratio()
 
 
-def _detect_engine(folder):
-    for root, dirs, files in os.walk(folder):
-        for d in dirs:
-            if d.endswith("_Data"):
-                return "unity"
-        for f in files:
-            low = f.lower()
-            if low.endswith(".pck"):
-                return "godot"
-            if low in ("ue4game.exe", "ue5game.exe"):
-                return "unreal"
-            if low in ("gamemaker_game.dll",):
-                return "gamemaker"
-    return "other"
+_detect_engine = ORG.detect_engine
 
 
 def _image_to_data_url(path):
@@ -567,48 +435,13 @@ def _image_to_data_url(path):
     return f"data:{mime};base64,{data}"
 
 
-def _find_cover(folder):
-    # Prefer the itch-dl cover (literally named cover.*) so a stray screenshot
-    # from the extracted game files can't get picked as the cover.
-    names = os.listdir(folder)
-    for f in names:
-        stem, ext = os.path.splitext(f.lower())
-        if stem == "cover" and ext in (".jpg", ".jpeg", ".png", ".gif", ".webp"):
-            return os.path.join(folder, f)
-    for f in names:
-        if f.lower().endswith((".jpg", ".jpeg", ".png", ".gif", ".webp")):
-            return os.path.join(folder, f)
-    return None
+_find_cover = ORG.find_cover
+_is_sidecar = ORG.is_sidecar
+_find_web_index = ORG.find_web_index
 
 
 def _folder_has_exe(folder):
-    """True if folder contains a launchable .exe (ignoring banned/console exes)."""
-    for r, _, files in os.walk(folder):
-        for f in files:
-            if f.endswith(".exe") and f not in BANNED_EXES and "console" not in f.lower():
-                return True
-    return False
-
-
-# files that are metadata/sidecars, not actual game content — ignored when
-# deciding whether a folder is "just a wrapper" to flatten.
-def _is_sidecar(name):
-    low = name.lower()
-    return (low in ("metadata.json", "site.html", ".broken")
-            or low.startswith("cover.") or low == "__macosx")
-
-
-def _find_web_index(folder):
-    """Directory of the shallowest index.html (a web/HTML5 build), or None.
-    itch's scraped page is site.html, so it is never matched here."""
-    best, best_depth = None, 1 << 30
-    for r, _, files in os.walk(folder):
-        for f in files:
-            if f.lower() == "index.html":
-                depth = os.path.relpath(r, folder).count(os.sep)
-                if depth < best_depth:
-                    best, best_depth = r, depth
-    return best
+    return ORG.classify(folder)["platform"] in ("windows", "vr")
 
 
 def _folder_has_web(folder):
@@ -633,154 +466,27 @@ def _find_browser():
     return None
 
 
-def _is_itch_files_dir(arch):
-    """itch-dl puts downloads in <slug>/files/. Returns the slug dir if this
-    archive lives in such a 'files' folder next to a metadata.json, else None."""
-    parent = os.path.dirname(arch)
-    slug = os.path.dirname(parent)
-    if os.path.basename(parent) == "files" and os.path.exists(os.path.join(slug, "metadata.json")):
-        return slug
-    return None
-
-
 def _extract_all_in(folder, sevenzip, winrar, on_extract=None, on_fail=None, max_rounds=6):
-    """Extract every archive inside folder, repeatedly, to resolve nested archives.
-    Each archive extracts into its own directory — except itch <slug>/files/<arch>,
-    which extracts into the slug root. The archive is deleted on success. Stops when
-    a round makes no progress (a failing archive won't loop forever) or after
-    max_rounds (guards against archive bombs). Returns count extracted."""
-    total = 0
-    for _ in range(max_rounds):
-        archives = [os.path.join(r, f)
-                    for r, _, fs in os.walk(folder)
-                    for f in fs if f.lower().endswith(ARCHIVE_EXTS)]
-        if not archives:
-            break
-        progressed = False
-        for arch in archives:
-            if not os.path.exists(arch):
-                continue
-            dest = _is_itch_files_dir(arch) or os.path.dirname(arch)
-            name = os.path.basename(arch)
-            if _extract_archive(arch, dest, sevenzip, winrar):
-                try:
-                    os.remove(arch)
-                except Exception:
-                    pass
-                total += 1
-                progressed = True
-                if on_extract:
-                    on_extract(name)
-            else:
-                if on_fail:
-                    on_fail(name)
-        if not progressed:
-            break
-    return total
+    """Geriye uyumlu sarmalayıcı → organize.extract_all_in (arşiv yalnız doğrulanmış tam
+    çıkarmadan sonra silinir)."""
+    rep = ORG.Report(lambda lvl, line: None)
+    n = ORG.extract_all_in(folder, sevenzip, winrar, rep, max_rounds=max_rounds)
+    if on_fail:
+        for a in rep.failed_archives:
+            on_fail(os.path.basename(a))
+    return n
 
 
 def _cleanup_folder(folder):
-    """Drop __MACOSX and the scraped site.html, and an empty files/ dir."""
-    for junk in ("__MACOSX", "site.html"):
-        p = os.path.join(folder, junk)
-        try:
-            if os.path.isdir(p):
-                shutil.rmtree(p, ignore_errors=True)
-            elif os.path.isfile(p):
-                os.remove(p)
-        except Exception:
-            pass
-    fdir = os.path.join(folder, "files")
-    try:
-        if os.path.isdir(fdir) and not os.listdir(fdir):
-            os.rmdir(fdir)
-    except Exception:
-        pass
+    return ORG.cleanup_folder(folder)
 
 
 def _flatten_folder(folder):
-    """Pull game content up out of a single redundant wrapper subfolder, keeping
-    sidecars (metadata.json/cover.*) at the folder root. Returns fixes applied."""
-    fixed = 0
-    while True:
-        items = [i for i in os.listdir(folder) if i != "__MACOSX"]
-        subdirs = [i for i in items if os.path.isdir(os.path.join(folder, i))]
-        real_files = [i for i in items
-                      if os.path.isfile(os.path.join(folder, i)) and not _is_sidecar(i)]
-        if len(subdirs) == 1 and not real_files:
-            inner = os.path.join(folder, subdirs[0])
-            # Sarmalayıcıyı önce benzersiz bir ada al: içindeki bir öge sarmalayıcıyla aynı adı
-            # taşıyabilir (itch slug'ı "unbunny", zip'in kök klasörü "UnBunny" — Windows'ta aynı
-            # yol). Eskiden bu çakışma "kopya" sanılıp OYUNUN KENDİSİ siliniyordu.
-            tmp = os.path.join(folder, "__jd_flat_%d" % os.getpid())
-            try:
-                os.rename(inner, tmp)
-                inner = tmp
-            except Exception:
-                break
-            for c in os.listdir(inner):
-                src, dst = os.path.join(inner, c), os.path.join(folder, c)
-                try:
-                    if os.path.exists(dst):
-                        # yalnız kökteki yan dosyanın (metadata.json, cover.*) iç kopyası atılır;
-                        # gerçek oyun içeriği asla silinmez (çakışırsa sarmalayıcıda kalır)
-                        if _is_sidecar(c) and os.path.isfile(src):
-                            os.remove(src)
-                    else:
-                        shutil.move(src, dst)
-                except Exception:
-                    pass
-            try:
-                os.rmdir(inner)          # yalnız boşsa silinir
-            except OSError:
-                # taşınamayan içerik kaldı: sarmalayıcıyı eski adına döndür, düzleştirmeyi bırak
-                try:
-                    os.rename(inner, os.path.join(folder, subdirs[0]))
-                except Exception:
-                    pass
-                break
-            fixed += 1
-        else:
-            break
-    return fixed
+    return ORG.flatten_folder(folder)
 
 
 def _engine_fixups(folder):
-    """Rename the build .exe to what the engine expects so it launches: Unity
-    (<X>_Data ↔ <X>.exe) and Godot (<X>.pck ↔ <X>.exe). Returns fixes applied."""
-    exes, datas, pcks = [], [], []
-    for r, ds, fs in os.walk(folder):
-        for d in ds:
-            if d.endswith("_Data"):
-                datas.append((r, d))
-        for f in fs:
-            if f.endswith(".exe") and f not in BANNED_EXES and "console" not in f.lower():
-                exes.append((r, f))
-            elif f.endswith(".pck"):
-                pcks.append((r, f))
-    fixed = 0
-    # Unity
-    if len(exes) == 1 and len(datas) == 1 and exes[0][0] == datas[0][0]:
-        exe_root, exe_name = exes[0]
-        expected = datas[0][1].replace("_Data", ".exe")
-        if exe_name != expected:
-            try:
-                os.rename(os.path.join(exe_root, exe_name), os.path.join(exe_root, expected))
-                exes[0] = (exe_root, expected)
-                fixed += 1
-            except Exception:
-                pass
-    # Godot
-    if len(exes) == 1 and len(pcks) == 1 and exes[0][0] == pcks[0][0]:
-        exe_root, exe_name = exes[0]
-        expected = pcks[0][1].replace(".pck", ".exe")
-        if exe_name != expected:
-            try:
-                os.rename(os.path.join(exe_root, exe_name), os.path.join(exe_root, expected))
-                fixed += 1
-            except Exception:
-                pass
-    return fixed
+    return ORG.engine_fixups(folder)
 
 
 class JamDeckAPI:
@@ -1156,78 +862,51 @@ class JamDeckAPI:
     # ------------------------------------------------------------------ organize
 
     def organizeFiles(self):
+        """Çıkar + düzenle + sınıflandır (backend/organize.py). Aynı anda tek çalıştırma:
+        indirme bitince zincirlenen çalıştırma ile kullanıcının bastığı çakışmasın."""
+        lock = getattr(self, "_organize_lock", None)
+        if lock is None:
+            lock = self._organize_lock = threading.Lock()
+        if not lock.acquire(blocking=False):
+            return {"ok": False, "busy": True}
+
         def run():
-            cfg = self._load_config()
-            games_dir = cfg.get("paths", {}).get("gamesDir", "")
-            if not os.path.exists(games_dir):
+            try:
+                cfg = self._load_config()
+                games_dir = cfg.get("paths", {}).get("gamesDir", "")
+
+                def log(level, line):
+                    self._emit("log", {"channel": "organize", "level": level, "line": line})
+
+                if not games_dir or not os.path.isdir(games_dir):
+                    log("error", "Games directory not found")
+                    self._emit("organize:done", {"extracted": 0, "fixed": 0, "removed": 0,
+                                                 "errors": 1})
+                    return
+                sevenzip = _find_7zip()
+                winrar = _find_winrar()
+                log("info", f"Scanning {games_dir}…")
+                if sevenzip or winrar:
+                    log("info", f"Extractor: {'7-Zip' if sevenzip else 'WinRAR'} (zip/rar/7z)")
+                else:
+                    log("warning", "7-Zip/WinRAR not found — only .zip/.tar can be opened "
+                                   "(.rar/.7z will be skipped). Install 7-Zip for full support.")
+                summary = ORG.organize_games(games_dir, log=log, sevenzip=sevenzip, winrar=winrar)
+                lvl = "warning" if summary.get("errors") else "success"
+                log(lvl, f"Done ✓ {summary['extracted']} extracted, {summary['fixed']} fixed, "
+                         f"{summary['removed']} flagged"
+                         + (f", {summary['errors']} error(s)" if summary.get("errors") else ""))
+                self._emit("organize:done", summary)
+            except Exception:
+                import traceback
+                tb = traceback.format_exc()
+                self._log_exc("organize", tb)
                 self._emit("log", {"channel": "organize", "level": "error",
-                                   "line": "Games directory not found"})
-                self._emit("organize:done", {"extracted": 0, "fixed": 0, "removed": 0})
-                return
-
-            def log(level, line):
-                self._emit("log", {"channel": "organize", "level": level, "line": line})
-
-            sevenzip = _find_7zip()
-            winrar = _find_winrar()
-            log("info", f"Scanning {games_dir}…")
-            if sevenzip or winrar:
-                tool = "7-Zip" if sevenzip else "WinRAR"
-                log("info", f"Extractor: {tool} (zip/rar/7z)")
-            else:
-                log("warning", "7-Zip/WinRAR not found — only .zip can be opened "
-                               "(.rar/.7z will be skipped). Install 7-Zip for full support.")
-
-            extracted = 0
-            fixed = 0
-            removed = 0
-
-            def on_extract(n):
-                log("success", f"[EXTRACT] {n}")
-            def on_fail(n):
-                log("error", f"[SKIP] {n} — could not extract (missing tool or corrupt)")
-
-            # Pass 0 — bare archives dropped directly in the games dir
-            for entry in list(os.listdir(games_dir)):
-                p = os.path.join(games_dir, entry)
-                if os.path.isfile(p) and p.lower().endswith(ARCHIVE_EXTS):
-                    dest = os.path.join(games_dir, os.path.splitext(entry)[0])
-                    if _extract_archive(p, dest, sevenzip, winrar):
-                        extracted += 1
-                        on_extract(entry)
-                        try:
-                            os.remove(p)
-                        except Exception:
-                            pass
-                    else:
-                        on_fail(entry)
-
-            # Pass 1 — normalize every game folder
-            for folder in list(os.listdir(games_dir)):
-                fp = os.path.join(games_dir, folder)
-                if not os.path.isdir(fp):
-                    continue
-
-                # 1) extract all archives inside (itch files/, nested, multi)
-                extracted += _extract_all_in(fp, sevenzip, winrar,
-                                             on_extract=on_extract, on_fail=on_fail)
-                # itch-dl <geliştirici>/<oyun>/ yapısı: geliştiricinin BİRDEN ÇOK oyunu
-                # varsa her oyun ayrı ele alınır (eskiden ikisi tek "oyun" sayılıyor,
-                # ikincisi sunum/oylamadan tamamen kayboluyordu — uçtan uca test)
-                subs = _multi_game_subdirs(fp)
-                targets = [(f"{folder}/{s}", os.path.join(fp, s)) for s in subs] if subs                     else [(folder, fp)]
-                for label, gp in targets:
-                    fixed_n, broken = _normalize_game_dir(gp)
-                    if fixed_n:
-                        fixed += fixed_n
-                        log("info", f"[FIX] {label}: {fixed_n} fix")
-                    if broken:
-                        removed += 1
-                        log("warning", f"[BROKEN] {label} flagged (no .exe found)")
-
-            summary = {"extracted": extracted, "fixed": fixed, "removed": removed}
-            log("success", f"Done ✓ {extracted} extracted, {fixed} fixed, {removed} flagged")
-            self._emit("organize:done", summary)
+                                   "line": tb.strip().splitlines()[-1]})
+                self._emit("organize:done", {"extracted": 0, "fixed": 0, "removed": 0,
+                                             "errors": 1})
+            finally:
+                lock.release()
 
         threading.Thread(target=run, daemon=True).start()
         return {"ok": True}
@@ -1235,120 +914,107 @@ class JamDeckAPI:
     # ------------------------------------------------------------------ launcher
 
     def scanGames(self):
+        """Oyun listesi (salt okur; sınıflandırma backend/organize.py).
+
+        Her oyun: id, team, game, cover, hasCover, exes, currentExe, engine, is_broken, is_web
+        (geriye uyumlu) + platform, problem, problemDetail, runnable, foreign, vr,
+        declaredPlatforms, customLauncher. is_broken = not runnable.
+        Kalıntı klasörler (boş / yalnız .broken, metadata'sız) listeye girmez."""
         cfg = self._load_config()
-        games_dir = cfg.get("paths", {}).get("gamesDir", "")
-
-        if not os.path.exists(games_dir):
+        games_dir = (cfg.get("paths") or {}).get("gamesDir", "")
+        if not games_dir or not os.path.isdir(games_dir):
+            self._games = {}
             return []
-
-        self._games = {}
-        games = []
+        itch = cfg.get("itch") if isinstance(cfg.get("itch"), dict) else {}
+        jam_url = itch.get("jamUrl") or ""
+        runtimes = ORG.find_runtimes()
+        infos, _stale = ORG.scan_games(games_dir, jam_url, runtimes=runtimes)
         overrides = self._load_overrides()
+        new_games, games = {}, []
 
-        for gid_rel, folder_path in _game_dirs(games_dir):
-            folder_name = gid_rel.split("/")[-1]
+        for info in infos:
+            gid = info["id"]
+            folder_path = info["folder"]
+            folder_name = gid.split("/")[-1]
+            candidates = list(info["candidates"])
+            platform, problem, runnable = info["platform"], info["problem"], info["runnable"]
+            detail = dict(info.get("detail") or {})
+            ov = overrides.get(gid) or {}
 
-            candidates = []
-            for root, dirs, files in os.walk(folder_path):
-                dirs[:] = [d for d in dirs if d not in {"Engine", "Binaries", "Support"}]
-                for f in files:
-                    if (f.endswith(".exe")
-                            and f not in BANNED_EXES
-                            and "console" not in f.lower()):
-                        candidates.append(os.path.join(root, f))
+            # organizatörün seçtiği özel başlatıcı (klasör dışından olabilir) en başta
+            custom = ov.get("launcher") if isinstance(ov.get("launcher"), str) else None
+            if custom:
+                if os.path.isfile(custom):
+                    candidates = [custom] + [c for c in candidates
+                                             if os.path.normcase(c) != os.path.normcase(custom)]
+                    try:
+                        ORG.launch_command(custom, runtimes)
+                        runnable, problem, detail = True, None, {}
+                    except ORG.RuntimeMissing as e:
+                        runnable, problem, detail = False, "runtime_missing", {"runtime": e.runtime}
+                    if not (platform == "vr" and custom.lower().endswith(".exe")):
+                        platform = ORG.platform_of_launcher(custom)
+                else:
+                    detail["customLauncherMissing"] = custom
+                    custom = None
+            is_web = platform == "web"
+            web_dir = info.get("web_dir")
 
-            # web/HTML5 build (index.html, no exe) — playable via browser
-            web_dir = _find_web_index(folder_path) if not candidates else None
-            is_web = bool(web_dir)
-
-            is_broken = os.path.exists(os.path.join(folder_path, ".broken"))
-            if is_web:
-                is_broken = False  # web games are playable, never "broken"
-            if not candidates and not is_web and not is_broken:
-                continue
-
-            def _score(path, fp=folder_path, fn=folder_name):
-                s = -os.path.relpath(path, fp).count(os.sep) * 500
-                s += _similar(fn, os.path.splitext(os.path.basename(path))[0]) * 300
+            def _rel(c, fp=folder_path):
                 try:
-                    s += os.path.getsize(path) / 1024 / 1024
-                except Exception:
-                    pass
-                return s
+                    r = os.path.relpath(c, fp)
+                except ValueError:          # başka sürücü
+                    r = c
+                return (c if r.startswith("..") else r).replace("\\", "/")
+            rel_exes = [] if is_web else [_rel(c) for c in candidates]
 
-            if candidates:
-                candidates.sort(key=_score, reverse=True)
-            rel_exes = [os.path.relpath(c, folder_path) for c in candidates]
-
-            # Kapak burada YÜKLENMEZ: eskiden her kapak tam boy dataURL olarak tarama
-            # sonucuna gömülüyordu → 13 oyunda 13.9 MB, liste ilk açılışta 22 sn boş
-            # kalıyordu (uçtan uca test). Artık yalnız yolu tutulur; arayüz kapakları
-            # getCover() ile tek tek, liste göründükten sonra ister.
+            # Kapak burada YÜKLENMEZ (eskiden tam boy dataURL gömülüyordu: 13 oyunda 13.9 MB);
+            # yalnız yol tutulur, arayüz getCover()/file:// adresiyle ister.
             cover_path = _find_cover(folder_path)
 
             clean = folder_name.replace("_", " ").replace("-", " ").strip()
-            
-            if candidates:
-                exe_name = (
-                    os.path.splitext(os.path.basename(candidates[0]))[0]
-                    .replace("_", " ").replace("-", " ").strip()
-                )
-                game_name = (
-                    clean
-                    if len(exe_name) < 3 or exe_name.lower() in ("game", "start", "play")
-                    else exe_name
-                )
-            else:
-                exe_name = "N/A"
-                game_name = clean
+            game_name = clean
+            if candidates and not is_web:
+                exe_name = (os.path.splitext(os.path.basename(candidates[0]))[0]
+                            .replace("_", " ").replace("-", " ").strip())
+                if len(exe_name) >= 3 and exe_name.lower() not in ("game", "start", "play"):
+                    game_name = exe_name
+            meta = info.get("meta") or {}
+            if isinstance(meta.get("title"), str) and meta["title"]:
+                game_name = meta["title"]
+            if isinstance(meta.get("author"), str) and meta["author"]:
+                clean = meta["author"]
+            if ov.get("game"):
+                game_name = ov["game"]
+            if ov.get("team"):
+                clean = ov["team"]
 
-            # ---------------------------------------------
-            # itch.io metadata (from itch-dl: <slug>/metadata.json)
-            # title -> game name, author -> team. No more name.txt.
-            # ---------------------------------------------
-            meta_path = os.path.join(folder_path, "metadata.json")
-            if os.path.exists(meta_path):
-                try:
-                    with open(meta_path, "r", encoding="utf-8", errors="ignore") as f:
-                        meta = json.load(f)
-                    if meta.get("title"):
-                        game_name = meta["title"]
-                    if meta.get("author"):
-                        clean = meta["author"]
-                except Exception:
-                    pass
-            # ---------------------------------------------
-
-            gid = gid_rel   # çok oyunlu geliştiricide "geliştirici/oyun" → benzersiz
-
-            # manual override (organizer-corrected name/team) wins over everything
-            ov = overrides.get(gid)
-            if ov:
-                if ov.get("game"):
-                    game_name = ov["game"]
-                if ov.get("team"):
-                    clean = ov["team"]
-
-            self._games[gid] = {"folder": folder_path, "candidates": candidates,
-                                "name": game_name, "cover_path": cover_path,
-                                "web": is_web, "index_dir": web_dir}
-
+            new_games[gid] = {"folder": folder_path, "candidates": candidates,
+                              "name": game_name, "cover_path": cover_path,
+                              "web": is_web, "index_dir": web_dir,
+                              "platform": platform, "runnable": runnable,
+                              "custom": custom}
             games.append({
                 "id": gid,
                 "team": clean,
                 "game": game_name,
-                # kapak = yerel dosya adresi: arayüz (file:// sayfa) doğrudan yükler (~13 ms);
-                # köprüden dataURL taşımak kapak başına ~4 sn sürüyordu. PNG dışa
-                # aktarımı gömülü veri gerektirdiği için getCover() dataURL verir.
                 "cover": Path(cover_path).as_uri() if cover_path else None,
                 "hasCover": bool(cover_path),
                 "exes": rel_exes,
-                "is_broken": is_broken,
+                "is_broken": not runnable,
                 "is_web": is_web,
                 "currentExe": 0,
-                "engine": "web" if is_web else _detect_engine(folder_path),
+                "engine": info.get("engine") or "other",
+                "platform": platform,
+                "problem": problem,
+                "problemDetail": detail or None,
+                "runnable": bool(runnable),
+                "foreign": bool(info.get("foreign")),
+                "vr": platform == "vr",
+                "declaredPlatforms": info.get("declaredPlatforms") or [],
+                "customLauncher": custom,
             })
-
+        self._games = new_games
         return games
 
     def getCover(self, gameId):
@@ -1407,10 +1073,199 @@ class JamDeckAPI:
             self._games[gameId]["name"] = name
         return {"ok": True}
 
+    # ------------------------------------------------------------- özel başlatıcı
+
+    def _save_overrides(self, ov):
+        tmp = Path(str(self.OVERRIDES_FILE) + f".{threading.get_ident()}.tmp")
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(ov, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, self.OVERRIDES_FILE)
+
+    def setCustomLauncher(self, gameId, path):
+        """Oyunun başlatıcısını organizatörün seçtiği dosya yapar (exe/jar/love/bat/cmd;
+        oyun klasörü dışından olabilir). Kalıcı: game_overrides.json → {id: {"launcher": yol}}."""
+        path = os.path.abspath(str(path or "").strip().strip('"'))
+        if not gameId:
+            return {"ok": False, "error": "Game not found"}
+        if not os.path.isfile(path):
+            return {"ok": False, "error": "not_found"}
+        if not path.lower().endswith(ORG.LAUNCHER_EXTS):
+            return {"ok": False, "error": "unsupported_type"}
+        ov = self._load_overrides()
+        entry = ov.get(gameId) if isinstance(ov.get(gameId), dict) else {}
+        entry["launcher"] = path
+        ov[gameId] = entry
+        try:
+            self._save_overrides(ov)
+        except OSError as e:
+            return {"ok": False, "error": str(e)}
+        g = self._games.get(gameId)
+        if g is not None:
+            g["candidates"] = [path] + [c for c in g.get("candidates", [])
+                                        if os.path.normcase(c) != os.path.normcase(path)]
+            g["custom"] = path
+            g["web"] = False
+        runtime = None
+        try:
+            ORG.launch_command(path)
+        except ORG.RuntimeMissing as e:
+            runtime = e.runtime
+        return {"ok": True, "path": path, "platform": ORG.platform_of_launcher(path),
+                "runtimeMissing": runtime}
+
+    def clearCustomLauncher(self, gameId):
+        ov = self._load_overrides()
+        entry = ov.get(gameId)
+        if isinstance(entry, dict) and "launcher" in entry:
+            entry.pop("launcher", None)
+            if entry:
+                ov[gameId] = entry
+            else:
+                ov.pop(gameId, None)
+            try:
+                self._save_overrides(ov)
+            except OSError as e:
+                return {"ok": False, "error": str(e)}
+        g = self._games.get(gameId)
+        if g is not None and g.get("custom"):
+            c = g["custom"]
+            g["candidates"] = [x for x in g.get("candidates", []) if x != c]
+            g["custom"] = None
+        return {"ok": True}
+
+    def pickCustomLauncher(self, gameId):
+        """Dosya seçme penceresi → setCustomLauncher. İptal: {"ok": False, "cancelled": True}."""
+        import webview
+        g = self._games.get(gameId) or {}
+        try:
+            result = self._window.create_file_dialog(
+                webview.OPEN_DIALOG,
+                allow_multiple=False,
+                directory=g.get("folder") or "",
+                file_types=("Game launcher (*.exe;*.jar;*.love;*.bat;*.cmd)", "All files (*.*)"),
+            )
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+        if not result or not result[0]:
+            return {"ok": False, "cancelled": True}
+        return self.setCustomLauncher(gameId, result[0])
+
+    # ------------------------------------------------------------- oyun klasörü bilgisi
+
+    def getGamesDirInfo(self):
+        """İndir ekranı: oyun klasörü yolu + bu jam'e ait olmayan klasör sayısı.
+        foreign = jam'i eşleşmeyen oyunlar + kalıntı klasörler (boş / yalnız .broken);
+        stale = yalnız kalıntılar; games = listede görünen (yabancı olmayan) oyun sayısı."""
+        cfg = self._load_config()
+        path = (cfg.get("paths") or {}).get("gamesDir", "") or ""
+        out = {"path": path, "exists": bool(path) and os.path.isdir(path),
+               "foreign": 0, "games": 0, "stale": 0}
+        if not out["exists"]:
+            return out
+        itch = cfg.get("itch") if isinstance(cfg.get("itch"), dict) else {}
+        cur = ORG.jam_slug(itch.get("jamUrl") or "")
+        try:
+            dirs, stale = ORG.game_dirs_ex(path)
+        except OSError:
+            return out
+        foreign = sum(1 for _gid, gp in dirs if ORG.is_foreign(ORG.read_metadata(gp), cur))
+        out.update(games=len(dirs) - foreign, foreign=foreign + len(stale), stale=len(stale))
+        return out
+
+    def openGamesDir(self):
+        return self.openGamesFolder()
+
+    # ------------------------------------------------------------- elle sunum
+
+    def launchManual(self, gameId, minutes, opts=None):
+        """ELLE SUNUM: oyun süreci BAŞLATILMADAN sunum başlar (takım kendi bilgisayarından
+        sunar; Linux/Mac/Android yapıları ve her sorunlu oyun için). Süre "Süreyi başlat"
+        akışıyla (startTimer) başlar; oyun üstü kapı/şerit penceresi açılmaz, kiosk/kill
+        uygulanmaz. Olaylar normal başlatmayla aynı (timer:waiting/started/tick/timesup,
+        game:closed); yükleri ek olarak "manual": True taşır."""
+        if gameId not in self._games:
+            return {"ok": False, "error": "Game not found"}
+        g = self._games[gameId]
+
+        # önceki oyunu / overlay'i / web sunucusunu kapat (launchGame ile aynı)
+        self._timer_stop.set()
+        self._kiosk_release()
+        self._kill_overlay()
+        self._stop_web_server()
+        if self._active_process and self._active_process.poll() is None:
+            self._kill_pid(self._active_process.pid)
+        self._active_process = None
+        self._game_hwnd = None
+        self._active_game_id = gameId
+        stop_ev = threading.Event()
+        self._timer_stop = stop_ev
+
+        if self._voting is not None and self._voting.is_running:
+            try:
+                self._voting.set_current({"id": gameId, "name": g.get("name") or gameId})
+            except Exception:
+                pass
+
+        cfg = self._load_config()
+        launcher = cfg.get("launcher", {}) or {}
+        on_timeup = launcher.get("onTimeUp", "kill")
+        try:
+            kill_delay = max(0, min(30, int(float(launcher.get("killDelay", 5)))))
+        except (TypeError, ValueError):
+            kill_delay = 5
+        try:
+            total_secs = max(1, int(float(minutes) * 60))
+        except (TypeError, ValueError):
+            total_secs = 5 * 60
+
+        next_text = str((opts or {}).get("next") or "").strip() if isinstance(opts, dict) else ""
+        gate_req = threading.Event()
+        my_gate = {"stop": stop_ev, "req": gate_req, "dir": None, "manual": True}
+        self._gate = my_gate
+
+        def run():
+            try:
+                self._emit("timer:waiting", {"remaining": total_secs, "manual": True})
+                while not stop_ev.is_set() and not gate_req.wait(0.1):
+                    pass
+                if self._gate is my_gate:
+                    self._gate = None
+                if stop_ev.is_set():
+                    return
+                t0 = my_gate.get("t0") or time.time()
+                self._emit("timer:started", {"remaining": total_secs, "manual": True})
+                end_at = t0 + total_secs
+                remaining = total_secs
+                while remaining > 0 and not stop_ev.is_set():
+                    self._emit("timer:tick", {"remaining": remaining, "manual": True})
+                    if stop_ev.wait(max(0.0, min(1.0, end_at - time.time() - (remaining - 1)))):
+                        break
+                    remaining = max(0, int(-(-(end_at - time.time()) // 1)))
+                if stop_ev.is_set():
+                    return
+                self._emit("timer:tick", {"remaining": 0, "manual": True})
+                tu = {"mode": on_timeup, "delay": kill_delay, "manual": True}
+                if next_text:
+                    tu["next"] = next_text      # şerit yok: "Sıradaki" metni arayüze olayla gider
+                self._emit("timer:timesup", tu)
+                if on_timeup == "kill":
+                    # kapatılacak süreç yok: gecikme sonunda sunum biter (arayüz listeye döner)
+                    if not stop_ev.wait(kill_delay):
+                        self._emit("game:closed", {"manual": True})
+                # warn/return: sunum açık kalır; "Durdur" (stopGame) game:closed yayınlar
+            except Exception:
+                import traceback
+                self._log_exc("launchManual", traceback.format_exc())
+
+        threading.Thread(target=run, daemon=True).start()
+        return {"ok": True, "manual": True}
+
     def launchGame(self, gameId, exeIndex, minutes, opts=None):
         """opts (isteğe bağlı, eski 3 argümanlı çağrı da çalışır):
         {"number": Sunum programındaki sıra no, "mode": "light"|"dark" arayüz modu}
-        → oyun üstü süre şeridine iletilir."""
+        → oyun üstü süre şeridine iletilir. {"manual": True} → launchManual (oyun açılmaz)."""
+        if isinstance(opts, dict) and opts.get("manual"):
+            return self.launchManual(gameId, minutes, opts)
         if gameId not in self._games:
             return {"ok": False, "error": "Game not found"}
 
@@ -1434,8 +1289,13 @@ class JamDeckAPI:
             except (IndexError, TypeError, ValueError):
                 return {"ok": False, "error": "Geçersiz exe seçimi"}
             try:
+                # .exe doğrudan; .jar → javaw -jar; .love → love; .bat/.cmd → cmd /c
+                cmd = ORG.launch_command(exe_path)
+            except ORG.RuntimeMissing as e:
+                return {"ok": False, "error": "runtime_missing", "runtime": e.runtime}
+            try:
                 _allow_foreground()
-                proc = subprocess.Popen(exe_path, cwd=os.path.dirname(exe_path))
+                proc = subprocess.Popen(cmd, cwd=os.path.dirname(exe_path))
             except Exception as e:
                 return {"ok": False, "error": str(e)}
 
@@ -1481,6 +1341,8 @@ class JamDeckAPI:
         opts = opts if isinstance(opts, dict) else {}
         ov_number = _overlay_number(opts.get("number"))
         ov_mode = opts.get("mode") if opts.get("mode") in ("light", "dark") else resolve_ui_mode(cfg.get("theme"))
+        # "Süre bitti" mührünün altındaki "Sıradaki: 08 · Dash" (arayüz yerelleştirip verir); boşsa bayrak yok
+        ov_next = str(opts.get("next") or "").strip() or None
 
         try:
             total_secs = max(1, int(float(minutes) * 60))
@@ -1542,7 +1404,7 @@ class JamDeckAPI:
                         gate_title=(g.get("name") or "") if use_gate else None,
                         gate_dur=_fmt_minutes(total_secs, app_txt.get("min_unit") or "dk") if use_gate else None,
                         gate_hwnd=getattr(self, "_game_hwnd", None) if use_gate else None,
-                        strip=show_overlay))
+                        strip=show_overlay, next_text=ov_next))
                     overlay = subprocess.Popen(args, creationflags=flags)
                     self._active_overlay = overlay
                 except Exception:
@@ -1799,6 +1661,8 @@ class JamDeckAPI:
                 # NOT: Windows Firewall (LAN) kuralı KALDIRILDI — online oylama tünelden
                 # (localhost) çalışır, loopback firewall'dan muaf → inbound kurala gerek yok.
                 self._voting_info = res
+                # Sunum sıra numaraları (telefon/QR'da aynı numara görünsün)
+                self._push_presentation_numbers()
                 # if a game is already running, surface it immediately (name only)
                 if self._active_game_id and self._active_game_id in self._games:
                     g = self._games[self._active_game_id]
@@ -1928,11 +1792,96 @@ class JamDeckAPI:
         return {"ok": False}
 
     def getVotingStatus(self):
+        closed = self._vs_mod().load_voting_closed()
         if self._voting is not None and self._voting.is_running:
             info = dict(self._voting_info)
             info["running"] = True
+            info["closed"] = closed
             return info
-        return {"running": False}
+        return {"running": False, "closed": closed}
+
+    # ------------------------------------------------- sonuçlandırma = oylamayı kapat
+    def finalizeVoting(self):
+        """"Oylamayı kapat ve sonuçlandır": yeni oy alınmaz (sıralama tören sırasında
+        değişmez). Kalıcıdır (sunucu yeniden başlasa da kapalı kalır); reopenVoting açar."""
+        return self._set_voting_closed(True)
+
+    def reopenVoting(self):
+        return self._set_voting_closed(False)
+
+    def _set_voting_closed(self, closed):
+        try:
+            if self._voting is not None and self._voting.is_running:
+                self._voting.set_closed(closed)
+            else:
+                self._vs_mod().save_voting_closed(closed)
+            return {"ok": True, "closed": bool(closed)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
+    # ------------------------------------------------- sunum sırası (kalıcı)
+    @staticmethod
+    def _clean_order(order):
+        out, seen = [], set()
+        for gid in order if isinstance(order, list) else []:
+            if isinstance(gid, str) and gid and len(gid) <= 400 and gid not in seen:
+                seen.add(gid)
+                out.append(gid)
+            if len(out) >= 5000:
+                break
+        return out
+
+    def _effective_order(self, order=None):
+        """Arayüzle aynı kural: kayıtlı sıradaki oyunlar önce (o sırayla), son taramadaki
+        yeni oyunlar sona (tarama sırasıyla), artık olmayanlar düşer."""
+        if order is None:
+            order = ((self._load_config().get("presentation") or {}).get("order")) or []
+        scanned = [gid for gid in self._games.keys()]
+        present = set(scanned)
+        known = [gid for gid in self._clean_order(order) if gid in present]
+        ks = set(known)
+        return known + [gid for gid in scanned if gid not in ks]
+
+    def _push_presentation_numbers(self, order=None):
+        if self._voting is None or not self._voting.is_running:
+            return
+        try:
+            eff = self._effective_order(order)
+            teams = getattr(self, "_teams", {}) or {}
+            self._voting.set_numbers({gid: i + 1 for i, gid in enumerate(eff)},
+                                     teams={gid: teams.get(gid, "") for gid in eff})
+        except Exception:
+            pass
+
+    def setPresentationOrder(self, order, teams=None):
+        """Sunum programının düzenlenmiş sırasını kaydet ([] = varsayılan/tarama sırası).
+        Oylar oyun KİMLİĞİNE bağlıdır; sıra yalnız gösterilen numarayı değiştirir.
+        teams (isteğe bağlı): {oyun_id: takım} — telefon koçanında takım adı için."""
+        if isinstance(teams, dict):
+            self._teams = {str(k): str(v)[:200] for k, v in teams.items()
+                           if isinstance(v, str) and v.strip()}
+        clean = self._clean_order(order)
+        try:
+            cfg = self._load_config()
+            pres = cfg.get("presentation") if isinstance(cfg.get("presentation"), dict) else {}
+            pres["order"] = clean
+            cfg["presentation"] = pres
+            self.saveConfig(cfg)
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+        self._push_presentation_numbers(clean)
+        return {"ok": True, "order": clean}
+
+    def setUpcoming(self, gameId=None):
+        """Ara kart: iki sunum arasında "Sıradaki" oyun (telefon sayfası da gösterebilir)."""
+        if self._voting is None or not self._voting.is_running:
+            return {"ok": True, "pushed": False}
+        g = self._games.get(gameId) if gameId else None
+        try:
+            self._voting.set_upcoming({"id": gameId, "name": g.get("name") or gameId} if g else None)
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+        return {"ok": True, "pushed": True}
 
     def setVotingConfig(self, voting):
         # persist into the saved config + live-update the running server
@@ -2002,6 +1951,7 @@ class JamDeckAPI:
                 # surface the active game to the in-app screen (strip heavy cover)
                 res["current_game"] = {"id": cg["id"], "name": cg.get("name")} if cg else None
                 res["running"] = True
+                res["closed"] = bool(getattr(self._voting, "closed", False))
                 return res
             except Exception as e:
                 return {"error": str(e)}
@@ -2018,11 +1968,13 @@ class JamDeckAPI:
             srv = VotingServer()
             srv.config = cfg
             srv._load_votes()           # votes.json -> srv.votes (thread başlatmaz)
+            closed = self._vs_mod().load_voting_closed()
             if not srv.votes:
-                return {"games": [], "running": False, "current_game": None}
+                return {"games": [], "running": False, "current_game": None, "closed": closed}
             res = srv.get_results()
             res["running"] = False
             res["current_game"] = None
+            res["closed"] = closed
             return res
         except Exception as e:
             return {"games": [], "running": False, "current_game": None, "error": str(e)}
@@ -2134,7 +2086,10 @@ class JamDeckAPI:
         so leftover test votes can be wiped before an event starts."""
         if self._voting is not None and self._voting.is_running:
             try:
-                return self._voting.reset_votes()
+                res = self._voting.reset_votes()
+                if res.get("ok"):
+                    self._set_voting_closed(False)   # temiz sayfa: oylama yeniden açık
+                return res
             except Exception as e:
                 return {"ok": False, "error": str(e)}
         # server stopped: clear the persisted file directly
@@ -2147,6 +2102,7 @@ class JamDeckAPI:
                 f.write("[]")
         except IOError as e:
             return {"ok": False, "error": str(e)}
+        self._set_voting_closed(False)
         return {"ok": True}
 
     # ------------------------------------------------------------- güncelleme

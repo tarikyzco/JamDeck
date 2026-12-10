@@ -40,6 +40,25 @@ ACCESS_FILE = os.path.join(DATA_DIR, "access.json")
 # Admin ek puanları (oylardan AYRI; "Oylamayı Sıfırla" silmez):
 # {game_id: {"points": >=0 (100 üzerinden), "note": str, "name": str}}
 BONUS_FILE = os.path.join(DATA_DIR, "bonus.json")
+# Oylama durumu: {"closed": bool} — "Oylamayı kapat ve sonuçlandır" kalıcıdır (uygulama /
+# sunucu yeniden başlasa da kapalı kalır); "Oylamayı yeniden aç" ya da oyları sıfırlamak açar.
+VOTING_STATE_FILE = os.path.join(DATA_DIR, "voting_state.json")
+
+
+def load_voting_closed():
+    try:
+        with open(VOTING_STATE_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return bool(isinstance(data, dict) and data.get("closed"))
+    except (OSError, ValueError):
+        return False
+
+
+def save_voting_closed(closed):
+    tmp = f"{VOTING_STATE_FILE}.{threading.get_ident()}.tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump({"closed": bool(closed)}, f)
+    os.replace(tmp, VOTING_STATE_FILE)
 
 
 # bonus.json oku-değiştir-yaz kilidi: pywebview köprü çağrıları ayrı thread'lerde
@@ -332,6 +351,10 @@ class VotingServer:
         self.access = {"codes": {}, "authorized": {}, "names": {}}
         self._rate = {}  # ip -> [timestamps] for per-IP rate limiting
         self.brand = {}  # {jamName, colors, radius, glow} — voter sayfası teması
+        self.closed = False      # sonuçlandırıldı → yeni oy kabul edilmez (kalıcı: VOTING_STATE_FILE)
+        self.numbers = {}        # oyun id -> Sunum programındaki sıra no (telefonda aynı numara)
+        self.teams = {}          # oyun id -> takım/geliştirici adı (telefon koçanı)
+        self.upcoming = None     # ara kart: {"id","name"} iki sunum arasında sıradaki oyun
 
     def start(self, port=8770, config=None, brand=None):
         if config is None:
@@ -367,6 +390,7 @@ class VotingServer:
         self._load_votes()
         self._load_access()
         self._sync_codes()
+        self.closed = load_voting_closed()
 
         # 127.0.0.1'e bind: online oylama Tailscale Funnel ile localhost'tan servis edilir.
         # 0.0.0.0 (tüm arayüzler) Windows güvenlik duvarı pop-up'ını tetikler; bu pop-up
@@ -471,6 +495,30 @@ class VotingServer:
                 if gid not in self.launched_games:
                     self.launched_order.append(gid)
                 self.launched_games[gid] = game.get("name", gid)
+        self._bump()
+
+    def set_closed(self, closed):
+        """Oylamayı kapat (True) / yeniden aç (False). Kapalıyken /api/vote 'closed' döner."""
+        save_voting_closed(closed)
+        self.closed = bool(closed)
+        self._bump()
+
+    def set_numbers(self, numbers, teams=None):
+        """Sunum sıra numaraları {oyun_id: no} (+ isteğe bağlı takım adları {oyun_id: takım}).
+        Oylar kimliğe bağlıdır; bu yalnız gösterimdir."""
+        if teams is not None:
+            self.teams = {str(k): str(v)[:200] for k, v in teams.items() if v}
+        clean = {}
+        for gid, n in (numbers or {}).items():
+            try:
+                clean[str(gid)] = int(n)
+            except (TypeError, ValueError):
+                continue
+        self.numbers = clean
+        self._bump()
+
+    def set_upcoming(self, game):
+        self.upcoming = game if (game and game.get("id")) else None
         self._bump()
 
     def set_config(self, config):
@@ -1607,16 +1655,28 @@ class VotingServer:
                     game_data = None
                     with server._lock:
                         cg = server.current_game
+                    nums = server.numbers
                     if cg:
                         game_data = {"id": cg["id"], "name": cg["name"]}
                         if cg.get("cover"):
                             game_data["cover"] = cg["cover"]
+                        if cg["id"] in nums:
+                            game_data["no"] = nums[cg["id"]]
                     cats = [{"id": c["id"], "label": c["label"]}
                             for c in server.config.get("categories", [])
                             if c.get("enabled", True)]
                     with server._lock:
-                        games_list = [{"id": gid, "name": server.launched_games[gid]}
+                        teams = server.teams
+                        games_list = [dict({"id": gid, "name": server.launched_games[gid]},
+                                           **({"no": nums[gid]} if gid in nums else {}),
+                                           **({"team": teams[gid]} if teams.get(gid) else {}))
                                       for gid in server.launched_order]
+                    up = server.upcoming
+                    upcoming = None
+                    if up and not (cg and cg.get("id") == up.get("id")):
+                        upcoming = {"id": up["id"], "name": up.get("name") or up["id"]}
+                        if up["id"] in nums:
+                            upcoming["no"] = nums[up["id"]]
                     self._send_json({
                         "ok": True,
                         "group": group,
@@ -1630,6 +1690,8 @@ class VotingServer:
                         "access": access,
                         "authed": authed,
                         "full": full,
+                        "closed": bool(server.closed),
+                        "upcoming": upcoming,
                     }, etag=etag, poll_ms=pms)
                     return
 
@@ -1729,6 +1791,10 @@ class VotingServer:
                     grp_cfg = groups_config.get(group, {})
                     if not grp_cfg.get("enabled", True):
                         self._send_json({"ok": False, "error": "group disabled"}, 403)
+                        return
+                    # sonuçlandırıldı: oylama kapalı → sıralama tören sırasında değişmez
+                    if server.closed:
+                        self._send_json({"ok": False, "error": "closed"}, 409)
                         return
                     game_id = data.get("game_id")
                     scores = data.get("scores")

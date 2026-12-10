@@ -303,10 +303,114 @@ def _itch_url_label(url):
         return url[:60]
 
 
+_ITCH_SLUG_RE = re.compile(r"^[A-Za-z0-9_\-]+$")
+_URL_JUNK_RE = re.compile(r"[​⁠﻿\s]+")
+_JAM_EXAMPLE = "https://itch.io/jam/gmtk-2024"
+
+
+def check_itch_url(raw):
+    """Kullanıcının yapıştırdığı adresi itch-dl'a vermeden ÖNCE denetle ve temizle.
+
+    Dönüş: {"ok": True, "url": temiz_adres, "kind": "jam" | "game" | "file"} ya da
+           {"ok": False, "error": kod, "message": kullanıcıya dönük metin}.
+
+    Neden: itch-dl her itch.io adresini kabul eder — etiket/tarama sayfası (/games/...)
+    binlerce oyunu RSS sayfalarını sonuna dek gezip indirir, geliştirici sayfası onun TÜM
+    oyunlarını, /my-purchases satın alınan her şeyi indirir. Şemasız ("itch.io/jam/x") ya da
+    büyük harfli ("HTTPS://", "ITCH.IO") adreste ise traceback ile düşer. JamDeck jam aracıdır:
+    jam sayfası (ve geç gelen tek oyun için oyun sayfası) kabul edilir; sorgu/çapa/alt yol
+    (/entries?sort=..#top, /rate/123) atılır."""
+    plain = str(raw or "").strip().strip("\"'<>").strip()
+    # itch-dl yerel bir entries.json / URL listesi dosyasını da kabul eder (çevrimdışı yedek yol)
+    if plain and os.path.isfile(plain):
+        return {"ok": True, "url": plain, "kind": "file"}
+    s = _URL_JUNK_RE.sub("", plain).strip("\"'<>")
+    if not s:
+        return {"ok": False, "error": "empty_url",
+                "message": f"Paste the jam link first (for example {_JAM_EXAMPLE})."}
+    if not re.match(r"^[A-Za-z][A-Za-z0-9+.\-]*://", s):
+        s = "https://" + s.lstrip("/")
+    from urllib.parse import urlsplit
+    try:
+        u = urlsplit(s)
+        host = (u.hostname or "").lower().rstrip(".")
+    except ValueError:
+        u, host = None, ""
+    if u is None or u.scheme.lower() not in ("http", "https") or not host:
+        return {"ok": False, "error": "bad_url",
+                "message": f"This does not look like a web link. Paste the jam page address, e.g. {_JAM_EXAMPLE}."}
+    if host.startswith("www."):
+        host = host[4:]
+    parts = [p for p in u.path.split("/") if p]
+    if host == "itch.io":
+        if parts and parts[0].lower() == "jam":
+            if len(parts) >= 2 and _ITCH_SLUG_RE.match(parts[1]):
+                return {"ok": True, "url": f"https://itch.io/jam/{parts[1]}", "kind": "jam"}
+            return {"ok": False, "error": "bad_url",
+                    "message": f"The jam link is incomplete — it must name the jam, e.g. {_JAM_EXAMPLE}."}
+        return {"ok": False, "error": "not_jam",
+                "message": ("This itch.io link is not a game jam page (it could download unrelated "
+                            f"games). Paste the jam page address, e.g. {_JAM_EXAMPLE}.")}
+    if host.endswith(".itch.io") and _ITCH_SLUG_RE.match(host[:-len(".itch.io")] or "-"):
+        if parts and _ITCH_SLUG_RE.match(parts[0]):
+            return {"ok": True, "url": f"https://{host}/{parts[0]}", "kind": "game"}
+        return {"ok": False, "error": "not_jam",
+                "message": ("This is a creator's page — it would download ALL of their games. "
+                            f"Paste the jam page address instead, e.g. {_JAM_EXAMPLE}.")}
+    return {"ok": False, "error": "not_itch",
+            "message": f"This is not an itch.io link. Paste the jam page address, e.g. {_JAM_EXAMPLE}."}
+
+
+# itch-dl'ın düştüğü durumlar → (kod, kullanıcıya dönük metin). Sıra önemli: 429 RetryError
+# metninde "Max retries exceeded" de geçer → ağ hatasından ÖNCE yakalanmalı.
+_ITCH_FAILURES = (
+    (re.compile(r"No URLs to download", re.I), "no_entries",
+     "This jam has no public entries yet — there is nothing to download."),
+    (re.compile(r"did not provide an API key", re.I), "no_key",
+     "An itch.io API key is required. Create one at itch.io → Settings → API keys and paste it here."),
+    (re.compile(r"API key appears to be invalid", re.I), "bad_key",
+     "itch.io rejected the API key. Check that it was copied completely (itch.io → Settings → API keys)."),
+    (re.compile(r"too many 429|:\s*429\b|\b429 Too Many", re.I), "rate_limited",
+     "itch.io is limiting requests right now (HTTP 429). Wait a few minutes and try again."),
+    (re.compile(r"Cloudflare challenge", re.I), "cloudflare",
+     "itch.io answered with a Cloudflare check instead of the jam page. Open itch.io in a browser, wait a while and try again."),
+    (re.compile(r"game jam (?:site|entries list):\s*404\b", re.I), "jam_not_found",
+     "Jam not found (HTTP 404). Check the jam link — open it in a browser to make sure it exists."),
+    (re.compile(r"too many 5\d\d|:\s*5\d\d\b", re.I), "itch_unavailable",
+     "itch.io is not responding properly right now (server error). Try again in a few minutes."),
+    (re.compile(r"did not contain the Game Jam ID", re.I), "not_jam_page",
+     "That page did not look like an itch.io jam page. Check the jam link."),
+    (re.compile(r"game jam (?:site|entries list):\s*(\d{3})", re.I), "http_error",
+     "itch.io refused the request ({0}). Check the jam link and try again."),
+    (re.compile(r"JSONDecodeError|Expecting (?:value|',' delimiter|property name)|Unterminated string|valid itch\.io jam JSON", re.I),
+     "bad_response", "itch.io sent an incomplete entry list (the connection may have dropped). Try again."),
+    (re.compile(r"Timeout|timed out", re.I), "network_timeout",
+     "itch.io did not answer in time. Check the internet connection and try again."),
+    (re.compile(r"ConnectionError|Max retries exceeded|NameResolution|getaddrinfo|Failed to establish", re.I),
+     "network", "Could not reach itch.io. Check the internet connection and try again."),
+    (re.compile(r"Cannot handle path or URL|Unknown domain|Incomplete game jam URL|does not understand", re.I),
+     "bad_url", f"The jam link could not be understood. Paste the jam page address, e.g. {_JAM_EXAMPLE}."),
+)
+
+
+def classify_itch_failure(text):
+    """itch-dl hata metni → (kod, mesaj). Tanınmazsa ("itch_dl_failed", ham metin)."""
+    t = str(text or "")
+    for rx, code, msg in _ITCH_FAILURES:
+        m = rx.search(t)
+        if m:
+            return code, msg.format(*(m.groups() or ("",)))
+    return "itch_dl_failed", ("Download stopped: " + t.strip())[:300]
+
+
 _ANSI_RE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]|\x1b[@-_]")
 _CTRL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
 _TQDM_RE = re.compile(r"^(?P<desc>.*?):\s*(?P<pct>\d+)%\|")
 _LOGPFX_RE = re.compile(r"(?=INFO:root:|WARNING:root:|ERROR:root:)")
+# traceback'in son satırı: "itch_dl.utils.ItchDownloadError: ...", "requests.exceptions.ReadTimeout: ..."
+_EXC_LINE_RE = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:Error|Exception|Timeout|Exit|Interrupt)(?::|$)")
+# itch-dl'ın traceback'siz çıkış (sys.exit) metinleri
+_PLAIN_FAIL_RE = re.compile(r"^(?:No URLs to download|You did not provide an API key|Provided API key appears to be invalid)")
 
 
 class ItchProgressParser:
@@ -329,6 +433,30 @@ class ItchProgressParser:
         self.speed = ""
         self.name = ""
         self.skipped = False
+        # Hata yakalama: itch-dl düşünce traceback'i satır satır konsola dökülüyordu (her çerçeve
+        # ayrı "info" satırı + sonda anlamsız "exited with code 1"). Traceback TOPLANIR (app.log'a
+        # yazılsın diye), konsola tek, anlaşılır hata satırı gider. error = {"code","message","detail"}.
+        self.error = None
+        self.traceback = []
+        self._in_tb = False
+        self._exc = None          # traceback'in son istisna satırı
+        self._cloudflare = False
+
+    def _fail(self, detail):
+        code, msg = classify_itch_failure(detail)
+        if code == "http_error" and self._cloudflare:
+            code, msg = classify_itch_failure("Cloudflare challenge")
+        self.error = {"code": code, "message": msg, "detail": str(detail)[:500]}
+        return [("log", {"channel": "download", "level": "error", "line": msg})]
+
+    def finish(self):
+        """Süreç bitti: yarım kalan traceback'i tek hata satırına çevir."""
+        if self._in_tb or self._exc:
+            self._in_tb = False
+            exc, self._exc = self._exc, None
+            if exc:
+                return self._fail(exc)
+        return []
 
     def _progress(self, skipped=None):
         if skipped is not None:
@@ -352,7 +480,23 @@ class ItchProgressParser:
 
     def _line(self, line):
         out = []
+        if line.startswith("Traceback (most recent call last)"):
+            self._in_tb = True
+            self.traceback.append(line)
+            return out
         bar = _TQDM_RE.match(line)
+        if self._in_tb:
+            if not (bar or re.match(r"(INFO|WARNING|ERROR):root:", line)):
+                self.traceback.append(line)
+                if _EXC_LINE_RE.match(line):
+                    self._exc = line
+                return out
+            out.extend(self.finish())   # traceback bitti, normal çıktı sürüyor
+        if "Cloudflare challenge" in line:
+            self._cloudflare = True
+        if _PLAIN_FAIL_RE.search(line):
+            out.extend(self._fail(line))
+            return out
         if bar:
             desc = bar.group("desc").strip()
             spd = re.search(r"(\d+(?:\.\d+)?\s*[kKMGT]?i?B/s)", line)
@@ -771,10 +915,28 @@ class JamDeckAPI:
 
     # ------------------------------------------------------------------ download
 
+    # Liste aşamasında (ilk oyun başlamadan) itch-dl bu kadar saniye susarsa uyar. itch-dl'ın
+    # jam sayfası / entries.json / profil isteklerinde zaman aşımı YOK (bağlantı takılırsa sonsuza
+    # dek bekler) ve 429/5xx'te sessizce ~4 dk geri çekilir (0+20+40+80+120 s) — kullanıcı
+    # "dondu" sanmasın, iptal edebileceğini bilsin.
+    _DL_STALL_WARN_SECS = 45
+
     def startDownload(self, url, apiKey):
         self._cancel_dl = False
 
+        def fail(code, message):
+            self._emit("log", {"channel": "download", "level": "error", "line": message})
+            self._emit("download:done", {"ok": False, "error": code, "message": message})
+
         def run():
+            chk = check_itch_url(url)
+            if not chk["ok"]:
+                return fail(chk["error"], chk["message"])
+            key = str(apiKey or "").strip()
+            if not key:
+                return fail(*classify_itch_failure("You did not provide an API key"))
+            clean_url = chk["url"]
+
             cfg = self._load_config()
             games_dir = cfg.get("paths", {}).get("gamesDir", str(Path.home() / "JamGames"))
             os.makedirs(games_dir, exist_ok=True)
@@ -782,15 +944,16 @@ class JamDeckAPI:
             # itch-dl GÖMÜLÜ: frozen exe'de kendimizi "__itch-dl__" ile yeniden çağırırız
             # (bundled itch_dl + infobox yaması); dev'de de main.py "__itch-dl__" kullanırız.
             if getattr(sys, "frozen", False):
-                cmd = [sys.executable, "__itch-dl__", url, "--api-key", apiKey]
+                cmd = [sys.executable, "__itch-dl__", clean_url, "--api-key", key]
             else:
                 # dev'de de main.py üzerinden: aynı koruma (bilinmeyen satır atlama) geçerli olsun
                 main_py = str(APP_DIR.parent / "main.py")
-                cmd = [sys.executable, main_py, "__itch-dl__", url, "--api-key", apiKey]
+                cmd = [sys.executable, main_py, "__itch-dl__", clean_url, "--api-key", key]
 
-            self._emit("log", {"channel": "download", "level": "info", "line": f"Connecting to {url}…"})
+            self._emit("log", {"channel": "download", "level": "info", "line": f"Connecting to {clean_url}…"})
 
             flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+            parser = ItchProgressParser()
             try:
                 # Force UTF-8 decoding of itch-dl's output — game titles/progress
                 # bars contain non-ASCII bytes that the Windows default codec
@@ -802,13 +965,39 @@ class JamDeckAPI:
                     creationflags=flags, cwd=games_dir,
                 )
                 self._active_process = proc
-                parser = ItchProgressParser()
+                if self._cancel_dl:
+                    # iptal, süreç kaydedilmeden ÖNCE geldi → cancelDownload onu göremedi
+                    try:
+                        proc.terminate()
+                    except Exception:
+                        pass
 
-                for raw in proc.stdout:
-                    if self._cancel_dl:
-                        break
-                    for ev, payload in parser.feed(raw):
-                        self._emit(ev, payload)
+                last_out = [time.monotonic()]
+                stop_watch = threading.Event()
+
+                def watch_stall():
+                    warned_at = None
+                    while not stop_watch.wait(0.25):
+                        if parser.index or self._cancel_dl:
+                            return          # oyunlar inmeye başladı / iptal: liste aşaması bitti
+                        quiet = time.monotonic() - last_out[0]
+                        limit = self._DL_STALL_WARN_SECS
+                        if quiet >= limit and (warned_at is None or quiet - warned_at >= limit * 2):
+                            warned_at = quiet
+                            self._emit("log", {"channel": "download", "level": "warning", "line": (
+                                f"No answer from itch.io for {int(quiet)} s — the network is slow or "
+                                "itch.io is limiting requests. Still waiting; you can cancel and retry later.")})
+
+                threading.Thread(target=watch_stall, daemon=True).start()
+                try:
+                    for raw in proc.stdout:
+                        last_out[0] = time.monotonic()
+                        if self._cancel_dl:
+                            break
+                        for ev, payload in parser.feed(raw):
+                            self._emit(ev, payload)
+                finally:
+                    stop_watch.set()
 
                 if self._cancel_dl:
                     # kullanıcı iptal etti: süreci kapat, "hata" değil "iptal" bildir
@@ -821,6 +1010,10 @@ class JamDeckAPI:
                     return
 
                 proc.wait()
+                for ev, payload in parser.finish():
+                    self._emit(ev, payload)
+                if parser.traceback:
+                    self._log_exc("itch-dl", "\n".join(parser.traceback))
                 if self._cancel_dl:
                     self._emit("download:done", {"ok": False, "cancelled": True})
                     return
@@ -831,6 +1024,9 @@ class JamDeckAPI:
                     # organizeFiles kendi thread'ini açar ve aynı "organize" log
                     # kanalına yazar; bitince organize:done yayınlar.
                     self.organizeFiles()
+                elif parser.error:
+                    self._emit("download:done", {"ok": False, "error": parser.error["code"],
+                                                 "message": parser.error["message"]})
                 else:
                     self._emit("log", {"channel": "download", "level": "error",
                                        "line": f"itch-dl exited with code {proc.returncode}"})
@@ -1026,10 +1222,12 @@ class JamDeckAPI:
                 if len(exe_name) >= 3 and exe_name.lower() not in ("game", "start", "play"):
                     game_name = exe_name
             meta = info.get("meta") or {}
-            if isinstance(meta.get("title"), str) and meta["title"]:
-                game_name = meta["title"]
-            if isinstance(meta.get("author"), str) and meta["author"]:
-                clean = meta["author"]
+            meta_title = ORG.clean_meta_text(meta.get("title"))
+            if meta_title:
+                game_name = meta_title
+            team = ORG.meta_team(meta)
+            if team:
+                clean = team
             if ov.get("game"):
                 game_name = ov["game"]
             if ov.get("team"):
@@ -1531,7 +1729,9 @@ class JamDeckAPI:
                 return
             if not found and (stop_ev.is_set() or proc.poll() is not None):
                 if not stop_ev.is_set():
-                    self._emit("game:closed", {})
+                    # oyun penceresi hiç açılmadan süreç bitti (çöktü / eksik DLL / anında çıktı):
+                    # arayüz bunu normal "bitti" sanıp oyunu "sunuldu" işaretliyordu → failed bayrağı
+                    self._emit("game:closed", {"failed": True})
                 kill_own_overlay()
                 cleanup_web()
                 if gate_dir:
@@ -1918,6 +2118,20 @@ class JamDeckAPI:
                 self._voting_info = res
                 # Sunum sıra numaraları (telefon/QR'da aynı numara görünsün)
                 self._push_presentation_numbers()
+                # uygulama yeniden açıldı: kalıcı sunum ilerlemesindeki (presentation.presented)
+                # oyunlar telefon oy listesine geri gelsin (oy almamış olsalar da)
+                try:
+                    saved = [g for g in (((full_cfg.get("presentation") or {}).get("presented")) or [])
+                             if isinstance(g, str) and g]
+                    pres = set(saved)
+                    if pres:
+                        # oyunlar henüz taranmadıysa (_games boş) kayıtlı sırayla; adlar taramadan gelir
+                        ids = [gid for gid in self._effective_order() if gid in pres] or saved
+                        self._voting.add_presented(
+                            [{"id": gid, "name": (self._games.get(gid) or {}).get("name") or gid}
+                             for gid in ids])
+                except Exception:
+                    pass
                 # if a game is already running, surface it immediately (name only)
                 if self._active_game_id and self._active_game_id in self._games:
                     g = self._games[self._active_game_id]
@@ -2273,12 +2487,8 @@ class JamDeckAPI:
                     try:
                         with open(mp, "r", encoding="utf-8") as mf:
                             md = json.load(mf)
-                        author = md.get("author")
-                        if isinstance(author, dict):
-                            team = author.get("author", "") or ""
-                        elif isinstance(author, str):
-                            team = author
-                        elif isinstance(md.get("authors"), dict):
+                        team = ORG.meta_team(md)
+                        if not team and isinstance(md.get("authors"), dict):
                             team = ", ".join(md["authors"].keys())
                         url = md.get("url") or md.get("game_url") or ""
                     except Exception:

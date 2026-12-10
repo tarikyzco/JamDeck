@@ -7,6 +7,7 @@ Content-Type + Content-Encoding so builds load offline.
 """
 import os
 import mimetypes
+import socket
 import threading
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -54,7 +55,14 @@ def _content_encoding(path):
 
 
 class _ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
-    allow_reuse_address = True
+    # Windows: SO_REUSEADDR meşgul porta ikinci bind'e izin verir → münhasır bağlan
+    # (bkz. voting_server.ThreadingHTTPServer; tests/port_busy_test.py)
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
     daemon_threads = True
 
 

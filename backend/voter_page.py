@@ -325,6 +325,7 @@ body[data-state="vote"] .nav-live:not([hidden]){display:flex}
 .status{font-size:13.5px; font-weight:600; margin:-2px 0 10px; color:var(--muted); text-align:center}
 .status:empty{display:none}
 .status.ok{color:var(--ok)}
+.status.err{color:var(--bad)}
 
 /* kaydırınca: üstte ince koçan (numara + ad + ilerleme) */
 .mini{position:fixed; left:0; right:0; top:0; z-index:20; display:flex; align-items:center; gap:12px; max-width:480px; margin:0 auto;
@@ -705,10 +706,25 @@ try{ votedScores=JSON.parse(localStorage.getItem(VOTED_KEY)||'{}')||{}; }catch(e
 const VOTED_TS_KEY='jamdeck_voted_ts_'+TOKEN;
 let votedAt={};
 try{ votedAt=JSON.parse(localStorage.getItem(VOTED_TS_KEY)||'{}')||{}; }catch(e){ votedAt={}; }
+function persistVoted(){
+  try{ localStorage.setItem(VOTED_KEY,JSON.stringify(votedScores)); localStorage.setItem(VOTED_TS_KEY,JSON.stringify(votedAt)); }catch(e){}
+}
 function saveVoted(gid,scores){
   votedScores[gid]=Object.assign({},scores);
   votedAt[gid]=Date.now();
-  try{ localStorage.setItem(VOTED_KEY,JSON.stringify(votedScores)); localStorage.setItem(VOTED_TS_KEY,JSON.stringify(votedAt)); }catch(e){}
+  persistVoted();
+}
+/* sunucunun KABUL ettiği son puanlar (oyun → puanlar). Kuyruktaki oy kalıcı olarak reddedilirse
+   (bağlantı koptu, bu arada oylama kapandı vb.) yerel kayıt buna geri döner: telefon sayılmayan oyu
+   "kaydedildi" diye göstermez. */
+const ACKED_KEY='jamdeck_acked_'+TOKEN;
+let ackedScores={};
+try{ ackedScores=JSON.parse(localStorage.getItem(ACKED_KEY)||'{}')||{}; }catch(e){ ackedScores={}; }
+function saveAcked(gid,scores){ ackedScores[gid]=Object.assign({},scores); try{ localStorage.setItem(ACKED_KEY,JSON.stringify(ackedScores)); }catch(e){} }
+function revertVoted(gid){
+  if(ackedScores[gid]) votedScores[gid]=Object.assign({},ackedScores[gid]);
+  else { delete votedScores[gid]; delete votedAt[gid]; }
+  persistVoted();
 }
 function applySelectionFor(g){
   resetSelection();
@@ -847,14 +863,16 @@ try{ outbox=JSON.parse(localStorage.getItem(OUTBOX_KEY)||'{}')||{}; }catch(e){ o
 function saveOutbox(){ try{ localStorage.setItem(OUTBOX_KEY,JSON.stringify(outbox)); }catch(e){} }
 function pendingCount(){ return Object.keys(outbox).length; }
 function setStatus(msg,cls){ const st=document.getElementById('status'); if(st){ st.textContent=txt(msg); st.className='status'+(cls?(' '+cls):''); } }
+let _lostVote=false;   // son kuyruk turunda kalıcı olarak reddedilen oy var mı
 function reflectDelivery(){
+  if(_lostVote){ setStatus(S.vote_lost||S.err_generic,'err'); return; }
   if(pendingCount()>0){ setStatus(S.vote_sending||'gönderiliyor…',''); }
   else { setStatus(S.vote_saved,'ok'); setTimeout(function(){ if(pendingCount()===0) setStatus('',''); },3000); }
 }
 function enqueueVote(game_id,scores){
   saveVoted(game_id,scores);
   outbox[game_id]={scores:scores,ts:Date.now()};
-  saveOutbox();
+  saveOutbox(); _lostVote=false;
   updateNav();
   setStatus(S.vote_sending||'gönderiliyor…','');
   flushOutbox();   // hemen dene
@@ -868,11 +886,16 @@ async function flushOutbox(){
       try{
         const resp=await fetch('/api/vote',{method:'POST',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({t:TOKEN,game_id:gid,scores:item.scores,voter:voterId})});
-        if(resp.status===200){ delete outbox[gid]; saveOutbox(); continue; }
+        if(resp.status===200){ saveAcked(gid,item.scores); delete outbox[gid]; saveOutbox(); continue; }
         // KALICI ret (full/need_access/unknown_game…) → kuyruktan düş; sonsuz denenmesin
         let err=''; try{ err=(await resp.json()).error||''; }catch(e){}
         if(['closed','full','need_access','unknown_game','group disabled','invalid token','missing token','invalid score','no valid scores','missing fields','invalid json','bad_voter'].indexOf(err)>=0){
           delete outbox[gid]; saveOutbox();
+          // sayılmadı: "Oy kaydedildi" deme, pusulayı sunucunun kabul ettiği son hâle döndür
+          revertVoted(gid); _lostVote=true;
+          const g=displayed();
+          if(g&&g.id===gid){ editing=false; submitted=!!votedScores[gid]; applySelectionFor(g); updateSubmit(); updateProgress(); }
+          updateNav();
         }
         // 429/5xx/diğer GEÇİCİ → bırak, sonraki turda yeniden denenir
       }catch(e){ /* ağ hatası / 502 → bırak, yeniden denenir */ }

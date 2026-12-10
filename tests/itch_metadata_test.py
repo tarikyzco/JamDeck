@@ -13,6 +13,7 @@ import time
 import tempfile
 import zipfile
 
+os.environ["LOCALAPPDATA"] = tempfile.mkdtemp(prefix="jd_meta_")   # gerçek %LOCALAPPDATA%\JamDeck'e dokunma
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from backend.api import JamDeckAPI  # noqa: E402
 

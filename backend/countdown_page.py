@@ -7,6 +7,8 @@ live in any open tab/OBS source. `?transparent=1` clears the background
 for stream overlays.
 """
 import json
+import os
+import socket
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from socketserver import ThreadingMixIn
@@ -15,7 +17,14 @@ DEFAULT_PORT = 8771
 
 
 class _ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
-    allow_reuse_address = True
+    # Windows: SO_REUSEADDR meşgul porta ikinci bind'e izin verir → münhasır bağlan
+    # (bkz. voting_server.ThreadingHTTPServer; tests/port_busy_test.py)
+    allow_reuse_address = os.name != "nt"
+
+    def server_bind(self):
+        if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
     daemon_threads = True
 
 

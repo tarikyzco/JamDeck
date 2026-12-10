@@ -959,6 +959,34 @@ def read_metadata(folder):
         return None
 
 
+_INVISIBLE_RE = re.compile(r"[​⁠﻿­]")   # ZWSP, word-joiner, BOM, soft hyphen
+_MULTI_AUTHORS = "Multiple authors"   # itch-dl birden çok yazarlı oyunlarda author'a bunu yazar
+
+
+def clean_meta_text(value):
+    """metadata.json metni → ekranda gösterilecek tek satır. itch başlıklarında gerçekten
+    görülen görünmez karakterler (GMTK 2024: '\\u200bDouble Bowl Seven', 'ScaleShift\\u200b')
+    sıralamayı ve hizalamayı bozar; ZWJ/ZWNJ (emoji dizileri, Farsça) KORUNUR."""
+    if not isinstance(value, str):
+        return ""
+    return " ".join(_INVISIBLE_RE.sub("", value).split())
+
+
+def meta_team(meta):
+    """Takım adı: author; itch-dl takım oyunlarında 'Multiple authors' yazar ve gerçek adları
+    extra.authors'a koyar → sahnede/listede 'Multiple authors' yerine adlar gösterilir."""
+    if not isinstance(meta, dict):
+        return ""
+    author = clean_meta_text(meta.get("author"))
+    extra = meta.get("extra") if isinstance(meta.get("extra"), dict) else {}
+    authors = extra.get("authors")
+    if isinstance(authors, dict) and (not author or author == _MULTI_AUTHORS):
+        names = [n for n in (clean_meta_text(k) for k in authors) if n]
+        if names:
+            return ", ".join(names)
+    return author
+
+
 def _has_content(folder, exclude=()):
     """Yan dosya/işaret dışında bir şey var mı."""
     try:

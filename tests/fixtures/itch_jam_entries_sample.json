@@ -1,0 +1,282 @@
+{
+ "generated_on": 1796939502.727,
+ "jam_games": [
+  {
+   "created_at": "2021-07-12 18:39:01",
+   "game": {
+    "user": {
+     "name": "Mehmet",
+     "id": 4474271,
+     "url": "https://mehmetsirinyilmaz.itch.io"
+    },
+    "title": "Amansız Patron : Robot Fabrikası",
+    "short_text": "Üretim sisteminde sürekli sistem hataları çıkan fabrikadaki işini koru !",
+    "platforms": [
+     "windows",
+     "osx",
+     "linux",
+     "android"
+    ],
+    "url": "https://mehmetsirinyilmaz.itch.io/amansizpatron",
+    "gif_cover": "https://img.itch.zone/aW1nLzY0OTI2MzIuZ2lm/original/Tl%2BTwj.gif",
+    "id": 1122078,
+    "cover": "https://img.itch.zone/aW1nLzY0OTI2MzIuZ2lm/315x250%23c/ErmOca.gif",
+    "cover_color": "#1e1e3a"
+   },
+   "rating_count": 64,
+   "coolness": 32,
+   "id": 236402,
+   "url": "/jam/magara-jam-3/rate/1122078"
+  },
+  {
+   "created_at": "2021-07-11 09:09:06",
+   "game": {
+    "user": {
+     "name": "Seyid",
+     "id": 4540773,
+     "url": "https://seyid.itch.io"
+    },
+    "title": "VIRUS",
+    "url": "https://seyid.itch.io/virus",
+    "cover": "",
+    "id": 1120321,
+    "short_text": "Link:https://scratch.mit.edu/projects/552119977/",
+    "empty_cover_icon": "icon-cover-game"
+   },
+   "rating_count": 5,
+   "id": 234582,
+   "coolness": 0,
+   "url": "/jam/magara-jam-3/rate/1120321"
+  },
+  {
+   "created_at": "2024-08-20 15:18:05",
+   "game": {
+    "cover": "https://img.itch.zone/aW1nLzE5NDE0NDI2LmdpZg==/315x250%23c/MiMRog.gif",
+    "title": "Horizons: The End Of Words 🌌",
+    "price": "$6",
+    "cover_color": "#201973",
+    "url": "https://punkcake.itch.io/horizons",
+    "user": {
+     "name": "PUNKCAKE Délicieux 🥞",
+     "id": 4493696,
+     "url": "https://punkcake.itch.io"
+    },
+    "short_text": "Cosmic word game 🌠 GMTK Jam 2024",
+    "id": 2913040,
+    "gif_cover": "https://img.itch.zone/aW1nLzE5NDE0NDI2LmdpZg==/original/2d%2FSg6.gif",
+    "platforms": [
+     "windows",
+     "osx",
+     "linux"
+    ]
+   },
+   "rating_count": 32,
+   "id": 583936,
+   "coolness": 8,
+   "field_responses": [
+    "29768:2"
+   ],
+   "url": "/jam/gmtk-2024/rate/2913040"
+  },
+  {
+   "created_at": "2024-08-20 16:40:27",
+   "game": {
+    "id": 2914774,
+    "cover": "https://img.itch.zone/aW1nLzE3NDM4ODM0LnBuZw==/315x250%23c/ol%2Fr5a.png",
+    "url": "https://mokadevs.itch.io/mice-dice",
+    "title": "Mice & Dice",
+    "short_text": "Cheat at gambling and don't play dice.",
+    "platforms": [
+     "windows",
+     "web"
+    ],
+    "cover_color": "#69504c",
+    "user": {
+     "name": "mokadevs",
+     "id": 2144276,
+     "url": "https://mokadevs.itch.io"
+    }
+   },
+   "rating_count": 165,
+   "id": 585924,
+   "coolness": 0,
+   "field_responses": [
+    "29768:2"
+   ],
+   "url": "/jam/gmtk-2024/rate/2914774"
+  },
+  {
+   "created_at": "2024-08-20 16:56:02",
+   "game": {
+    "cover": "https://img.itch.zone/aW1nLzE3NDM4NDQwLmdpZg==/315x250%23c/K%2FY8Wm.gif",
+    "title": "That Time I Got Reincarnated as a Panda and had to Collect Coins by Rolling Away on Built-to-Scale Platforms",
+    "cover_color": "#5daf8d",
+    "url": "https://colisan.itch.io/that-time-i-got-reincarnated-as-a-panda-a-h-t-c-c-b-r-a-o-b-t-s-p",
+    "user": {
+     "name": "Colisan",
+     "id": 1475662,
+     "url": "https://colisan.itch.io"
+    },
+    "short_text": "🎍 Build platforms, scale them, collect 🪙 coins, and roll your 🐼 panda up the leaderboard! 🏅",
+    "id": 2912106,
+    "gif_cover": "https://img.itch.zone/aW1nLzE3NDM4NDQwLmdpZg==/original/2iuIQ8.gif",
+    "platforms": [
+     "windows"
+    ]
+   },
+   "rating_count": 30,
+   "id": 587040,
+   "coolness": 6,
+   "field_responses": [
+    "29768:2"
+   ],
+   "url": "/jam/gmtk-2024/rate/2912106"
+  },
+  {
+   "created_at": "2024-08-20 09:42:32",
+   "game": {
+    "id": 2901779,
+    "cover": "https://img.itch.zone/aW1nLzE3NDE5MTgyLnBuZw==/315x250%23c/6MsdnU.png",
+    "url": "https://eli1331y.itch.io/double-bowl-seven",
+    "title": "​Double Bowl Seven: Built to bowl",
+    "short_text": "Chaotic fast paced \"Katamari-Like\" bowling game",
+    "platforms": [
+     "windows"
+    ],
+    "cover_color": "#f5774d",
+    "user": {
+     "name": "Eli Arnold",
+     "id": 7835647,
+     "url": "https://eli1331y.itch.io"
+    }
+   },
+   "rating_count": 12,
+   "id": 581817,
+   "coolness": 12,
+   "field_responses": [
+    "29768:2"
+   ],
+   "url": "/jam/gmtk-2024/rate/2901779"
+  },
+  {
+   "created_at": "2024-08-20 16:35:01",
+   "game": {
+    "cover": "https://img.itch.zone/aW1nLzE3NDQxMDE1LnBuZw==/315x250%23c/iAKVs2.png",
+    "id": 2914434,
+    "title": "Brain Worm - GMTK 2024",
+    "short_text": "You are an ambitious little brain worm who is trying to become president.",
+    "platforms": [
+     "windows",
+     "linux"
+    ],
+    "user": {
+     "name": "Justin C",
+     "id": 31446,
+     "url": "https://justin_c.itch.io"
+    },
+    "url": "https://justin_c.itch.io/brain-worm"
+   },
+   "rating_count": 17,
+   "id": 585708,
+   "coolness": 44,
+   "field_responses": [
+    "29768:2"
+   ],
+   "url": "/jam/gmtk-2024/rate/2914434"
+  },
+  {
+   "coolness": 32,
+   "rating_count": 52,
+   "created_at": "2024-09-14 08:18:12",
+   "id": 597035,
+   "game": {
+    "cover": "https://img.itch.zone/aW1nLzE3NzY5NTI3LnBuZw==/315x250%23c/sVhWqw.png",
+    "short_text": "Experience how it feels getting cancelled on Twitter.",
+    "id": 2965228,
+    "cover_color": "#000846",
+    "user": {
+     "name": "DereWah",
+     "id": 9223049,
+     "url": "https://derewah.itch.io"
+    },
+    "title": "Twister🌪️",
+    "platforms": [
+     "web"
+    ],
+    "url": "https://derewah.itch.io/twister"
+   },
+   "url": "/jam/brackeys-12/rate/2965228"
+  },
+  {
+   "created_at": "2025-07-20 09:16:48",
+   "game": {
+    "cover": "https://img.itch.zone/aW1nLzIyMjI3ODY0LnBuZw==/315x250%23c/X7j3z4.png",
+    "id": 3734756,
+    "title": "超级国王权力之战",
+    "price": "$1",
+    "platforms": [
+     "windows",
+     "android"
+    ],
+    "user": {
+     "name": "Voice",
+     "id": 13797751,
+     "url": "https://dkar.itch.io"
+    },
+    "url": "https://dkar.itch.io/test"
+   },
+   "rating_count": 0,
+   "id": 723807,
+   "coolness": 0,
+   "field_responses": [
+    "35131:5",
+    "37686:1"
+   ],
+   "url": "/jam/kenney-jam-2025/rate/3734756"
+  },
+  {
+   "coolness": 2,
+   "rating_count": 22,
+   "created_at": "2024-09-14 23:35:46",
+   "id": 597446,
+   "game": {
+    "cover": "https://img.itch.zone/aW1nLzE3Nzc5Mjc4LnBuZw==/315x250%23c/tJajWL.png",
+    "id": 2972529,
+    "short_text": "Precision platformer short game",
+    "user": {
+     "name": "bacon10bit",
+     "id": 11495355,
+     "url": "https://bacon10bit.itch.io"
+    },
+    "title": "Calm Before The Storm",
+    "platforms": [
+     "web"
+    ],
+    "url": "https://bacon10bit.itch.io/calm-before-the-storm"
+   },
+   "url": "/jam/brackeys-12/rate/2972529"
+  },
+  {
+   "coolness": 13,
+   "rating_count": 9,
+   "created_at": "2024-09-14 16:02:15",
+   "id": 597141,
+   "game": {
+    "cover": "https://img.itch.zone/aW1nLzE3NzczMTMwLnBuZw==/315x250%23c/DoYlxc.png",
+    "id": 2971379,
+    "cover_color": "#000000",
+    "user": {
+     "name": "upsilonDev",
+     "id": 11446733,
+     "url": "https://upsilondev.itch.io"
+    },
+    "title": "Calm Before The Storm",
+    "platforms": [
+     "windows"
+    ],
+    "url": "https://upsilondev.itch.io/calm-before-the-storm"
+   },
+   "url": "/jam/brackeys-12/rate/2971379"
+  }
+ ]
+}

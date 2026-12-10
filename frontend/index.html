@@ -4889,15 +4889,20 @@ function setDlStatus(state){
 
 /* bu indirme: [{no,name,state:"down"|"ok"|"skip"|"cancel"|"err", msg}] — no = itch-dl iş sırası (1'den), satır başına tek oyun */
 const DL_RUN=[];
-function dlBanner(kind){
+/* indirme hata kodu (backend classify_itch_failure / check_itch_url) → şeritteki açıklama */
+const DL_ERR_KEYS={empty_url:"dl_e_url",bad_url:"dl_e_url",not_jam:"dl_e_url",not_itch:"dl_e_url",not_jam_page:"dl_e_url",
+  jam_not_found:"dl_e_notfound",no_entries:"dl_e_empty",no_key:"dl_e_key",bad_key:"dl_e_key",
+  rate_limited:"dl_e_busy",cloudflare:"dl_e_busy",itch_unavailable:"dl_e_busy",http_error:"dl_e_busy",bad_response:"dl_e_busy",
+  network_timeout:"dl_e_net",network:"dl_e_net"};
+function dlBanner(kind,code){
   const b=$("#dlBanner"); if(!b) return;
   if(!kind){ b.hidden=true; b.innerHTML=""; b.className="dl-banner"; return; }
-  const err=kind==="err";
+  const err=kind==="err", sub=err?(DL_ERR_KEYS[code]||"dl_err_sub"):"dl_cancel_sub";
   b.className="dl-banner"+(err?" err":"");
   b.setAttribute("role", err?"alert":"status");
   b.innerHTML=`<span class="pict">${err?icon("alert"):icon("stop")}</span>
     <div class="m"><b data-t="${err?"dl_err_title":"dl_cancel_title"}">${t(err?"dl_err_title":"dl_cancel_title")}</b>
-      <small data-t="${err?"dl_err_sub":"dl_cancel_sub"}">${t(err?"dl_err_sub":"dl_cancel_sub")}</small></div>
+      <small data-t="${sub}">${t(sub)}</small></div>
     <button class="btn" type="button" id="dlRetry">${icon("refresh")}<span data-t="dl_retry">${t("dl_retry")}</span></button>`;
   b.hidden=false;
   $("#dlRetry").onclick=()=>$("#dlStart")?.click();
@@ -5072,7 +5077,7 @@ function wireDownload(){
     if(d&&d.cancelled){ if(last&&last.state==="down") last.state="cancel";
       setDlStatus("idle"); setDlRunningUI(false); setStage(null); dlBanner("cancel"); renderDlList(); return; }   // şerit zaten söylüyor; ayrıca toast yok
     if(d&&d.ok===false){ if(last&&last.state==="down") last.state="err";
-      setDlStatus("error"); setDlRunningUI(false); setStage(null); dlBanner("err"); $("#dlConsoleBox").open=true; renderDlList(); return; }
+      setDlStatus("error"); setDlRunningUI(false); setStage(null); dlBanner("err",d.error); $("#dlConsoleBox").open=true; renderDlList(); return; }
     if(last&&last.state==="down") last.state=last.msg?"err":"ok";
     renderDlList();
     // indirme bitti → açma/düzenleme otomatik zincirlenir (backend başlatır)
@@ -5184,8 +5189,22 @@ function setScannedGames(list){
   FOREIGN_GAMES=list.filter(g=>g&&g.foreign);
   GAMES_SCAN=list.filter(g=>g&&!g.foreign);
   GAMES=applyPresentationOrder(GAMES_SCAN);
+  /* sunulanlar kalıcı: uygulama kapanıp açılınca Sunum kaldığı yerden sürer (eskiden yalnız bellekteydi →
+     yeniden açılışta tüm oyunlar "sunulmadı" görünür, "Sıradaki" 01'e dönerdi) */
+  const ids=new Set(GAMES.map(g=>g.id)), saved=llPresentCfg().presented;
+  if(Array.isArray(saved)) saved.forEach(id=>{ if(ids.has(id)) LL.presented.add(id); });
   llSyncOrder(false);
 }
+let _llPresT=null;
+/* LL.presented değişti → CONFIG.presentation.presented (gecikmeli kayıt) */
+function llSavePresented(){
+  llPresentCfg().presented=[...LL.presented];
+  if(_llPresT) clearTimeout(_llPresT);
+  _llPresT=setTimeout(()=>{ _llPresT=null; try{ const r=Bridge.saveConfig(CONFIG); if(r&&r.catch) r.catch(()=>{}); }catch(e){} },300);
+}
+/* yeni etkinlik (oylar sıfırlandı) / başka oyun klasörü: sunum ilerlemesi baştan */
+function llClearPresented(){ LL.presented.clear(); LL.deferred.clear(); if(LL.liveId) LL.presented.add(LL.liveId); else LL.lastLiveId=null; llSavePresented();
+  if(currentScreen==="launcher"){ renderGameRows(); renderHero(); } }
 let _llOrderT=null;
 /* düzenlenen sırayı kaydet (+ çalışan oylama sunucusuna numaraları ilet). persist=false: yalnız numaralar */
 function llSyncOrder(persist){
@@ -5809,7 +5828,7 @@ function startGame(g,opts){
   const mins=llMinutes();
   const manual=!!opts.manual && llCanManual();
   LL.wasPresented=LL.presented.has(g.id); LL.prevLastLiveId=LL.lastLiveId;
-  LL.liveId=g.id; LL.lastLiveId=g.id; LL.browse=false; LL.liveManual=manual; LL.presented.add(g.id); LL.deferred.delete(g.id);
+  LL.liveId=g.id; LL.lastLiveId=g.id; LL.browse=false; LL.liveManual=manual; LL.presented.add(g.id); LL.deferred.delete(g.id); llSavePresented();
   /* oyun süreci olan başlatmada ilk andan "Oyun açılıyor…" (game:loading gelene kadar "Bitir" görünmesin) */
   LL.timer=manual?null:{state:"loading", remaining:Math.round(mins*60)};
   renderGameRows(); renderHero();
@@ -5820,7 +5839,7 @@ function startGame(g,opts){
     next: nx ? `${t("ll_inter_next")}: ${pad2(llIndex(nx)+1)} · ${nx.game}` : ""};
   const call=manual ? Bridge.launchManual(g.id,mins,ovOpts) : Bridge.launchGame(g.id,g.currentExe,mins,ovOpts);
   Promise.resolve(call).then(r=>{
-    if(r&&r.ok===false){ if(LL.liveId===g.id){ LL.liveId=null; LL.liveManual=false; } if(!opts.relaunch) LL.presented.delete(g.id);
+    if(r&&r.ok===false){ if(LL.liveId===g.id){ LL.liveId=null; LL.liveManual=false; } if(!opts.relaunch){ LL.presented.delete(g.id); llSavePresented(); }
       renderGameRows(); renderHero(); if(r.error) toast(escHtml(r.error),"error"); }
   }).catch(()=>{});
 }
@@ -5851,7 +5870,9 @@ function wireLauncher(){
   Bridge.on("timer:timesup",()=>{ if(LL.liveId) llSetTimer({state:"over", remaining:0}); });
   Bridge.on("game:closed",p=>{ LL.timer=null; if(!LL.liveId) return;
     /* yüklenirken iptal (kapıda Esc): sunulmadı → önceki durumuna ("hazır") döner */
-    if(p&&p.cancelled){ const id=LL.liveId; if(!LL.wasPresented) LL.presented.delete(id); if(LL.lastLiveId===id) LL.lastLiveId=LL.prevLastLiveId||null; }
+    /* yüklenirken iptal (kapıda Esc) ya da oyun penceresi açılmadan kapandı (çöktü): sunulmadı → önceki durumu */
+    if(p&&(p.cancelled||p.failed)){ const id=LL.liveId; if(!LL.wasPresented){ LL.presented.delete(id); llSavePresented(); } if(LL.lastLiveId===id) LL.lastLiveId=LL.prevLastLiveId||null; }
+    if(p&&p.failed) toast(escHtml(t("ll_exited_early")),"error");
     LL.liveId=null; LL.liveManual=false;
     if(currentScreen==="launcher"){ renderGameRows(); renderHero(); } });
 }
@@ -6838,6 +6859,7 @@ async function resetVotes(){
       const res=await Bridge.resetVotes();
       if(res&&res.ok){
         LAST_RESULTS=null; VOTE_HIST.length=0;
+        llClearPresented();   // oylar sıfırlandı = yeni etkinlik/prova sonrası: sunum baştan
         setVoteClosed(false);
         vtFinalMsg(t("vote_reset_done"),"ok");
         fetchVoteResults();
@@ -7740,6 +7762,7 @@ function navigate(id){
   // sayaç sahnesi: pencere bulunduğu monitörde gerçek tam ekran (Windows üst çubuğu da gizli)
   if(Bridge.setFullscreen && id!=="launcher"){ try{ const r=Bridge.setFullscreen(id==="countdownstage"); if(r&&r.catch) r.catch(()=>{}); }catch(e){} }
   if(id==="launcher") llStartVotes();
+  if(id==="launcher" && llLangStale && gamesLoaded){ llLangStale=false; renderHero(); renderGameRows(); }
   if(id==="launcher"||id==="download"){ ensureGamesLoaded().then(()=>{ if(id==="download"&&!DL_RUN.length) renderDlList(); loadCovers(); }).catch(()=>{}); }
   if(id!=="setup" && window.unmountSetup) window.unmountSetup(); // efekt önizlemeleri boşa dönmesin
   if(id==="setup" && window.mountSetup) window.mountSetup();
@@ -7758,7 +7781,7 @@ function navigate(id){
 /* Oyun listesi bir kez taranır; taranan klasör hatırlanır. Kurulum'da klasör değişir, ayar içe
    aktarılır ya da sıfırlanırsa (CONFIG.paths.gamesDir farklı) liste boşaltılıp yeniden taranır —
    Sunum eski klasörün oyunlarını göstermez/başlatmaz. Kapaklar burada çekilmez (bkz. loadCovers). */
-let gamesLoaded=false, _scannedDir=null, _scanJob=null;
+let gamesLoaded=false, _scannedDir=null, _scanJob=null, llLangStale=false;
 function curGamesDir(){ return (CONFIG&&CONFIG.paths&&CONFIG.paths.gamesDir)||""; }
 async function ensureGamesLoaded(){
   const dir=curGamesDir();
@@ -7786,6 +7809,7 @@ function onGamesDirChanged(){
   if(d){ d.textContent=dir; if(d.parentElement) d.parentElement.title=dir; }
   if(dir===_scannedDir) return;
   gamesLoaded=false;
+  if(_scannedDir!==null) llClearPresented();   // başka jam klasörü: eski sunum ilerlemesi taşınmaz
   if(!DL_RUN.length) renderDlList();
   if(currentScreen==="launcher"||currentScreen==="download") ensureGamesLoaded().then(()=>{ if(!DL_RUN.length) renderDlList(); }).catch(()=>{});
 }
@@ -7877,6 +7901,7 @@ window.__rerenderText=function(){
   refreshModeBtn();   // bant mod düğmesinin etiketi
   if(typeof applyRailMini==="function") applyRailMini();   // ray daralt/genişlet etiketi
   if(currentScreen==="launcher"){ renderHero(); renderGameRows(); }
+  else llLangStale=true;   // Sunum başka ekrandayken dil değişti: dönüşte satır durumları/sayaçlar yeni dilde yazılsın
   if(currentScreen==="setup"&&window.refreshSetupText) window.refreshSetupText();
   if(currentScreen==="guide") renderGuide();
   if(currentScreen==="voting") renderVoting();

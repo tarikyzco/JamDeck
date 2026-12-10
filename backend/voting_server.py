@@ -264,8 +264,17 @@ def norm_name(s):
 
 
 class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
-    allow_reuse_address = True
+    # Windows'ta SO_REUSEADDR, ZATEN DİNLENEN porta ikinci bind'e izin verir: başka bir
+    # program / ikinci JamDeck 8770'i tutarken "başladı" denir ama port paylaşılır ve
+    # telefon istekleri rastgele diğer sürece gider. Windows'ta münhasır bağlan
+    # (SO_EXCLUSIVEADDRUSE) → bind hata verir, start() sıradaki porta geçer.
+    allow_reuse_address = os.name != "nt"
     daemon_threads = True
+
+    def server_bind(self):
+        if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
     # Bağlantı kuyruğu (listen backlog). socketserver varsayılanı 5'tir: QR'ı aynı
     # anda okutan / oy gönderen kalabalıkta 6. eşzamanlı bağlantı REDDEDİLİR
     # (ECONNREFUSED → funnel arkasında 502). Yük testi: varsayılanla 100 eşzamanlı
@@ -452,6 +461,14 @@ class VotingServer:
             self.board_tokens[secrets.token_urlsafe(TOKEN_BYTES)] = group_name
 
         self._load_votes()
+        # Uygulama kapanıp açıldı / oylama yeniden başlatıldı: telefonların oy listesi (sunulan oyunlar)
+        # yalnız bellekteydi → yeniden başlatınca boşalıyor, telefonlar önceki oyunlara oy veremiyordu
+        # (unknown_game). Oy almış her oyun sunulmuştur: listeyi kayıtlı oylardan geri kur (ilk oy sırasıyla).
+        for v in sorted(self.votes, key=lambda v: v.get("ts") or 0):
+            gid = v.get("game_id")
+            if isinstance(gid, str) and gid and gid not in self.launched_games:
+                self.launched_order.append(gid)
+                self.launched_games[gid] = str(v.get("game_name") or gid)
         self._load_access()
         self._sync_codes()
         self.closed = load_voting_closed()
@@ -562,6 +579,20 @@ class VotingServer:
                     self.launched_order.append(gid)
                 self.launched_games[gid] = game.get("name", gid)
         self._bump()
+
+    def add_presented(self, games):
+        """Daha önce sunulmuş oyunları telefon oy listesine ekle (güncel oyunu DEĞİŞTİRMEDEN).
+        games: [{"id","name"}] sunum sırasıyla. Uygulama yeniden açılınca kalıcı sunum ilerlemesinden çağrılır."""
+        added = False
+        with self._lock:
+            for g in games or []:
+                gid = g.get("id") if isinstance(g, dict) else None
+                if isinstance(gid, str) and gid and gid not in self.launched_games:
+                    self.launched_order.append(gid)
+                    self.launched_games[gid] = str(g.get("name") or gid)
+                    added = True
+        if added:
+            self._bump()
 
     def set_closed(self, closed):
         """Oylamayı kapat (True) / yeniden aç (False). Kapalıyken /api/vote 'closed' döner."""

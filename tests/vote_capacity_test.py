@@ -80,6 +80,8 @@ try:
 
     # Sıfırla → open koltukları serbest → B artık girebilir
     vs.reset_votes()
+    # karar (3. tur): sıfırlama telefon bağlantısını (token) da yeniler
+    atok = [t for t, g in vs.tokens.items() if g == "audience"][0]
     b2 = get_current("B")
     chk("reset sonrası B girer", b2.get("authed") is True and b2.get("full") is False)
 finally:

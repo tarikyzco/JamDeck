@@ -121,6 +121,8 @@ try:
     chk("görünmez karakter yok sayılır", norm_name("Ah­met​ Yılmaz") == norm_name("Ahmet Yılmaz"))
     # Oylamayı Sıfırla isim bağlarını da boşaltır (prova → gerçek etkinlik)
     vs.reset_votes()
+    # karar (3. tur): sıfırlama = yeni etkinlik → telefon bağlantısı (token) da yenilenir
+    tok = [t for t, g in vs.tokens.items() if g == "audience"][0]
     chk("sıfırlama isimleri serbest bırakır", claim("YENI", "Şule Öz").get("ok") is True)
 finally:
     vs.stop()

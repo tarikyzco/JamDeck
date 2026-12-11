@@ -58,7 +58,8 @@ await wait(300);
 step('tie note hidden while the results gate is closed', await page.evaluate(() => document.querySelector('#resTie').hidden));
 await page.click('#rgAll'); await wait(250);
 const tie = await page.evaluate(() => { const n = document.querySelector('#resTie'); return { hidden: n.hidden, txt: n.textContent, order: resultsSorted().map(g => g.weighted).join(',') }; });
-step('tie note shows tied places 2–3 and 5–6; ranking unchanged', !tie.hidden && /2–3/.test(tie.txt) && /5–6/.test(tie.txt) && tie.order === '9,8,8,7,5,5', JSON.stringify(tie));
+// karar (3. tur): eşit puanlılar aynı sırayı PAYLAŞIR (1,2,2,4,5,5) → not paylaşılan sıraları (2 ve 5) söyler
+step('tie note names the shared places 2 and 5; order unchanged', !tie.hidden && /\b2\b/.test(tie.txt) && /\b5\b/.test(tie.txt) && !/2–3/.test(tie.txt) && tie.order === '9,8,8,7,5,5', JSON.stringify(tie));
 await page.evaluate(() => navigate('resultstage')); await wait(250);
 step('no tie note on the projected results stage', await page.evaluate(() => !document.querySelector('#screen-resultstage').innerText.includes('–3') && !document.querySelector('#screen-resultstage .res-tie')));
 await page.evaluate(() => { LAST_RESULTS.games = LAST_RESULTS.games.map((g, i) => ({ ...g, weighted: 9 - i })); navigate('results'); });

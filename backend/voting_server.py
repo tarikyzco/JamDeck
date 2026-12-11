@@ -59,6 +59,94 @@ BONUS_FILE = os.path.join(DATA_DIR, "bonus.json")
 # Oylama durumu: {"closed": bool} — "Oylamayı kapat ve sonuçlandır" kalıcıdır (uygulama /
 # sunucu yeniden başlasa da kapalı kalır); "Oylamayı yeniden aç" ya da oyları sıfırlamak açar.
 VOTING_STATE_FILE = os.path.join(DATA_DIR, "voting_state.json")
+# Telefon bağlantıları (QR): {"voter": {grup: token}, "board": {grup: token}} — etkinlik boyunca SABİT.
+# Uygulama/sunucu yeniden başlayınca aynı token'lar kullanılır (telefonlar QR'ı yeniden okutmaz);
+# yalnız "Oylamayı sıfırla" yenilerini üretir. /api/results token'ı ve telefondan yönetim eşleştirmesi
+# BURAYA girmez (her çalıştırmada yeni kalır).
+LINKS_FILE = os.path.join(DATA_DIR, "links.json")
+_LINK_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{22,128}$")   # token_urlsafe(16) = 22 karakter
+_LINKS_LOCK = threading.Lock()
+
+
+def load_link_tokens():
+    """Kalıcı bağlantı token'ları; dosya yok/bozuk/biçimsiz değer → yok sayılır (yenisi üretilir).
+    Bozuk dosya kanıt için kenara alınır (access.json ile aynı)."""
+    out = {"voter": {}, "board": {}}
+    try:
+        with open(LINKS_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+    except FileNotFoundError:
+        return out
+    except (ValueError, UnicodeDecodeError):
+        try:
+            os.replace(LINKS_FILE, "%s.corrupt-%d" % (LINKS_FILE, int(time.time())))
+        except OSError:
+            pass
+        return out
+    except OSError:
+        return out
+    if not isinstance(data, dict):
+        return out
+    seen = set()
+    for kind in ("voter", "board"):
+        part = data.get(kind)
+        if not isinstance(part, dict):
+            continue
+        for g, tok in part.items():
+            if isinstance(g, str) and isinstance(tok, str) and _LINK_TOKEN_RE.match(tok) and tok not in seen:
+                out[kind][g] = tok
+                seen.add(tok)
+    return out
+
+
+def save_link_tokens(links):
+    """Atomik (+fsync): yarım yazılmış dosya dağıtılmış QR'ları sessizce geçersiz kılmasın."""
+    tmp = "%s.%d.tmp" % (LINKS_FILE, threading.get_ident())
+    with _LINKS_LOCK:
+        try:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump({"voter": dict(links.get("voter") or {}), "board": dict(links.get("board") or {})},
+                          f, indent=2)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, LINKS_FILE)
+            return True
+        except OSError:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+            return False
+
+
+def reset_link_tokens():
+    """Sunucu kapalıyken "Oylamayı sıfırla": kayıtlı bağlantıları sil → sonraki başlatmada yenileri."""
+    with _LINKS_LOCK:
+        try:
+            os.remove(LINKS_FILE)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            return False
+    return True
+
+
+def competition_ranks(keys):
+    """Azalan sıradaki puan anahtarları → standart yarışma sıralaması (1, 2, 2, 4).
+    Anahtarlar zaten GÖSTERİLEN yuvarlanmış değer olmalı (eşitlik ona göre)."""
+    ranks = []
+    for i, k in enumerate(keys):
+        ranks.append(ranks[-1] if i and k == keys[i - 1] else i + 1)
+    return ranks
+
+
+def rank_key(weighted, scale):
+    """Sıralamada "eşit" ölçütü: Excel'de gösterilen sonuç puanı (/100, 5 basamak). Ekranda aynı
+    görünen iki oyun asla farklı sıra almaz."""
+    try:
+        return round(float(weighted or 0) * 100.0 / float(scale or 10), 5)
+    except (TypeError, ValueError, ZeroDivisionError):
+        return 0.0
 
 
 def load_voting_closed():
@@ -447,18 +535,27 @@ class VotingServer:
         self.launched_games = {}
         self.tokens = {}
         self.board_tokens = {}
-        # 128 bit (eskiden 64). Token'lar her başlatmada yeni üretilir (kalıcı değil) →
-        # uzatmak dağıtılmış bağlantı bozmaz; bağlantılar zaten sunucu ömrü kadardır.
+        # /api/results token'ı (128 bit) her başlatmada yeni — QR'a girmez, kalıcı değil.
         self.admin_token = secrets.token_urlsafe(TOKEN_BYTES)
 
-        groups = config.get("groups", {})
-        for group_name in groups:
-            self.tokens[secrets.token_urlsafe(TOKEN_BYTES)] = group_name
-            # Kod panosu AYRI token'la açılır: eskiden /k/<seçmen token'ı> ve
-            # /api/codes?t=<seçmen token'ı> → seçmen bağlantısını bilen herkes tüm erişim
-            # kodlarını görüp alabiliyordu (kod kapısı etkisizdi). Pano token'ı seçmen
-            # sayfasına/yanıtlarına hiç girmez; yalnız masaüstü gösterir.
-            self.board_tokens[secrets.token_urlsafe(TOKEN_BYTES)] = group_name
+        # Seçmen + kod panosu token'ları (128 bit) etkinlik boyunca SABİT: links.json'dan okunur,
+        # eksik grup için üretilip kaydedilir. Kod panosu AYRI token'la açılır: eskiden /k/<seçmen
+        # token'ı> ve /api/codes?t=<seçmen token'ı> → seçmen bağlantısını bilen herkes tüm erişim
+        # kodlarını görüp alabiliyordu (kod kapısı etkisizdi). Pano token'ı seçmen sayfasına/
+        # yanıtlarına hiç girmez; yalnız masaüstü gösterir.
+        links = load_link_tokens()
+        used = set(links["voter"].values()) | set(links["board"].values())
+        changed = False
+        for group_name in config.get("groups", {}):
+            for kind, table in (("voter", self.tokens), ("board", self.board_tokens)):
+                tok = links[kind].get(group_name)
+                if not tok:
+                    tok = self._new_token(used)
+                    links[kind][group_name] = tok
+                    changed = True
+                table[tok] = group_name
+        if changed:
+            save_link_tokens(links)
 
         self._load_votes()
         # Uygulama kapanıp açıldı / oylama yeniden başlatıldı: telefonların oy listesi (sunulan oyunlar)
@@ -493,28 +590,58 @@ class VotingServer:
 
         lan_ip = get_lan_ip()
         self.port = port
-        urls = {}
-        for token, group_name in self.tokens.items():
-            urls[group_name] = f"http://{lan_ip}:{port}/v/{token}"
+        self._lan_ip = lan_ip
 
         # all candidate IPs + the raw group->token map so the UI can rebuild
         # links against a different IP (Tailscale/VPN/multi-adapter setups)
         all_ips = get_all_ipv4() or [lan_ip]
         if lan_ip in all_ips:
             all_ips = [lan_ip] + [ip for ip in all_ips if ip != lan_ip]
-        group_tokens = {g: tok for tok, g in self.tokens.items()}
-        board_tokens = {g: tok for tok, g in self.board_tokens.items()}
 
         return {
             "ok": True,
             "ip": lan_ip,
             "ips": all_ips,
             "port": port,
-            "urls": urls,
-            "group_tokens": group_tokens,
-            "board_tokens": board_tokens,   # kod panosu: /k/<pano token'ı> (yalnız masaüstü)
+            **self.link_info(),
             "admin_token": self.admin_token
         }
+
+    @staticmethod
+    def _new_token(used):
+        while True:
+            tok = secrets.token_urlsafe(TOKEN_BYTES)
+            if tok not in used:
+                used.add(tok)
+                return tok
+
+    def link_info(self):
+        """Masaüstüne giden bağlantı alanları (start yanıtı ve sıfırlama sonrası aynı biçim)."""
+        with self._lock:
+            ip, port = getattr(self, "_lan_ip", "127.0.0.1"), getattr(self, "port", 0)
+            return {
+                "urls": {g: f"http://{ip}:{port}/v/{tok}" for tok, g in self.tokens.items()},
+                "group_tokens": {g: tok for tok, g in self.tokens.items()},
+                "board_tokens": {g: tok for tok, g in self.board_tokens.items()},   # kod panosu: /k/<pano token'ı>
+            }
+
+    def _rotate_links_locked(self):
+        """Yeni etkinlik ("Oylamayı sıfırla"): tüm seçmen + pano bağlantıları yenilenir, eskileri anında 404.
+        self._lock altında çağrılır."""
+        tokens = getattr(self, "tokens", None) or {}
+        boards = getattr(self, "board_tokens", None) or {}     # hiç başlatılmamış sunucu
+        groups = list(dict.fromkeys(list(tokens.values()) + list(boards.values())
+                                    + list((getattr(self, "config", None) or {}).get("groups", {}))))
+        used = set(tokens) | set(boards)
+        links = {"voter": {}, "board": {}}
+        self.tokens, self.board_tokens = {}, {}
+        for g in groups:
+            for kind, table in (("voter", self.tokens), ("board", self.board_tokens)):
+                tok = self._new_token(used)
+                links[kind][g] = tok
+                table[tok] = g
+        self._page_cache = {}
+        save_link_tokens(links)
 
     def stop(self):
         if self.httpd and self.running:
@@ -731,6 +858,10 @@ class VotingServer:
                 })
 
             result_games.sort(key=lambda x: x["weighted"], reverse=True)
+            # Eşit puan = aynı sıra (1, 2, 2, 4); "eşit" gösterilen yuvarlanmış değere göre (rank_key).
+            # Masaüstü sonuç ekranı/sahne/tören/PNG ve Excel bu alanı kullanır.
+            for rg, rk in zip(result_games, competition_ranks([rank_key(rg["weighted"], scale) for rg in result_games])):
+                rg["rank"] = rk
 
             # KATILIM = oturum geneli TEKİL oy veren sayısı (kişi), oyların toplamı DEĞİL.
             # Tek cihaz 3 ayrı oyuna oy verse bile o grup için 1 kişi sayılır.
@@ -866,7 +997,9 @@ class VotingServer:
         header += [f"{glabel(n)} Ort." for n in group_names]
         header += ["Takım / Geliştirici", "itch.io Linki"]
         ws.append(header)
-        for i, g in enumerate(games, 1):
+        # "#" = paylaşılan sıra (1, 2, 2, 4); "eşit" = bu sayfadaki 5 basamaklı sonuç puanı
+        ranks = competition_ranks([rank_key(g.get("weighted"), scale) for g in games])
+        for i, g in zip(ranks, games):
             gid = g.get("id", "")
             meta = game_meta.get(gid) or {}
             row = [i, g.get("name", gid), p100(g.get("weighted"), 5),
@@ -942,33 +1075,32 @@ class VotingServer:
         # ---- Sheet 5: Özel Ödüller (Top 3 per category & per group) -------
         ws = wb.create_sheet("Özel Ödüller")
         ws.append(["Ödül / Kategori", "1. Sıra", "Puan (/100)", "2. Sıra", "Puan (/100)", "3. Sıra", "Puan (/100)"])
+
+        def award_row(title, pairs):
+            """Eşit puan (bu sayfada gösterilen 1 basamaklı /100 değer) = aynı sıra: o sıranın hücresine
+            birlikte yazılır; atlanan sıra (1, 1, 3 → 2. yok) "—"."""
+            ranked = sorted(pairs, key=lambda x: x[1], reverse=True)
+            shown = [p100(v) for _, v in ranked]
+            by_rank = {}
+            for (name, _), rk, val in zip(ranked, competition_ranks(shown), shown):
+                by_rank.setdefault(rk, ([], val))[0].append(str(name))
+            row = [title]
+            for k in (1, 2, 3):
+                if k in by_rank:
+                    row += [", ".join(by_rank[k][0]), by_rank[k][1]]
+                else:
+                    row += ["—", None]
+            ws.append(row)
+
         for c in cats:
             cid = c["id"]
-            ranked = sorted(
-                [(g.get("name", g.get("id")), (g.get("category_overall") or {}).get(cid))
-                 for g in games if (g.get("category_overall") or {}).get(cid) is not None],
-                key=lambda x: x[1], reverse=True
-            )
-            row = [f"En İyi {c['label']}"]
-            for k in range(3):
-                if k < len(ranked):
-                    row += [ranked[k][0], p100(ranked[k][1])]
-                else:
-                    row += ["—", None]
-            ws.append(row)
+            award_row(f"En İyi {c['label']}",
+                      [(g.get("name", g.get("id")), (g.get("category_overall") or {}).get(cid))
+                       for g in games if (g.get("category_overall") or {}).get(cid) is not None])
         for n in group_names:
-            ranked = sorted(
-                [(g.get("name", g.get("id")), (g.get("groups", {}).get(n) or {}).get("score"))
-                 for g in games if (g.get("groups", {}).get(n) or {}).get("score") is not None],
-                key=lambda x: x[1], reverse=True
-            )
-            row = [f"{glabel(n)} Özel Ödülü"]
-            for k in range(3):
-                if k < len(ranked):
-                    row += [ranked[k][0], p100(ranked[k][1])]
-                else:
-                    row += ["—", None]
-            ws.append(row)
+            award_row(f"{glabel(n)} Özel Ödülü",
+                      [(g.get("name", g.get("id")), (g.get("groups", {}).get(n) or {}).get("score"))
+                       for g in games if (g.get("groups", {}).get(n) or {}).get("score") is not None])
         style_header(ws)
         ws.freeze_panes = "A2"
         autosize(ws, [26, 26, 9, 26, 9, 26, 9])
@@ -1249,9 +1381,11 @@ class VotingServer:
         mid-session reset shouldn't blank out voters' active game). Credential
         seats (pin authorizations + code claims) are left intact (use 'Regenerate'
         for those), but open-access auto-admit seats AND name-list claims ARE freed so a fresh event
-        starts with an empty audience (open seats are participation, not a key)."""
+        starts with an empty audience (open seats are participation, not a key).
+        Telefon bağlantıları (seçmen + kod panosu) da YENİLENİR: yeni etkinlik = yeni QR; eskileri 404."""
         with self._save_lock:
             with self._lock:
+                self._rotate_links_locked()
                 self.votes = []
                 self._vote_index = {}
                 self._dirty = False

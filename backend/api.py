@@ -154,6 +154,8 @@ DEFAULT_CONFIG = {
     "paths": {"gamesDir": str(Path.home() / "JamGames")},
     # itch.io indirme alanları — boş başlar, kullanıcı girince hatırlanır
     "itch": {"jamUrl": "", "apiKey": ""},
+    # İndir ekranı: indirme bitince (çıkarmadan önce) ham arşivleri "<oyunklasörü>-yedek"e kopyala
+    "backup": {"keep": False},
     "voting": {
         "enabled": False,
         "port": 8770,
@@ -205,6 +207,52 @@ DEFAULT_CONFIG = {
     # Yeni taranan oyunlar sona eklenir, silinenler düşer; dışa/içe aktarmaya dahildir.
     "presentation": {"order": []},
 }
+
+
+# itch.io API anahtarı itch-dl alt sürecine bu ortam değişkeniyle gider (komut satırı süreç listesinde
+# herkese görünür). main.py ITCH_KEY_ENV ile aynı ad; yalnız o alt sürecin ortamına yazılır.
+ITCH_KEY_ENV = "JAMDECK_ITCH_KEY"
+
+
+def _redact_key(text, key):
+    """Anahtar hiçbir log/konsol/hata metnine çıkmasın (itch-dl çıktısı ya da traceback içerse bile)."""
+    if not key or text is None:
+        return text
+    return str(text).replace(key, "***")
+
+
+def voting_weights_all_zero(voting):
+    """Açık oy gruplarının HEPSİNİN ağırlığı 0 mı? (her oyun 0 puan alır → oylama başlatılamaz).
+    Kapalı gruplar sayılmaz; açık grup yoksa False (bu karar kapsamı dışında, eski davranış)."""
+    groups = (voting or {}).get("groups") if isinstance(voting, dict) else None
+    if not isinstance(groups, dict):
+        return False
+    live = [g for g in groups.values() if isinstance(g, dict) and g.get("enabled", True)]
+    if not live:
+        return False
+    for g in live:
+        try:
+            w = float(g.get("weight", 0) or 0)
+        except (TypeError, ValueError):
+            w = 0.0
+        if w == w and w > 0:
+            return False
+    return True
+
+
+# Dışa aktarılan (paylaşılan) ayar dosyasına GİRMEYEN alanlar: bu bilgisayara / kişilere ait ya da sır.
+_EXPORT_GROUP_PRIVATE = ("pin", "names")
+_SECRET_KEY_RE = re.compile(r"token|secret|password|apikey|api_key", re.I)
+
+
+def _scrub_secrets(obj):
+    """Ayar ağacında adı sır gibi görünen (token/secret/password/apiKey) alanları boşalt."""
+    if isinstance(obj, dict):
+        return {k: ("" if (isinstance(k, str) and _SECRET_KEY_RE.search(k) and isinstance(v, (str, int, float)))
+                    else _scrub_secrets(v)) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_scrub_secrets(x) for x in obj]
+    return obj
 
 
 def _deep_merge(base, override):
@@ -810,9 +858,25 @@ class JamDeckAPI:
         return {"ok": True}
 
     def resetConfig(self):
-        if CONFIG_FILE.exists():
+        """"Varsayılana dön": her şey varsayılana döner AMA itch.io API anahtarı ve oyun klasörü
+        korunur (yeniden girmesi zahmetli, bu bilgisayara ait). Korunacak bir şey yoksa ayar dosyası
+        eskisi gibi silinir (ilk açılış davranışı)."""
+        cur = self._load_config() if CONFIG_FILE.exists() else copy.deepcopy(DEFAULT_CONFIG)
+        key = str(((cur.get("itch") or {}).get("apiKey")) or "")
+        games_dir = (cur.get("paths") or {}).get("gamesDir")
+        fresh = copy.deepcopy(DEFAULT_CONFIG)
+        keep = False
+        if key:
+            fresh["itch"]["apiKey"] = key
+            keep = True
+        if isinstance(games_dir, str) and games_dir and games_dir != DEFAULT_CONFIG["paths"]["gamesDir"]:
+            fresh["paths"]["gamesDir"] = games_dir
+            keep = True
+        if keep:
+            self.saveConfig(fresh)
+        elif CONFIG_FILE.exists():
             CONFIG_FILE.unlink()
-        return copy.deepcopy(DEFAULT_CONFIG)
+        return copy.deepcopy(fresh)
 
     def exportConfig(self):
         import webview
@@ -833,6 +897,12 @@ class JamDeckAPI:
         # bu bilgisayarın klasör yolu (kullanıcı adı içerir) paylaşılan dosyaya girmez;
         # içe aktaran taraf zaten kendi yolunu korur (importConfig)
         cfg.pop("paths", None)
+        # grup PIN'leri ve isim listesindeki kişiler (kişisel veri) de girmez; içe aktaran yerelini korur
+        for g in (((cfg.get("voting") or {}).get("groups")) or {}).values():
+            if isinstance(g, dict):
+                for k in _EXPORT_GROUP_PRIVATE:
+                    g.pop(k, None)
+        cfg = _scrub_secrets(cfg)
         try:
             with open(path, "w", encoding="utf-8") as f:
                 json.dump(cfg, f, indent=2, ensure_ascii=False)
@@ -879,14 +949,24 @@ class JamDeckAPI:
                 with open(result[0], "r", encoding="utf-8") as f:
                     cfg = json.load(f)
                 if "jam" in cfg and "theme" in cfg:
-                    # içe aktarılan dosyada anahtar yoksa (dışa aktarım onu çıkarır)
-                    # bu bilgisayardaki mevcut anahtarı KORU
+                    # API anahtarı bu bilgisayara aittir: dışa aktarım onu çıkarır; içinde anahtar olan
+                    # ESKİ bir dosyadaki anahtar da yok sayılır → mevcut anahtar KORUNUR
                     cur = self._load_config()
                     cur_key = ((cur.get("itch") or {}).get("apiKey") or "")
                     itch = cfg.get("itch") if isinstance(cfg.get("itch"), dict) else {}
-                    if cur_key and not itch.get("apiKey"):
-                        itch["apiKey"] = cur_key
-                        cfg["itch"] = itch
+                    itch["apiKey"] = cur_key
+                    cfg["itch"] = itch
+                    # grup PIN'leri ve isim listeleri yerel kalır (dışa aktarım onları çıkarır; hâlâ
+                    # içeren eski dosyadaki değerler yok sayılır). Yerelde olmayan grup boş başlar.
+                    cur_groups = ((cur.get("voting") or {}).get("groups")) or {}
+                    voting = cfg.get("voting") if isinstance(cfg.get("voting"), dict) else None
+                    groups = voting.get("groups") if voting and isinstance(voting.get("groups"), dict) else {}
+                    for gname, g in groups.items():
+                        if not isinstance(g, dict):
+                            continue
+                        local = cur_groups.get(gname) if isinstance(cur_groups.get(gname), dict) else {}
+                        g["pin"] = str(local.get("pin") or "")
+                        g["names"] = copy.deepcopy(local.get("names") or [])
                     # Oyun klasörü BU bilgisayara aittir: dosya başka bir bilgisayarda dışa aktarıldıysa
                     # (C:\Users\<başkası>\JamGames, takılı olmayan D:\) içe aktarınca Sunum boş kalıyor,
                     # İndir o yolu oluşturmaya çalışıyordu → yerel yol korunur.
@@ -968,12 +1048,17 @@ class JamDeckAPI:
 
             # itch-dl GÖMÜLÜ: frozen exe'de kendimizi "__itch-dl__" ile yeniden çağırırız
             # (bundled itch_dl + infobox yaması); dev'de de main.py "__itch-dl__" kullanırız.
+            # API anahtarı komut satırına GİRMEZ (süreç listesinde herkese görünürdü): yalnız bu alt
+            # sürecin ortamında gider; main.py onu ortamdan alıp siler ve itch-dl'a süreç içinde verir.
             if getattr(sys, "frozen", False):
-                cmd = [sys.executable, "__itch-dl__", clean_url, "--api-key", key]
+                cmd = [sys.executable, "__itch-dl__", clean_url]
             else:
                 # dev'de de main.py üzerinden: aynı koruma (bilinmeyen satır atlama) geçerli olsun
                 main_py = str(APP_DIR.parent / "main.py")
-                cmd = [sys.executable, main_py, "__itch-dl__", clean_url, "--api-key", key]
+                cmd = [sys.executable, main_py, "__itch-dl__", clean_url]
+            child_env = dict(os.environ)
+            child_env[ITCH_KEY_ENV] = key
+            red = lambda s: _redact_key(s, key)   # noqa: E731 — tüm konsol/log/hata metinleri maskeli
 
             self._emit("log", {"channel": "download", "level": "info", "line": f"Connecting to {clean_url}…"})
 
@@ -987,7 +1072,7 @@ class JamDeckAPI:
                     cmd,
                     stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                     text=True, encoding="utf-8", errors="replace",
-                    creationflags=flags, cwd=games_dir,
+                    creationflags=flags, cwd=games_dir, env=child_env,
                 )
                 self._active_process = proc
                 if self._cancel_dl:
@@ -1019,7 +1104,7 @@ class JamDeckAPI:
                         last_out[0] = time.monotonic()
                         if self._cancel_dl:
                             break
-                        for ev, payload in parser.feed(raw):
+                        for ev, payload in parser.feed(red(raw)):
                             self._emit(ev, payload)
                 finally:
                     stop_watch.set()
@@ -1038,13 +1123,19 @@ class JamDeckAPI:
                 for ev, payload in parser.finish():
                     self._emit(ev, payload)
                 if parser.traceback:
-                    self._log_exc("itch-dl", "\n".join(parser.traceback))
+                    self._log_exc("itch-dl", red("\n".join(parser.traceback)))
                 if self._cancel_dl:
                     self._emit("download:done", {"ok": False, "cancelled": True})
                     return
                 if proc.returncode == 0:
                     self._emit("log", {"channel": "download", "level": "success", "line": "All downloads complete ✓"})
                     self._emit("download:done", {"ok": True})
+                    # Ham yedek (Kurulum değil İndir ekranındaki anahtar; varsayılan KAPALI): arşivler
+                    # açılmadan ÖNCE kopyalanır. Yedek başarısız/iptal → çıkarma BAŞLAMAZ (ham kopya
+                    # olmadan arşivler silinmesin); indirilen oyunlara dokunulmaz.
+                    if self._backup_enabled():
+                        if not self._backup_phase(games_dir).get("ok"):
+                            return
                     # Tek otomatik akış: indirme biter bitmez açma/düzenleme zincirlenir.
                     # organizeFiles kendi thread'ini açar ve aynı "organize" log
                     # kanalına yazar; bitince organize:done yayınlar.
@@ -1057,11 +1148,151 @@ class JamDeckAPI:
                                        "line": f"itch-dl exited with code {proc.returncode}"})
                     self._emit("download:done", {"ok": False})
             except Exception as e:
-                self._emit("log", {"channel": "download", "level": "error", "line": str(e)})
+                self._emit("log", {"channel": "download", "level": "error", "line": red(str(e))})
                 self._emit("download:done", {"ok": False})
 
         threading.Thread(target=run, daemon=True).start()
         return {"ok": True}
+
+    # ------------------------------------------------------------------ ham yedek / geri yükleme
+    # Büyük bir jam'i bir kez indirip çıkarma/düzenleme düzeltmelerini defalarca yeniden denemek için:
+    # indirme biter bitmez (çıkarmadan önce) oyun klasörü "<oyunklasörü>-yedek" kardeş klasörüne ham
+    # kopyalanır; "Yedekten geri yükle" ağsız/anahtarsız aynı başlangıç noktasına döner. Mantık
+    # backend/raw_backup.py'de; burada olaylar (backup:* / restore:* + "download" konsol kanalı).
+    def _rb(self):
+        try:
+            from backend import raw_backup as RB
+        except ImportError:
+            import raw_backup as RB
+        return RB
+
+    def _backup_enabled(self):
+        return bool(((self._load_config().get("backup") or {}).get("keep")))
+
+    def _games_dir(self):
+        return (self._load_config().get("paths") or {}).get("gamesDir", "")
+
+    def getBackupInfo(self):
+        """İndir ekranı: anahtar durumu + yedeğin konumu/boyutu (varsa)."""
+        info = self._rb().backup_info(self._games_dir())
+        return {"ok": True, "keep": self._backup_enabled(), **info}
+
+    def _backup_phase(self, games_dir):
+        """Senkron yedek (indirme iş parçacığında ya da backupNow'da). Dönüş {ok, …} / {ok:False, error}."""
+        RB = self._rb()
+
+        def log(level, line):
+            self._emit("log", {"channel": "download", "level": level, "line": line})
+
+        self._emit("backup:start", {})
+        try:
+            r = RB.run_backup(games_dir, log=log, cancel=lambda: self._cancel_dl,
+                              progress=lambda i, n, name: self._emit("backup:progress",
+                                                                     {"current": i, "total": n, "name": name}))
+        except RB.BackupError as e:
+            self._log_exc("backup", f"{e.code}: {e.detail}")
+            log("error", f"Backup failed ({e.code}). Archives were NOT extracted; downloaded games are untouched.")
+            res = {"ok": False, "error": e.code}
+            self._emit("backup:done", {**res, **RB.backup_info(games_dir)})
+            return res
+        except Exception:
+            import traceback
+            self._log_exc("backup", traceback.format_exc())
+            res = {"ok": False, "error": "backup_failed"}
+            self._emit("backup:done", res)
+            return res
+        if r.get("cancelled"):
+            log("warning", "Backup cancelled — archives were not extracted")
+            self._emit("backup:done", {"ok": False, "cancelled": True, **RB.backup_info(games_dir)})
+            return {"ok": False, "cancelled": True}
+        self._emit("backup:done", {"ok": True, "copiedFiles": r["copiedFiles"], "copiedBytes": r["copiedBytes"],
+                                   **RB.backup_info(games_dir)})
+        return r
+
+    def backupNow(self, wait=False):
+        """Ham yedeği şimdi al (arayüzsüz sürülebilir). wait=True: senkron, sonucu döndürür."""
+        gd = self._games_dir()
+        self._cancel_dl = False
+        if wait:
+            return self._backup_phase(gd)
+        threading.Thread(target=self._backup_phase, args=(gd,), daemon=True).start()
+        return {"ok": True}
+
+    def restoreFromBackup(self, wait=False):
+        """Yedekteki her oyun klasörünü oyun klasöründe ham kopyayla değiştir, sonra normal
+        çıkarma/düzenleme. Ağ/API anahtarı gerekmez. Yedekte olmayan oyunlara dokunulmaz.
+        Oyun kimlikleri klasör adıdır ve değişmez → oylar, sunum sırası, sunuldu/ertelendi durumu
+        olduğu gibi kalır. Bir süreç (indirme ya da oyun) çalışırken ya da düzenleme sürerken reddedilir.
+        İptal (cancelDownload): o ana dek değiştirilenler ham, kalanlar eski halinde; çıkarma başlamaz."""
+        RB = self._rb()
+        if self._active_process is not None and self._active_process.poll() is None:
+            return {"ok": False, "error": "restore_busy"}
+        lock = getattr(self, "_organize_lock", None)
+        if lock is not None and lock.locked():
+            return {"ok": False, "error": "restore_busy"}
+        gd = self._games_dir()
+        info = RB.backup_info(gd)
+        if info.get("error"):
+            return {"ok": False, "error": info["error"]}
+        if not info.get("exists"):
+            return {"ok": False, "error": "backup_missing"}
+        self._cancel_dl = False
+
+        def log(level, line):
+            self._emit("log", {"channel": "download", "level": level, "line": line})
+
+        def run():
+            self._emit("restore:start", {"total": info["entries"]})
+            try:
+                r = RB.run_restore(gd, log=log, cancel=lambda: self._cancel_dl,
+                                   progress=lambda i, n, name: self._emit("restore:progress",
+                                                                          {"current": i, "total": n, "name": name}))
+            except RB.BackupError as e:
+                self._log_exc("restore", f"{e.code}: {e.detail}")
+                log("error", f"Restore failed ({e.code})")
+                res = {"ok": False, "error": e.code}
+                self._emit("restore:done", res)
+                return res
+            except Exception:
+                import traceback
+                self._log_exc("restore", traceback.format_exc())
+                res = {"ok": False, "error": "restore_failed"}
+                self._emit("restore:done", res)
+                return res
+            if r.get("cancelled"):
+                log("warning", f"Restore cancelled after {len(r['restored'])} game(s); extraction not started")
+                res = {"ok": False, "cancelled": True, "restored": len(r["restored"])}
+                self._emit("restore:done", res)
+                return res
+            res = {"ok": True, "restored": len(r["restored"])}
+            self._emit("restore:done", res)
+            if wait:
+                self._organize_sync()
+            else:
+                self.organizeFiles()
+            return res
+
+        if wait:
+            return run()
+        threading.Thread(target=run, daemon=True).start()
+        return {"ok": True}
+
+    def _organize_sync(self):
+        """organizeFiles'ı bitene dek bekle (testler / arayüzsüz sürüş)."""
+        done = threading.Event()
+        orig = self._emit
+
+        def emit(ev, p):
+            orig(ev, p)
+            if ev == "organize:done":
+                done.set()
+        self._emit = emit
+        try:
+            r = self.organizeFiles()
+            if r.get("ok"):
+                done.wait(600)
+        finally:
+            self._emit = orig
 
     def cancelDownload(self):
         self._cancel_dl = True
@@ -2121,6 +2352,12 @@ class JamDeckAPI:
             cfg = self._voting_cfg()
             # voter sayfası organizatörün temasıyla servis edilir
             full_cfg = self._load_config()
+            if voting_weights_all_zero(cfg):
+                # her oyun 0 puan alırdı → başlatma; arayüz düğmeyi zaten kapatır, bu son savunma
+                lang = (full_cfg.get("jam", {}) or {}).get("language", "tr")
+                return {"ok": False, "error": "zero_weights",
+                        "detail": i18n_section("app", lang).get("vote_zero_weights")
+                        or "All group weights are 0, so every game would score 0."}
             theme = full_cfg.get("theme", {}) or {}
             lang = (full_cfg.get("jam", {}) or {}).get("language", "tr")
             # değiştirilmemiş varsayılan kategori/grup etiketlerini jam diline çevir
@@ -2301,6 +2538,9 @@ class JamDeckAPI:
         return self._set_voting_closed(True)
 
     def reopenVoting(self):
+        # tüm grup ağırlıkları 0 iken oylama açılmaz (masaüstü + telefondan yönetim "vote.open")
+        if voting_weights_all_zero(self._voting_cfg()):
+            return {"ok": False, "error": "zero_weights"}
         return self._set_voting_closed(False)
 
     def _set_voting_closed(self, closed):
@@ -2579,19 +2819,24 @@ class JamDeckAPI:
                 res = self._voting.reset_votes()
                 if res.get("ok"):
                     self._set_voting_closed(False)   # temiz sayfa: oylama yeniden açık
+                    # yeni etkinlik = yeni telefon bağlantıları: masaüstü QR'ları getVotingStatus'tan tazeler
+                    if isinstance(self._voting_info, dict):
+                        self._voting_info.update(self._voting.link_info())
+                    res = {**res, "links": True}
                 return res
             except Exception as e:
                 return {"ok": False, "error": str(e)}
         # server stopped: clear the persisted file directly
         try:
-            from backend.voting_server import VOTES_FILE
+            from backend.voting_server import VOTES_FILE, reset_link_tokens
         except Exception:
-            from voting_server import VOTES_FILE
+            from voting_server import VOTES_FILE, reset_link_tokens
         try:
             with open(VOTES_FILE, "w", encoding="utf-8") as f:
                 f.write("[]")
         except IOError as e:
             return {"ok": False, "error": str(e)}
+        reset_link_tokens()   # sonraki başlatmada yeni bağlantılar
         self._set_voting_closed(False)
         return {"ok": True}
 

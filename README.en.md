@@ -173,10 +173,28 @@ group gets its own access mode: open, a shared PIN, single-use codes, or a name
 list (people join by typing their own name). A live code board makes used codes
 drop for everyone instantly. In local load tests the server handles 1000 concurrent connections with zero errors; measure the real Funnel limit on your setup with `tools/funnel_load_test.py`.
 
+**If the app restarts mid-event, do phones have to rescan the QR?**
+No. The voting and code-board links stay the same for the whole event; when the
+app or the voting server restarts, the same links are used again. New links are
+created only by **Reset all votes** (a new event). Phone remote pairing is still
+renewed on every start for security.
+
+**What if every weight is 0?**
+With every group weight at 0 every game would score 0, so voting can't be
+started; the reason is shown next to the button. Raise one group's weight to
+start.
+
 **Why doesn't the results screen show scores?**
 Since v3.0.0 the stage shows only the ranking; scores are not shown to the
 audience. Scores and group/category breakdowns are in the **Technical file
 (.xlsx)** report on the Results screen.
+
+**What about games with equal scores?**
+They share a place (1, 2, 2, 4 — the next place is skipped). Equality is decided
+on the rounded score shown in Excel, so two games that look identical never get
+different places. The results screen, stage, PNG, Excel and the award ceremony
+show the same places; in the ceremony tied games are revealed together in the
+same step. The organizer's results screen shows a tie note.
 
 **What are bonus points?**
 Points you add to a game on the Voting screen on top of its voting result
@@ -194,6 +212,24 @@ counterpart in the new design (corner rounding, glow, custom background/surface/
 text colors, name/tagline size, background image) no longer appear in Setup;
 they stay in the file and cause no problems. Removed countdown styles (Neon, Ice)
 switch to Numerator on start; the other styles are kept.
+
+**What do "Reset to defaults" and settings export keep?**
+**Reset to defaults** in Setup keeps the itch.io API key and the games folder;
+every other setting returns to its default. A settings file saved with **Export**
+is meant for sharing: the API key, games folder, group PINs and the people on
+name lists are not written to it. Importing such a file (or an older file that
+still contains them) leaves this computer's key, folder, PINs and name lists as
+they are.
+
+**Can I extract a big jam again without downloading it again?**
+Yes. Turn on **Keep a backup of downloaded archives** on the Download screen (off by
+default). When the download finishes, before anything is extracted, every game folder is
+copied as itch-dl left it to `<games folder>-yedek` next to the games folder; its location
+and size are shown on screen. The backup resumes where it stopped and a second run copies
+nothing again. **Restore from backup** replaces the backed-up games' folders with the raw
+copies and extracts them again, with no internet and no API key. Games not in the backup,
+votes and the presentation order are not touched. If the disk is full the backup stops
+with a clear error and nothing is extracted (the downloaded games stay as they are).
 
 **Do I need an account?**
 Voters don't. The organizer creates a free Tailscale account on first use (a

@@ -36,19 +36,43 @@ def tolerate_unknown_infobox():
     infobox.parse_tr = parse_tr
 
 
-def run_itch_dl():
+# itch.io API anahtarı alt sürece KOMUT SATIRINDA değil bu ortam değişkeninde gelir (komut satırı
+# görev yöneticisinde / süreç listesinde herkese görünür). backend/api.py ITCH_KEY_ENV ile aynı ad.
+ITCH_KEY_ENV = "JAMDECK_ITCH_KEY"
+
+
+def take_itch_key(argv):
+    """Ortamdaki anahtarı al, ortamdan SİL (itch-dl'ın açacağı başka süreçlere geçmesin) ve itch-dl'ın
+    kendi argüman ayrıştırıcısına süreç İÇİNDE ver (sys.argv bu sürecin işletim sistemi komut satırını
+    değiştirmez). Ortamda anahtar yoksa eski "--api-key <anahtar>" çağrısı olduğu gibi çalışır.
+    Döner: (itch-dl argv'si, anahtar ya da None)."""
+    key = os.environ.pop(ITCH_KEY_ENV, None)
+    key = (key or "").strip() or None
+    if key and "--api-key" not in argv:
+        argv = list(argv) + ["--api-key", key]
+    return argv, key
+
+
+def _redact(text, key):
+    return text.replace(key, "***") if key and text else text
+
+
+def run_itch_dl(key=None):
     """Gömülü itch-dl'ı çalıştır. Pencere modlu exe'de yakalanmayan hata, ekrana
     'Unhandled exception in script' penceresi açar → hatayı stdout'a (JamDeck
-    konsoluna) yaz ve çıkış kodu 1 dön; pencere çıkmaz."""
+    konsoluna) yaz ve çıkış kodu 1 dön; pencere çıkmaz. Hata metnindeki API anahtarı maskelenir."""
     tolerate_unknown_infobox()
     try:
         from itch_dl.cli import run as _itch_run
         return _itch_run()
-    except SystemExit:
+    except SystemExit as e:
+        if isinstance(e.code, str):          # itch-dl hata mesajı (sys.exit("…")) → maskeli yaz
+            print(_redact(e.code, key), file=sys.stderr, flush=True)
+            raise SystemExit(1)
         raise
     except BaseException:
         import traceback
-        traceback.print_exc(file=sys.stdout)
+        sys.stdout.write(_redact(traceback.format_exc(), key))
         sys.stdout.flush()
         return 1
 
@@ -57,8 +81,9 @@ def main():
     # GÖMÜLÜ itch-dl: frozen exe kendini bu argümanla yeniden çağırır → harici
     # "itch-dl" CLI'ına (pip kurulumu) gerek kalmaz, her sistemde çalışır.
     if len(sys.argv) > 1 and sys.argv[1] == "__itch-dl__":
-        sys.argv = ["itch-dl"] + sys.argv[2:]
-        sys.exit(run_itch_dl())
+        args, key = take_itch_key(sys.argv[2:])
+        sys.argv = ["itch-dl"] + args
+        sys.exit(run_itch_dl(key))
 
     if len(sys.argv) > 1 and sys.argv[1] == "--overlay":
         from backend.overlay import run_overlay, parse_overlay_argv

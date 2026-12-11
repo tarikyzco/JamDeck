@@ -170,10 +170,27 @@ okutur. Her grup için erişim seçilir: açık, ortak PIN, tek kullanımlık ko
 da isim listesi (kişi kendi adını yazarak girer). Canlı kod panosunda kullanılan
 kod herkeste anında düşer. Sunucu yerel yük testinde 1000 eşzamanlı bağlantıyı sıfır hatayla kaldırır; Funnel'ın gerçek sınırını `tools/funnel_load_test.py` ile kendi kurulumunda ölçebilirsin.
 
+**Uygulama etkinlik ortasında yeniden başlarsa telefonlar QR'ı yeniden okutmalı mı?**
+Hayır. Oylama ve kod panosu bağlantıları etkinlik boyunca aynı kalır; uygulama ya
+da oylama sunucusu yeniden başlasa da aynı bağlantılar kullanılır. Yeni bağlantı
+yalnız **Tüm oyları sıfırla** ile üretilir (yeni etkinlik). Telefondan yönetim
+eşleştirmesi ise güvenlik gereği her açılışta yenidir.
+
+**Ağırlıkların hepsi 0 olursa?**
+Tüm grupların ağırlığı 0 iken her oyun 0 puan alacağından oylama başlatılamaz;
+düğmenin yanında sebebi yazar. Bir grubun ağırlığını artırınca başlar.
+
 **Sonuç ekranında puanlar neden görünmüyor?**
 v3.0.0'dan itibaren sahneye yalnız sıralama yansır; puanlar seyirciye
 gösterilmez. Puanlar, grup ve kategori kırılımları Sonuçlar ekranındaki
 **Teknik dosya (.xlsx)** raporundadır.
+
+**Puanı eşit olan oyunlar?**
+Aynı sırayı paylaşır (1, 2, 2, 4 — sonraki sıra atlanır). Eşitlik, Excel'de
+gösterilen yuvarlanmış puana göre belirlenir; aynı görünen iki oyun farklı sıra
+almaz. Sonuç ekranı, sahne, PNG, Excel ve ödül töreni aynı sırayı gösterir;
+törende eşit oyunlar aynı adımda birlikte açıklanır. Organizatörün sonuç ekranında
+eşitlik notu çıkar.
 
 **Ek puan nedir?**
 Oylama ekranından bir oyuna oylama sonucunun üstüne eklenen puan (100
@@ -190,6 +207,24 @@ ayarlar (köşe yuvarlaklığı, parıltı, zemin/yüzey/metin özel renkleri, a
 boyutu, arka plan görseli) artık Kurulum'da görünmez; dosyada kalırlar, sorun
 çıkarmazlar. Kaldırılan sayaç stilleri (Neon, Buz) açılışta
 Numaratör'e geçer; diğer stiller korunur.
+
+**Varsayılana dön ve ayar dışa aktarma neyi korur?**
+Kurulum'daki **Varsayılana dön** itch.io API anahtarını ve oyun klasörünü korur;
+diğer bütün ayarlar varsayılana döner. **Dışa aktar** ile kaydedilen ayar dosyası
+paylaşmak içindir: API anahtarı, oyun klasörü, grup PIN'leri ve isim listesindeki
+kişiler dosyaya girmez. Böyle bir dosyayı (ya da bunları hâlâ içeren eski bir
+dosyayı) içe aktarınca bu bilgisayardaki anahtar, klasör, PIN ve isim listeleri
+olduğu gibi kalır.
+
+**Büyük bir jam'i yeniden indirmeden tekrar açabilir miyim?**
+Evet. İndir ekranında **İndirilen arşivlerin yedeğini tut** anahtarını açın (varsayılan
+kapalı). İndirme bitince, arşivler açılmadan önce her oyun klasörü itch-dl'ın bıraktığı
+haliyle oyun klasörünün yanındaki `<oyun klasörü>-yedek` klasörüne kopyalanır; konumu ve
+boyutu ekranda görünür. Yedek kaldığı yerden sürer, ikinci çalıştırma yeniden kopyalamaz.
+**Yedekten geri yükle**, yedekteki oyunların klasörlerini ham kopyayla değiştirip
+arşivleri yeniden açar; internet ve API anahtarı gerekmez. Yedekte olmayan oyunlara,
+oylara ve sunum sırasına dokunulmaz. Diskte yer yoksa yedek açık bir hatayla durur ve
+arşivler açılmaz (indirilenler yerinde kalır).
 
 **Hesap gerekir mi?**
 Seyirci için gerekmez. Organizatör ilk kullanımda ücretsiz bir Tailscale hesabı

@@ -483,7 +483,9 @@ function renderResults(){
   var v=ST.voting||{}, d=ST.desk||{}, c=d.cer||{}, n=v.ranked||0, h='';
   if(c.on){
     h+='<div class="big"><b>'+esc(String(c.pos||0))+'</b><span>/ '+esc(String(c.depth||0))+' · '+esc(T('revealed'))+'</span></div>';
-    if(c.pos>0&&c.rank) h+='<div class="reveal"><span class="rk">'+esc(String(c.rank))+'</span><b>'+esc(c.name||'')+'</b><small>'+esc(c.team||'')+'</small></div>';
+    /* eşit puan = aynı sıra: o adımda açılan her oyun aynı numarayla */
+    if(c.pos>0&&c.rank){ var its=(c.items&&c.items.length)?c.items:[{name:c.name,team:c.team}];
+      for(var ii=0;ii<its.length;ii++) h+='<div class="reveal"><span class="rk">'+esc(String(c.rank))+'</span><b>'+esc(its[ii].name||'')+'</b><small>'+esc(its[ii].team||'')+'</small></div>'; }
     else h+='<p class="empty">'+esc(T('cer_intro'))+'</p>';
     h+='<div class="row-acts"><button class="ghost" type="button" data-act="cer.prev"'+(c.pos>0?'':' disabled')+'>'+ic('left')+esc(T('cer_prev'))+'</button>'
       +'<button class="ghost" type="button" data-act="cer.all">'+ic('list')+esc(T('cer_all'))+'</button>'

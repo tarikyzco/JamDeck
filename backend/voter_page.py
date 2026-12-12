@@ -1154,6 +1154,8 @@ HUB_PAGE = _HEAD + r"""
 .role small:empty{display:none}
 .role small .ic{width:15px; height:15px}
 .role > .ic{width:24px; height:24px; color:var(--muted)}
+.role.in small{color:var(--ink); font-weight:600}
+.role.in small .ic{color:var(--stamp)}
 </style>""" + _HEAD_JS + r"""</head><body>
 """ + _ICONS + r"""
 <div class="wrap">
@@ -1168,13 +1170,13 @@ HUB_PAGE = _HEAD + r"""
 <script>
 /*__I18N__*/
 var HX={
- tr:{t:"Kim olarak oy vereceksin?",s:"Sana uyanı seç, oy sayfan açılsın.",codes:"Giriş kodu gerekir",pin:"PIN gerekir",names:"Adını listeden seçersin"},
- en:{t:"Who are you voting as?",s:"Pick the one that fits you and your ballot opens.",codes:"Access code needed",pin:"PIN needed",names:"You pick your name from a list"},
- fr:{t:"Tu votes en tant que ?",s:"Choisis ce qui te correspond, ton bulletin s’ouvre.",codes:"Code d’accès requis",pin:"PIN requis",names:"Tu choisis ton nom dans une liste"},
- de:{t:"Als wer stimmst du ab?",s:"Wähle, was zu dir passt – dein Stimmzettel öffnet sich.",codes:"Zugangscode nötig",pin:"PIN nötig",names:"Du wählst deinen Namen aus einer Liste"},
- es:{t:"¿Como quién vas a votar?",s:"Elige lo que te corresponde y se abre tu papeleta.",codes:"Hace falta un código",pin:"Hace falta un PIN",names:"Eliges tu nombre en una lista"},
- pt:{t:"Você vota como quem?",s:"Escolha o que combina com você e sua cédula abre.",codes:"Precisa de código",pin:"Precisa de PIN",names:"Você escolhe seu nome numa lista"},
- ja:{t:"どの立場で投票しますか？",s:"当てはまるものを選ぶと投票用紙が開きます。",codes:"アクセスコードが必要",pin:"PINが必要",names:"リストから名前を選びます"}
+ tr:{t:"Kim olarak oy vereceksin?",s:"Sana uyanı seç, oy sayfan açılsın.",codes:"Giriş kodu gerekir",pin:"PIN gerekir",names:"Adını listeden seçersin",inn:"Bu telefonla giriş yapıldı"},
+ en:{t:"Who are you voting as?",s:"Pick the one that fits you and your ballot opens.",codes:"Access code needed",pin:"PIN needed",names:"You pick your name from a list",inn:"Already signed in on this phone"},
+ fr:{t:"Tu votes en tant que ?",s:"Choisis ce qui te correspond, ton bulletin s’ouvre.",codes:"Code d’accès requis",pin:"PIN requis",names:"Tu choisis ton nom dans une liste",inn:"Déjà connecté sur ce téléphone"},
+ de:{t:"Als wer stimmst du ab?",s:"Wähle, was zu dir passt – dein Stimmzettel öffnet sich.",codes:"Zugangscode nötig",pin:"PIN nötig",names:"Du wählst deinen Namen aus einer Liste",inn:"Auf diesem Handy schon angemeldet"},
+ es:{t:"¿Como quién vas a votar?",s:"Elige lo que te corresponde y se abre tu papeleta.",codes:"Hace falta un código",pin:"Hace falta un PIN",names:"Eliges tu nombre en una lista",inn:"Ya has entrado con este teléfono"},
+ pt:{t:"Você vota como quem?",s:"Escolha o que combina com você e sua cédula abre.",codes:"Precisa de código",pin:"Precisa de PIN",names:"Você escolhe seu nome numa lista",inn:"Já entrou com este celular"},
+ ja:{t:"どの立場で投票しますか？",s:"当てはまるものを選ぶと投票用紙が開きます。",codes:"アクセスコードが必要",pin:"PINが必要",names:"リストから名前を選びます",inn:"この端末はログイン済み"}
 };
 var G=__GROUPS__;
 (function(){
@@ -1197,5 +1199,20 @@ var G=__GROUPS__;
     a.appendChild(no); a.appendChild(d); a.appendChild(ic('i-right'));
     box.appendChild(a);
   });
+  /* bu telefon kapılı bir gruba daha önce girdiyse kilit yerine "giriş yapıldı" (kod yeniden sorulmaz) */
+  var vid=null; try{ vid=localStorage.getItem('jamdeck_voter'); }catch(e){}
+  if(vid && /^[A-Za-z0-9_.:-]{1,128}$/.test(vid) && window.fetch){
+    var tok=decodeURIComponent(location.pathname.replace(/^\/j\//,''));
+    fetch('/api/hub?t='+encodeURIComponent(tok)+'&voter='+encodeURIComponent(vid),{cache:'no-store'})
+      .then(function(r){ return r.ok?r.json():null; })
+      .then(function(j){ if(!j||!j.ok||!j.signed_in) return;
+        j.signed_in.forEach(function(id){ var a=null, all=box.querySelectorAll('.role');
+          for(var i=0;i<all.length;i++) if(all[i].getAttribute('data-g')===id) a=all[i];
+          if(!a) return; var sm=a.querySelector('small'); if(!sm) return;
+          while(sm.firstChild) sm.removeChild(sm.firstChild);
+          sm.appendChild(ic('i-check')); sm.appendChild(document.createTextNode(H.inn));
+          a.classList.add('in'); }); })
+      .catch(function(){});
+  }
 })();
 </script></body></html>"""

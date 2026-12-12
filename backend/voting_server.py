@@ -1776,6 +1776,12 @@ class VotingServer:
                         "access": str(cfg.get("access", "open"))})
         return out
 
+    def hub_signed_in(self, voter):
+        """Rol menüsü için: bu cihaz kapılı gruplardan (kod / PIN / isim) hangilerine ZATEN girmiş.
+        Yalnız okur: koltuk ayırmaz, kimseyi yetkilendirmez. Açık gruplar listede yer almaz."""
+        return [g["id"] for g in self.hub_groups()
+                if g["access"] in ("codes", "pin", "names") and self._is_authed(g["id"], voter)]
+
     def render_hub_page(self):
         """Tek QR'ın açtığı rol menüsü. → (html, None) | (None, tek grubun token'ı) | (None, None)."""
         groups = self.hub_groups()
@@ -2103,6 +2109,21 @@ class VotingServer:
                     self.send_header("Content-Length", str(len(raw)))
                     self.end_headers()
                     self.wfile.write(raw)
+                    return
+
+                # Rol menüsü: "bu telefonla giriş yapıldı" işareti (menü kilit yerine bunu gösterir)
+                if path == "/api/hub":
+                    token = (query.get("t") or [""])[0]
+                    voter = (query.get("voter") or [""])[0]
+                    with server._lock:
+                        hub = getattr(server, "hub_token", "") or ""
+                    if not token or not hub or not hmac.compare_digest(token.encode("utf-8"), hub.encode("utf-8")):
+                        self._send_json({"ok": False}, 403)
+                        return
+                    if not voter or not VOTER_ID_RE.fullmatch(voter):
+                        self._send_json({"ok": False, "error": "bad_voter"}, 400)
+                        return
+                    self._send_json({"ok": True, "signed_in": server.hub_signed_in(voter)})
                     return
 
                 # Tek QR: rol menüsü (jüri / seyirci / ekip) → seçilen grubun oy sayfası

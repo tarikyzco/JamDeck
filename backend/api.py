@@ -1129,6 +1129,15 @@ class JamDeckAPI:
                     self._emit("download:done", {"ok": False, "cancelled": True})
                     return
                 if proc.returncode == 0:
+                    # Organizatör elle uğraşmasın: yarım kalan itch indirmelerini yeniden dene, dosyası
+                    # itch.io dışında (Drive vb.) duran oyunları sayfadaki bağlantıdan indir.
+                    try:
+                        self._rescue_phase(games_dir, cmd[:-1], child_env, flags, red)
+                    except Exception as e:
+                        self._log_exc("download:rescue", repr(e))
+                    if self._cancel_dl:
+                        self._emit("download:done", {"ok": False, "cancelled": True})
+                        return
                     self._emit("log", {"channel": "download", "level": "success", "line": "All downloads complete ✓"})
                     self._emit("download:done", {"ok": True})
                     # Ham yedek (Kurulum değil İndir ekranındaki anahtar; varsayılan KAPALI): arşivler
@@ -1154,6 +1163,145 @@ class JamDeckAPI:
 
         threading.Thread(target=run, daemon=True).start()
         return {"ok": True}
+
+    # ------------------------------------------------------------------ indirme kurtarma
+    _RETRY_ROUNDS = 2
+
+    @staticmethod
+    def _raw_game_dirs(games_dir):
+        """itch-dl'ın ham düzeni: <oyunklasörü>/<yazar>/<oyun>/metadata.json → [(oyun klasörü, meta)]."""
+        out = []
+        try:
+            authors = sorted(os.listdir(games_dir))
+        except OSError:
+            return out
+        for a in authors:
+            ap = os.path.join(games_dir, a)
+            if not os.path.isdir(ap):
+                continue
+            try:
+                names = sorted(os.listdir(ap))
+            except OSError:
+                continue
+            for g in names:
+                gp = os.path.join(ap, g)
+                meta = ORG.read_metadata(gp) if os.path.isfile(os.path.join(gp, "metadata.json")) else None
+                if isinstance(meta, dict) and meta:
+                    out.append((gp, meta))
+        return out
+
+    @staticmethod
+    def _itch_failed(meta):
+        """itch'te barındırılan dosyası inememiş mi (yarım/kopuk)? Dış bağlantı hataları sayılmaz."""
+        return any(isinstance(e, str) and e.startswith(("Download failed", "Downloaded file"))
+                   and "'storage': 'external'" not in e for e in (meta.get("errors") or []))
+
+    @staticmethod
+    def _game_is_empty(game_dir):
+        for r, ds, fs in os.walk(game_dir):
+            root = os.path.normcase(r) == os.path.normcase(game_dir)
+            for f in fs:
+                if not (root and ORG.is_sidecar(f)) and not f.endswith(".part"):
+                    return False
+        return True
+
+    def _rescue_phase(self, games_dir, cmd_base, child_env, flags, red):
+        say = lambda lvl, line: self._emit("log", {"channel": "download", "level": lvl, "line": red(line)})  # noqa: E731
+        # 1) yarım kalan itch indirmeleri: yarım dosyayı at, o oyunu yeniden indir
+        for attempt in range(1, self._RETRY_ROUNDS + 1):
+            failed = [(gp, m) for gp, m in self._raw_game_dirs(games_dir) if self._itch_failed(m)]
+            if not failed or self._cancel_dl:
+                break
+            say("warning", f"{len(failed)} download(s) were cut off — retrying ({attempt}/{self._RETRY_ROUNDS})…")
+            for gp, m in failed:
+                if self._cancel_dl:
+                    return
+                url = m.get("url") or ""
+                if not re.match(r"https://[\w.-]+\.itch\.io/[\w-]+/?$", url):
+                    continue
+                say("info", f"Retrying: {m.get('title') or url}")
+                # itch-dl metadata.json varken oyunu atlar; yarım dosya da boyut denetimini yanıltır
+                files = os.path.join(gp, "files")
+                if os.path.isdir(files):
+                    ORG._rmtree(files)
+                try:
+                    os.replace(ORG.lp(os.path.join(gp, "metadata.json")), ORG.lp(os.path.join(gp, "metadata.json.retry")))
+                except OSError:
+                    continue
+                try:
+                    proc = subprocess.Popen(cmd_base + [url], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                            text=True, encoding="utf-8", errors="replace",
+                                            creationflags=flags, cwd=games_dir, env=child_env)
+                    self._active_process = proc
+                    for raw in proc.stdout:
+                        if self._cancel_dl:
+                            proc.terminate()
+                            break
+                    proc.wait()
+                except Exception as e:
+                    self._log_exc("download:retry", red(repr(e)))
+                # yeniden indirme metadata yazmadıysa eskisini geri koy (oyun listeden düşmesin)
+                old = os.path.join(gp, "metadata.json.retry")
+                if os.path.isfile(os.path.join(gp, "metadata.json")):
+                    try:
+                        os.remove(ORG.lp(old))
+                    except OSError:
+                        pass
+                else:
+                    try:
+                        os.replace(ORG.lp(old), ORG.lp(os.path.join(gp, "metadata.json")))
+                    except OSError:
+                        pass
+        if self._cancel_dl:
+            return
+        # 2) dosyası itch.io dışında duran oyunlar
+        empties = [(gp, m) for gp, m in self._raw_game_dirs(games_dir) if self._game_is_empty(gp)]
+        if not empties:
+            return
+        try:
+            import requests
+            from backend import external_dl as EXT
+        except ImportError:
+            try:
+                import requests
+                import external_dl as EXT
+            except ImportError:
+                return
+        say("info", f"{len(empties)} game(s) have no files on itch.io — looking for external download links…")
+        got = 0
+        with requests.Session() as sess:
+            for gp, m in empties:
+                if self._cancel_dl:
+                    return
+                title = m.get("title") or os.path.basename(gp)
+                page, url = None, m.get("url") or ""
+                if re.match(r"https://[\w.-]+\.itch\.io/", url):
+                    try:
+                        r = sess.get(url, timeout=EXT.TIMEOUT, headers=EXT.UA)
+                        page = r.text if r.status_code == 200 else None
+                    except Exception:
+                        page = None
+                    time.sleep(0.4)                    # itch.io'ya nazik ol
+                last = [0.0]
+
+                def prog(name, done, total, title=title):
+                    now = time.monotonic()
+                    if now - last[0] >= 2:
+                        last[0] = now
+                        pct = f" {done * 100 // total}%" if total else f" {done // (1024 * 1024)} MB"
+                        self._emit("log", {"channel": "download", "level": "info", "line": f"  {title}: {name}{pct}"})
+
+                res = EXT.fetch_game(sess, gp, m, page, cancel=lambda: self._cancel_dl, progress=prog, log=say)
+                if res["ok"]:
+                    got += 1
+                    say("success", f"External download OK: {title} ({len(res['files'])} file(s))")
+                # sonucu yan dosyaya yaz: sınıflandırma "dış bağlantı var ama inmedi"yi ayırt edebilsin
+                try:
+                    with open(ORG.lp(os.path.join(gp, ORG.EXTERNAL_NOTE)), "w", encoding="utf-8") as f:
+                        json.dump({"ok": res["ok"], "tried": [[EXT._host(u), c] for u, c in res["tried"]]}, f)
+                except OSError:
+                    pass
+        say("info", f"External downloads: {got}/{len(empties)} recovered")
 
     # ------------------------------------------------------------------ ham yedek / geri yükleme
     # Büyük bir jam'i bir kez indirip çıkarma/düzenleme düzeltmelerini defalarca yeniden denemek için:

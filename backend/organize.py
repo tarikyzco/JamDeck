@@ -287,10 +287,13 @@ def archive_stem(name):
     return os.path.splitext(name)[0] or "archive"
 
 
+EXTERNAL_NOTE = ".jamdeck-external.json"   # dış bağlantı denemesinin sonucu (backend/external_dl.py)
+
+
 def is_sidecar(name):
     """Oyun içeriği DEĞİL: itch yan dosyaları ve kendi işaretlerimiz."""
     low = name.lower()
-    return (low in ("metadata.json", "site.html", MARKER, "__macosx")
+    return (low in ("metadata.json", "site.html", MARKER, "__macosx", EXTERNAL_NOTE, "metadata.json.retry")
             or low in _JUNK_FILES
             or (low.startswith("cover.") and low.endswith(_IMG_EXTS))
             or name.startswith(STAGING_PREFIX))
@@ -1240,6 +1243,15 @@ def rank_candidates(candidates, folder, folder_name):
     return sorted(candidates, key=score, reverse=True)
 
 
+def _external_note(folder):
+    try:
+        with open(lp(os.path.join(folder, EXTERNAL_NOTE)), "r", encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else None
+    except (OSError, ValueError):
+        return None
+
+
 _SINGLE_HTML_MIN = 64 * 1024     # bundan küçük tek .html büyük olasılıkla beni-oku/yönlendirme sayfası
 
 
@@ -1370,6 +1382,10 @@ def classify(folder, meta=None, runtimes=None, folder_name=None):
             out["detail"] = {"archives": [os.path.basename(a) for a in archives[:5]]}
         elif content == 0:
             out["problem"] = "empty"
+            note = _external_note(folder)
+            if note and not note.get("ok") and note.get("tried"):
+                out["problem"] = "download_failed"
+                out["detail"] = {"external": True, "tried": note["tried"][:4]}
         else:
             out["problem"] = "no_exe"
     if out["platform"] == "web":

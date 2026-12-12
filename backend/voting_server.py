@@ -708,6 +708,18 @@ class VotingServer:
                 self.launched_games[gid] = game.get("name", gid)
         self._bump()
 
+    def withdraw_launch(self, gid, drop=True):
+        """Başlatma tutmadı (oyun penceresi gelmeden kapandı / yüklenirken iptal): oyun telefonlarda
+        "şimdi sunuluyor" kalmasın. drop=True ve oy almamışsa oy listesinden de çıkar (bu başlatmayla
+        listeye girmişti; seyirci görmediği oyuna oy veremesin)."""
+        with self._lock:
+            if self.current_game and self.current_game.get("id") == gid:
+                self.current_game = None
+            if drop and gid in self.launched_games and not any(v.get("game_id") == gid for v in self.votes):
+                self.launched_games.pop(gid, None)
+                self.launched_order = [g for g in self.launched_order if g != gid]
+        self._bump()
+
     def set_excluded(self, ids):
         """Liste dışı oyunlar: telefon oy listesinden düşer, sonuç hesabına girmez.
         Verilmiş oylar votes.json'da kalır; oyun geri alınırsa oylarıyla döner."""

@@ -2069,6 +2069,8 @@ class JamDeckAPI:
         # push the launched game to the voting screen (if server running)
         # NOTE: no cover — voter page only needs the name; large cover dataURLs
         # bloat /api/current and stall phones.
+        # was_listed: başlatma tutmazsa (çöktü/iptal) telefon listesini önceki hâline döndürmek için
+        was_listed = bool(self._voting is not None and gameId in getattr(self._voting, "launched_games", {}))
         if self._voting is not None and self._voting.is_running:
             g = self._games.get(gameId, {})
             try:
@@ -2084,6 +2086,16 @@ class JamDeckAPI:
                 if p is not None and p.poll() is None:
                     try:
                         p.terminate()
+                    except Exception:
+                        pass
+
+            def withdraw_vote_listing():
+                # oyun hiç görünmedi: telefonlarda "şimdi sunuluyor" kalmasın, oy listesine yeni
+                # girdiyse çıksın (arayüz de bu oyunu sunulmuş saymaz)
+                vs = self._voting
+                if vs is not None and vs.is_running:
+                    try:
+                        vs.withdraw_launch(gameId, drop=not was_listed)
                     except Exception:
                         pass
 
@@ -2132,6 +2144,7 @@ class JamDeckAPI:
                 if proc.poll() is None:
                     self._kill_pid(proc.pid)
                 self._emit("game:closed", {"cancelled": True})
+                withdraw_vote_listing()
                 kill_own_overlay()
                 cleanup_web()
                 shutil.rmtree(gate_dir, ignore_errors=True)
@@ -2142,6 +2155,7 @@ class JamDeckAPI:
                     # oyun penceresi hiç açılmadan süreç bitti (çöktü / eksik DLL / anında çıktı):
                     # arayüz bunu normal "bitti" sanıp oyunu "sunuldu" işaretliyordu → failed bayrağı
                     self._emit("game:closed", {"failed": True})
+                    withdraw_vote_listing()
                 kill_own_overlay()
                 cleanup_web()
                 if gate_dir:

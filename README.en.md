@@ -118,6 +118,10 @@ The phone can connect while the voting server is running and its internet addres
 ## 🆕 v3.1.1
 - The "One QR" label on the Voting screen was cut off in its narrow column; it is shorter now.
 - Guide and screenshots updated for the single QR and ceremony sound.
+- The jam logo on the award ceremony's opening screen is clearly larger; small logo files are scaled up too.
+- Countdown logos can be sized up to 1000% (was 400%).
+- **Transition sound.** A short sound plays when the next game's name appears on the presentation stage; it uses the pack and volume chosen for the ceremony and never plays over a running game. Can be turned off in Setup → Presentation.
+- The one-QR menu shows "Already signed in on this phone" instead of a lock for groups that phone has already entered.
 
 ## 🆕 v3.1.0
 - **One QR.** No separate codes for jury, audience and crew: everyone scans the same QR and picks their group from a menu on the phone. Groups that need a code, PIN or name show a lock in the menu. With a single open group the menu is skipped. Per-group links can still be copied from the Voting screen.

@@ -4617,7 +4617,7 @@ function cdLogoStyle(cd,slot){
 }
 function cdClockLayout(cd){
   const n=(v,d,lo,hi)=>{ if(v==null||v==="") return d; v=Number(v); return isNaN(v)?d:Math.max(lo,Math.min(hi,v)); };
-  return { s:n(cd&&cd.clockSize,100,30,130), x:n(cd&&cd.clockX,0,-45,45), y:n(cd&&cd.clockY,0,-70,10) };
+  return { s:n(cd&&cd.clockSize,100,30,130), x:n(cd&&cd.clockX,0,-45,45), y:n(cd&&cd.clockY,0,-70,70) };
 }
 /* sayaç bloğunu istenen yere kaydır, ama sahnenin DIŞINA taşırma.
    Sahne ölçekli bir önizleme içinde olabilir → ekran ölçüleri sahne ölçeğine çevrilir. */
@@ -4630,7 +4630,10 @@ function cdPlaceBottom(bottom,stage,cd){
   const k=(W&&s.width)?s.width/W:1;
   const left=(b.left-s.left)/k, top=(b.top-s.top)/k, bw=b.width/k, bh=b.height/k;
   const fit=(pos,size,d,total)=> size>=total ? (total-size)/2-pos : Math.max(-pos, Math.min(total-size-pos, d));
-  dx=fit(left,bw,dx,W); dy=fit(top,bh,dy,H);
+  /* aşağı sınır: alttaki ilerleme çubuğu varsa blok onun üstünde durur, üstüne binmez */
+  const ft=stage.querySelector(".cd-foot"), fr=ft&&ft.getBoundingClientRect();
+  const floor=(fr&&fr.height) ? Math.max(top+bh, (fr.top-s.top)/k - H*0.012) : H;
+  dx=fit(left,bw,dx,W); dy=fit(top,bh,dy,floor);
   bottom.style.transform=`translate(${Math.round(dx)}px,${Math.round(dy)}px)`;
 }
 /* otomatik sığdırma boyutuna kullanıcı ölçeği; >%100'de en fazla ekran genişliği kadar */
@@ -4985,7 +4988,7 @@ function renderCountdownSetup(){
           <button type="button" class="btn btn-ghost btn-sm" data-cdlay-reset>${t("cd_bg_reset")}</button></div>
         ${cdRangeRow("cd_clock_size","data-cdlay","clockSize",30,130,5,L.s,"%")}
         ${cdRangeRow("cd_clock_x","data-cdlay","clockX",-45,45,1,L.x,"")}
-        ${cdRangeRow("cd_clock_y","data-cdlay","clockY",-70,10,1,L.y,"")}
+        ${cdRangeRow("cd_clock_y","data-cdlay","clockY",-70,70,1,L.y,"")}
         <div class="cd-row sw-row"><label for="cdShowPhase">${t("cd_show_phase")}</label>
           <input type="checkbox" class="sw" id="cdShowPhase" ${cd.showPhase===false?"":"checked"}></div>
       </section>

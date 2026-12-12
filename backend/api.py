@@ -201,7 +201,7 @@ DEFAULT_CONFIG = {
         "showPhase": True,      # sayacın üstündeki "KALAN SÜRE / BAŞLAMASINA" yazısı
         "clockSize": 100,       # sayaç boyutu % (otomatik sığdırmaya göre, 30–130)
         "clockX": 0,            # yatay kaydırma, ekran genişliğinin %'si (-45..45)
-        "clockY": 0,            # dikey kaydırma, ekran yüksekliğinin %'si (-70..10, eksi = yukarı)
+        "clockY": 0,            # dikey kaydırma, ekran yüksekliğinin %'si (-70..70, eksi = yukarı)
     },
     # Güncelleme: GitHub Releases'tan denetle/indir/kur (repo version.py'de gömülü)
     "update": {"auto": True},

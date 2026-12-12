@@ -1027,7 +1027,7 @@ function cdLogoStyle(cd,slot){
 }
 function cdClockLayout(cd){
   const n=(v,d,lo,hi)=>{ if(v==null||v==="") return d; v=Number(v); return isNaN(v)?d:Math.max(lo,Math.min(hi,v)); };
-  return { s:n(cd&&cd.clockSize,100,30,130), x:n(cd&&cd.clockX,0,-45,45), y:n(cd&&cd.clockY,0,-70,10) };
+  return { s:n(cd&&cd.clockSize,100,30,130), x:n(cd&&cd.clockX,0,-45,45), y:n(cd&&cd.clockY,0,-70,70) };
 }
 function cdPlaceBottom(bottom,stage,cd){
   if(!bottom||!stage) return;
@@ -1038,7 +1038,10 @@ function cdPlaceBottom(bottom,stage,cd){
   const k=(W&&s.width)?s.width/W:1;
   const left=(b.left-s.left)/k, top=(b.top-s.top)/k, bw=b.width/k, bh=b.height/k;
   const fit=(pos,size,d,total)=> size>=total ? (total-size)/2-pos : Math.max(-pos, Math.min(total-size-pos, d));
-  dx=fit(left,bw,dx,W); dy=fit(top,bh,dy,H);
+  /* aşağı sınır: alttaki ilerleme çubuğu varsa blok onun üstünde durur, üstüne binmez */
+  const ft=stage.querySelector(".cd-foot"), fr=ft&&ft.getBoundingClientRect();
+  const floor=(fr&&fr.height) ? Math.max(top+bh, (fr.top-s.top)/k - H*0.012) : H;
+  dx=fit(left,bw,dx,W); dy=fit(top,bh,dy,floor);
   bottom.style.transform=`translate(${Math.round(dx)}px,${Math.round(dy)}px)`;
 }
 function cdScaledPx(autoPx,fitW,cd){

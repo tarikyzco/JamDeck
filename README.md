@@ -118,6 +118,7 @@ Telefonun bağlanabilmesi için oylama sunucusu çalışıyor ve internet adresi
 - Rehber ve ekran görüntüleri tek QR ve tören sesiyle güncellendi.
 - Ödül töreninin açılışında jam logosu belirgin biçimde büyüdü; küçük logo dosyası da büyütülür.
 - Sayaç ekranında logo boyutu %1000'e kadar ayarlanabilir (önceden %400).
+- Sayaç ekranında kalan süre daha aşağı indirilebilir; alttaki ilerleme çubuğunun üstünde durur, üstüne binmez.
 - **Geçiş sesi.** Sunum sahnesinde sıradaki oyunun adı ekrana gelince kısa bir ses çalar; tören için seçilen paketi ve ses düzeyini kullanır, oyun oynanırken çalmaz. Kurulum → Sunum'dan kapatılabilir.
 - Tek QR menüsü, o telefonun daha önce giriş yaptığı grupta kilit yerine "Bu telefonla giriş yapıldı" gösterir (kodun yeniden sorulmayacağı belli olur).
 

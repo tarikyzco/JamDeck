@@ -17,7 +17,7 @@ TEMEL SÖZLEŞME (veri kaybı olayından sonra — "unbunny"/"UnBunny" çakışm
   * Yeniden çalıştırılabilir: ikinci çalıştırma hiçbir şeyi değiştirmez/silmez.
 
 Sınıflandırma (scan): platform windows|web|vr|jar|love|linux|mac|android|none,
-problem None|no_exe|extract_failed|web_incomplete|empty|runtime_missing|unsupported_platform.
+problem None|no_exe|extract_failed|download_failed|web_incomplete|empty|runtime_missing|unsupported_platform.
 """
 import filecmp
 import json
@@ -54,7 +54,7 @@ MAX_TOTAL_BYTES = 16 * 1024 ** 3   # arşiv bombası sınırı (tek arşiv, aç�
 MAX_FILES = 200_000
 MAX_ROUNDS = 6                     # iç içe arşiv derinliği
 
-PROBLEMS = ("no_exe", "extract_failed", "web_incomplete", "empty",
+PROBLEMS = ("no_exe", "extract_failed", "download_failed", "web_incomplete", "empty",
             "runtime_missing", "unsupported_platform")
 PLATFORMS = ("windows", "web", "vr", "jar", "love", "linux", "mac", "android", "none")
 
@@ -1240,6 +1240,25 @@ def rank_candidates(candidates, folder, folder_name):
     return sorted(candidates, key=score, reverse=True)
 
 
+_SINGLE_HTML_MIN = 64 * 1024     # bundan küçük tek .html büyük olasılıkla beni-oku/yönlendirme sayfası
+
+
+def _single_html(htmls, folder):
+    """index.html'siz klasörde oyun sayılacak .html: en sığ dizindeki en büyük dosya (yoksa None)."""
+    best = None
+    for p in htmls:
+        try:
+            size = _getsize(p)
+        except OSError:
+            continue
+        if size < _SINGLE_HTML_MIN:
+            continue
+        key = (os.path.relpath(p, folder).count(os.sep), -size)
+        if best is None or key < best[0]:
+            best = (key, p)
+    return best[1] if best else None
+
+
 def classify(folder, meta=None, runtimes=None, folder_name=None):
     """Bir oyun klasörünü sınıflandır (salt okur). Dönüş sözlüğü:
     platform, problem, runnable, candidates (başlatılabilir dosyalar, sıralı), web_dir,
@@ -1247,7 +1266,7 @@ def classify(folder, meta=None, runtimes=None, folder_name=None):
     if meta is None:
         meta = read_metadata(folder)
     folder_name = folder_name or os.path.basename(folder)
-    exes, jars, loves, linux, mac, android, archives = [], [], [], [], [], [], []
+    exes, jars, loves, linux, mac, android, archives, htmls = [], [], [], [], [], [], [], []
     vr_dll = False
     content = 0
     for r, ds, fs in _walk(folder):
@@ -1279,25 +1298,25 @@ def classify(folder, meta=None, runtimes=None, folder_name=None):
                 linux.append(p)
             elif is_archive(f):
                 archives.append(p)
+            elif low.endswith((".html", ".htm")) and low != "site.html":
+                htmls.append(p)
             elif ("." not in f and len(linux) < 50 and "_data" not in r.lower()
                   and _is_elf(p)):
                 linux.append(p)
             if low in _VR_DLLS:
                 vr_dll = True
         # Unreal: Engine/Binaries altındaki yardımcı exe'ler aday değil (eski davranış);
-        # yine de içerik/VR izi sayılsın diye ayrı tarama
+        # yine de içerik sayılsın diye ayrı tarama
         for d in skip_unreal:
             if d in ds:
                 ds.remove(d)
             for r2, ds2, fs2 in _walk(os.path.join(r, d)):
                 _prune_dirs(ds2)
-                content += len(fs2)
-                if any(f.lower() in _VR_DLLS for f in fs2):
-                    vr_dll = True
+                content += len(fs2)   # VR izi SAYILMAZ: UE4 her pakete Oculus/OpenVR DLL'i koyar
     web_dir = find_web_index(folder)
     declared = _meta_platforms(meta)
     out = {"platform": "none", "problem": None, "runnable": False, "candidates": [],
-           "web_dir": None, "vr": False, "detail": {}, "declaredPlatforms": declared,
+           "web_dir": None, "web_entry": "index.html", "vr": False, "detail": {}, "declaredPlatforms": declared,
            "engine": "other"}
     rt = runtimes if runtimes is not None else None
 
@@ -1335,7 +1354,18 @@ def classify(folder, meta=None, runtimes=None, folder_name=None):
                 marker = f.read(64).strip()
         except OSError:
             pass
-        if archives or marker == "extract_failed":
+        single = _single_html(htmls, folder)
+        failed = [str(e) for e in ((meta or {}).get("errors") or []) if e]
+        if single and not archives:
+            # tek dosyalık web oyunu (ör. Scratch/TurboWarp paketi "Oyun.html"): index.html yok ama oynanır
+            out.update(platform="web", web_dir=os.path.dirname(single),
+                       web_entry=os.path.basename(single), runnable=True)
+        elif failed:
+            # itch-dl indirmeyi tamamlayamadı: yarım dosya ya da itch dışı (Drive vb.) bağlantı
+            out["problem"] = "download_failed"
+            out["detail"] = {"external": any("'storage': 'external'" in e for e in failed)
+                             and not archives}
+        elif archives or marker == "extract_failed":
             out["problem"] = "extract_failed"
             out["detail"] = {"archives": [os.path.basename(a) for a in archives[:5]]}
         elif content == 0:
@@ -1411,7 +1441,7 @@ def normalize_game_dir(game_dir, sevenzip=None, winrar=None, report=None, runtim
     fixed += engine_fixups(game_dir, report)
     info = classify(game_dir, runtimes=runtimes)
     # işaret yalnız "başlatılacak hiçbir şey yok" durumları için (eski .broken anlamı)
-    if info["problem"] in ("no_exe", "extract_failed", "empty"):
+    if info["problem"] in ("no_exe", "extract_failed", "download_failed", "empty"):
         _write_marker(game_dir, info["problem"], report)
     else:
         _clear_marker(game_dir, report)

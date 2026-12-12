@@ -1,4 +1,5 @@
 import base64
+import urllib.parse
 import copy
 import datetime
 import json
@@ -1492,6 +1493,7 @@ class JamDeckAPI:
             new_games[gid] = {"folder": folder_path, "candidates": candidates,
                               "name": game_name, "cover_path": cover_path,
                               "web": is_web, "index_dir": web_dir,
+                              "index_file": info.get("web_entry") or "index.html",
                               "platform": platform, "runnable": runnable,
                               "custom": custom}
             games.append({
@@ -2298,7 +2300,9 @@ class JamDeckAPI:
         except Exception:
             from web_server import serve_folder
         httpd, port = serve_folder(index_dir)
-        url = f"http://127.0.0.1:{port}/index.html"
+        # tek dosyalık web oyunlarında giriş dosyası index.html değildir (ör. "Arıza.html")
+        entry = g.get("index_file") or "index.html"
+        url = f"http://127.0.0.1:{port}/{urllib.parse.quote(entry)}"
         tmp = tempfile.mkdtemp(prefix="jamdeck_web_")
         try:
             _allow_foreground()

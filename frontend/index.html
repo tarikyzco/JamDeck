@@ -5405,6 +5405,7 @@ function llProblemText(g,short){
   const s=short?"prs_":"pr_";
   if(g.problem==="runtime_missing") return t(s+(g.platform==="love"?"rt_love":"rt_java"));
   if(g.problem==="unsupported_platform"){ const k={linux:"only_linux",mac:"only_mac",android:"only_android"}[g.platform]; return t(s+(k||"unsupported")); }
+  if(g.problem==="download_failed") return t(s+((g.problemDetail&&g.problemDetail.external)?"download_external":"download_failed"));
   const P={no_exe:"no_exe", extract_failed:"extract_failed", web_incomplete:"web_incomplete", empty:"empty"};
   return t(s+(P[g.problem]||"no_exe"));
 }

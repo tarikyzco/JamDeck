@@ -8393,6 +8393,35 @@ function cerRM(){ return !!(window.matchMedia && matchMedia("(prefers-reduced-mo
 function cerPreMs(rank){ return cerRM()?0: rank===1?CER_PRE.win: rank<=3?CER_PRE.podium: CER_PRE.n; }
 function cerClearTimers(){ (CEREMONY.timers||[]).forEach(clearTimeout); CEREMONY.timers=[]; }
 function cerLater(fn,ms){ (CEREMONY.timers=CEREMONY.timers||[]).push(setTimeout(fn,ms)); }
+/* tören açılışındaki logo: dosyanın saydam kenar boşluğu kırpılır (boyut görünen çizime göre hesaplanır),
+   sonra en-boy oranı CSS'e verilir. Kırpılmış hâl kaynağa göre önbelleklenir; okunamazsa logo olduğu gibi kalır. */
+const CER_LOGO_TRIM=new Map();
+function cerLogoFit(img){
+  const ar=()=>img.style.setProperty("--ar",(img.naturalWidth/img.naturalHeight)||1.7);
+  if(img.dataset.trim){ ar(); return; }
+  img.dataset.trim="1";
+  const src=img.currentSrc||img.src, hit=CER_LOGO_TRIM.get(src);
+  if(hit!==undefined){ if(hit) img.src=hit; else ar(); return; }
+  let out="";
+  try{
+    const W=img.naturalWidth, H=img.naturalHeight, k=Math.min(1,320/Math.max(W,H)), w=Math.max(1,Math.round(W*k)), h=Math.max(1,Math.round(H*k));
+    const c=document.createElement("canvas"); c.width=w; c.height=h;
+    const x=c.getContext("2d",{willReadFrequently:true}); x.drawImage(img,0,0,w,h);
+    const d=x.getImageData(0,0,w,h).data;
+    let l=w, t=h, r=-1, b=-1;
+    for(let y=0;y<h;y++) for(let i=0;i<w;i++) if(d[(y*w+i)*4+3]>12){ if(i<l) l=i; if(i>r) r=i; if(y<t) t=y; if(y>b) b=y; }
+    if(r>=l && b>=t){
+      const sx=Math.max(0,Math.floor(l/k)-1), sy=Math.max(0,Math.floor(t/k)-1), ex=Math.min(W,Math.ceil((r+1)/k)+1), ey=Math.min(H,Math.ceil((b+1)/k)+1);
+      if((ex-sx)*(ey-sy) < W*H*0.92){   // kayda değer boşluk varsa kırp
+        const o=document.createElement("canvas"); o.width=ex-sx; o.height=ey-sy;
+        o.getContext("2d").drawImage(img,sx,sy,ex-sx,ey-sy,0,0,ex-sx,ey-sy);
+        out=o.toDataURL("image/png");
+      }
+    }
+  }catch(e){ out=""; }
+  CER_LOGO_TRIM.set(src,out);
+  if(out) img.src=out; else ar();
+}
 function cerGhostClear(){ document.querySelectorAll(".cer-ghost").forEach(n=>n.remove()); }
 /* sahnedeki kartın donmuş kopyası: yeni içerik altında çizilirken bu çıkar. Mantık/zamanlama değişmez. */
 function cerGhost(stage){
@@ -8817,7 +8846,7 @@ function cerRender(animate){
     stage.innerHTML=`<div class="cer-intro">
         <span class="num cer-depth" aria-hidden="true">${total}</span>
         <div class="ci-t">
-          ${logo?`<img src="${logo}" alt="" onload="this.style.setProperty('--ar',(this.naturalWidth/this.naturalHeight)||1.7)">`:""}
+          ${logo?`<img src="${logo}" alt="" onload="cerLogoFit(this)">`:""}
           <h1>${t("cer_intro_title")}</h1>
           <p>${escHtml(resFmt("cer_intro_depth",total))}</p>
           <span class="hint"><span class="pict">${icon("right")}</span>${t("cer_intro_hint")}</span>

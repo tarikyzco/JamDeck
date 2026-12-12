@@ -5688,6 +5688,9 @@ function renderInterlude(g){
   } else if(!allDone && hs!=="done"){
     dur=`<div class="li-dur"><small data-t="time_limit">${t("time_limit")}</small><b class="num">${String(mins).replace(".",",")} <small style="display:inline;font:inherit;font-size:.45em">${escHtml(t("min_unit"))}</small></b></div>`;
   }
+  /* sunulmuş oyun: sahneden çıkmadan yeniden sun (ikincil; ana düğme "Sıradaki" olarak kalır) */
+  const again=(!allDone && !live && hs==="done" && !(problem&&!llCanManual()))
+    ? `<button class="btn btn-lg li-ctl li-again" id="llInterAgain" type="button">${icon("rotate")}<span data-t="ll_present_again">${t("ll_present_again")}</span></button>` : "";
   const hint=live?"":`<span class="li-hint" aria-hidden="true"><kbd>←</kbd> <kbd>→</kbd> ${escHtml(t("ll_stage_keys"))} · <kbd>Esc</kbd></span>`;
 
   let main;
@@ -5721,7 +5724,7 @@ function renderInterlude(g){
       <div class="li-foot">
         ${allDone?"":llStageQrHTML(false)}
         ${dur}
-        <span class="ll-sp"></span>${hint}${go}
+        <span class="ll-sp"></span>${hint}${again}${go}
       </div>
     </div>`;
   /* kapak oranı görselden: kesilmeden çerçeveye otursun (dikey/çok geniş kapaklar dahil) */
@@ -5732,6 +5735,7 @@ function renderInterlude(g){
   on("llInterStart",llAct(()=>{ LL.browse=false; startGame(g,{manual:problem}); }));
   on("llInterGate",llAct(e=>{ e.currentTarget.disabled=true; Promise.resolve(Bridge.startTimer&&Bridge.startTimer()).catch(()=>{}); }));
   on("llInterFinish",llAct(()=>llFinish(g)));
+  on("llInterAgain",llAct(()=>{ LL.browse=false; startGame(g,{manual:problem}); }));
   on("llInterNext",llAct(()=>{ if(next){ LL.browse=false; llSelect(next.id); } }));
   llWireExit();
   llInterQr();

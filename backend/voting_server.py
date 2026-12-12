@@ -478,6 +478,7 @@ class VotingServer:
         self.current_game = None
         self.launched_order = []   # game ids in launch order
         self.launched_games = {}   # id -> name (votes stay open for all of these)
+        self.excluded = set()      # liste dışı bırakılan oyunlar: oy listesinde ve sonuçlarda yok (oylar SİLİNMEZ)
         self.config = {}
         self.votes = []
         self._vote_index = {}      # (group,game_id,voter) -> votes listesi indeksi (O(1) upsert)
@@ -707,6 +708,19 @@ class VotingServer:
                 self.launched_games[gid] = game.get("name", gid)
         self._bump()
 
+    def set_excluded(self, ids):
+        """Liste dışı oyunlar: telefon oy listesinden düşer, sonuç hesabına girmez.
+        Verilmiş oylar votes.json'da kalır; oyun geri alınırsa oylarıyla döner."""
+        ids = {str(i) for i in (ids or []) if i}
+        with self._lock:
+            if ids == self.excluded:
+                return
+            self.excluded = ids
+            for gid in ids:
+                self.launched_games.pop(gid, None)
+            self.launched_order = [g for g in self.launched_order if g not in ids]
+        self._bump()
+
     def add_presented(self, games):
         """Daha önce sunulmuş oyunları telefon oy listesine ekle (güncel oyunu DEĞİŞTİRMEDEN).
         games: [{"id","name"}] sunum sırasıyla. Uygulama yeniden açılınca kalıcı sunum ilerlemesinden çağrılır."""
@@ -714,7 +728,7 @@ class VotingServer:
         with self._lock:
             for g in games or []:
                 gid = g.get("id") if isinstance(g, dict) else None
-                if isinstance(gid, str) and gid and gid not in self.launched_games:
+                if isinstance(gid, str) and gid and gid not in self.launched_games and gid not in self.excluded:
                     self.launched_order.append(gid)
                     self.launched_games[gid] = str(g.get("name") or gid)
                     added = True
@@ -767,6 +781,8 @@ class VotingServer:
             games = {}
             for v in self.votes:
                 gid = v["game_id"]
+                if gid in self.excluded:      # liste dışı: sıralamaya girmez
+                    continue
                 g = games.setdefault(gid, {"id": gid, "name": v.get("game_name", gid), "by_group": {}})
                 bg = g["by_group"].setdefault(v["group"], {"voters": set(), "cats": {}})
                 if v.get("voter") is not None:

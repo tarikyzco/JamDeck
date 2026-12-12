@@ -920,6 +920,14 @@ body.ll-staged #screen-launcher{height:100vh}
 .game-row.selected{box-shadow:inset 0 0 0 1.5px var(--text)}
 .game-row.selected.live{box-shadow:inset 3px 0 0 var(--stamp), inset 0 0 0 1.5px var(--text)}
 .ll-none{padding:24px 16px; color:var(--muted)}
+/* liste dışı bırakılan oyunlar: listenin sonunda, numarasız ve soluk; yalnız "Geri al" */
+.ll-excl-head{padding:14px 16px 6px; font:600 var(--fs-sm)/1.2 var(--font-text); color:var(--muted); border-top:1px solid var(--rule-soft)}
+.ll-excl-row{display:grid; grid-template-columns:52px minmax(0,1fr) auto; align-items:center; gap:0 8px; min-height:52px; padding-right:8px;
+  border-bottom:1px solid var(--rule-soft); color:var(--muted)}
+.ll-excl-row .no{display:flex; align-items:center; justify-content:center; align-self:stretch; font:400 20px/1 var(--font-num); border-right:1px solid var(--rule-soft)}
+.ll-excl-row .meta{display:flex; flex-direction:column; gap:2px; min-width:0; padding:8px 0 8px 12px}
+.ll-excl-row .name{font-weight:600; text-decoration:line-through; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ll-excl-row .team{font-size:var(--fs-sm); overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .ll-legend{display:flex; flex-wrap:wrap; gap:6px 12px; padding:10px 16px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted)}
 .ll-legend>span{display:inline-flex; align-items:center; gap:6px}
 .ll-reset{display:flex; justify-content:flex-end; padding:0 10px 8px}
@@ -3084,8 +3092,9 @@ function makeBridge(){
       return wait(150*24+250).then(()=>({extracted:18,fixed:4,removed:2}));
     },
 
-    scanGames(){ const cl=this.__customLaunchers||{};
-      return wait(500).then(()=>buildMockGames().map(g=>cl[g.id]?Object.assign(g,{customLauncher:cl[g.id], problem:null, runnable:true, is_broken:false}):g)); },
+    setGameExcluded(gid,v){ this.__excluded=this.__excluded||{}; if(v) this.__excluded[gid]=true; else delete this.__excluded[gid]; return wait(60).then(()=>({ok:true,gameId:gid,excluded:!!v})); },
+    scanGames(){ const cl=this.__customLaunchers||{}, ex=this.__excluded||{};
+      return wait(500).then(()=>buildMockGames().map(g=>Object.assign(g,{excluded:!!ex[g.id]})).map(g=>cl[g.id]?Object.assign(g,{customLauncher:cl[g.id], problem:null, runnable:true, is_broken:false}):g)); },
     getGamesDirInfo(){ return Promise.resolve({path:config.paths.gamesDir, exists:true, foreign:1, games:24}); },
     openGamesDir(){ this.__openedDir=(this.__openedDir||0)+1; return Promise.resolve({ok:true}); },
     pickCustomLauncher(gid){ this.__customLaunchers=this.__customLaunchers||{}; this.__customLaunchers[gid]="D:\Takim\Baslat.exe"; return wait(80).then(()=>({ok:true,path:this.__customLaunchers[gid]})); },
@@ -4694,6 +4703,7 @@ function makePyBridge(){
     }),
 
     scanGames:   ()                        => api.scanGames(),
+    setGameExcluded: (id,v)                => api.setGameExcluded(id,v),
     getCover:    (gid)                     => api.getCover(gid),
     setGameInfo: (gid, name, team)         => api.setGameInfo(gid, name, team),
     launchGame:  (gid, exeIdx, mins, opts) => api.launchGame(gid, exeIdx, mins, opts||null),
@@ -5414,6 +5424,20 @@ function wireDownload(){
 const LL={ filter:"all", presented:new Set(), deferred:new Set(), liveId:null, liveManual:false, timer:null,
            editing:false, vote:{running:false, res:null}, lastLiveId:null, browse:false };   /* lastLiveId: son sahneye çıkan; browse: sahnede ←/→ ile geziliyor. timer: {state:"waiting"|"running"|"over", remaining} */
 let GAMES_SCAN=[];      // taramanın kendi sırası (varsayılan sıra) — yabancı klasörler hariç
+let EXCLUDED_GAMES=[], SCAN_RAW=[];   // liste dışı bırakılanlar (programda, sırada, oylamada yok; geri alınabilir)
+/* oyunu liste dışı bırak / geri al: kalıcı; dosyalar ve verilmiş oylar yerinde kalır */
+async function llSetExcluded(g,on){
+  if(!g||!Bridge.setGameExcluded) return;
+  const nx=on?llNextOf(g):null;
+  let r; try{ r=await Bridge.setGameExcluded(g.id,!!on); }catch(e){ r={ok:false,error:String(e&&e.message||e)}; }
+  if(!r||!r.ok){ toast(String((r&&r.error)||"!"),"error"); return; }
+  if(Array.isArray(r.games)) setScannedGames(r.games);
+  else { g.excluded=!!on; setScannedGames(SCAN_RAW); }
+  if(on){ LL.deferred.delete(g.id);
+    if(selectedGameId===g.id) selectedGameId=(nx&&GAMES.includes(nx)?nx:GAMES[0])?.id||null; }
+  else selectedGameId=g.id;
+  renderGameRows(); renderHero(); if(typeof loadCovers==="function") loadCovers();
+}
 let FOREIGN_GAMES=[];   // bu jam'e ait olmayan eski klasörler (Sunum'a karışmaz; İndir'de bilgi)
 function presentBrandHTML(){
   // logo yüklenmişse küçük jam logosu; yoksa HİÇBİR ŞEY (yer tutucu yok)
@@ -5477,8 +5501,10 @@ function applyPresentationOrder(list){
 /* tarama sonucunu yerleştir: yabancı klasörler ayrılır, sıra uygulanır */
 function setScannedGames(list){
   list=Array.isArray(list)?list:[];
+  SCAN_RAW=list;
   FOREIGN_GAMES=list.filter(g=>g&&g.foreign);
-  GAMES_SCAN=list.filter(g=>g&&!g.foreign);
+  EXCLUDED_GAMES=list.filter(g=>g&&!g.foreign&&g.excluded);   /* organizatörün liste dışı bıraktıkları */
+  GAMES_SCAN=list.filter(g=>g&&!g.foreign&&!g.excluded);
   GAMES=applyPresentationOrder(GAMES_SCAN);
   /* sunulanlar kalıcı: uygulama kapanıp açılınca Sunum kaldığı yerden sürer (eskiden yalnız bellekteydi →
      yeniden açılışta tüm oyunlar "sunulmadı" görünür, "Sıradaki" 01'e dönerdi) */
@@ -5673,6 +5699,7 @@ function renderHero(){
       ? `<button class="btn btn-ghost btn-sm" id="llClearLauncher" type="button">${icon("x")}<span data-t="ll_launcher_clear">${t("ll_launcher_clear")}</span></button>`
       : `<button class="btn btn-ghost btn-sm" id="llPickLauncher" type="button">${icon("folder")}<span data-t="ll_launcher_pick">${t("ll_launcher_pick")}</span></button>`;
   if(!live) second+=`<button class="btn btn-ghost btn-sm" id="heroEdit" type="button">${icon("edit")}<span data-t="edit_name">${t("edit_name")}</span></button>`;
+  if(!live && Bridge.setGameExcluded) second+=`<button class="btn btn-ghost btn-sm" id="llExclude" type="button">${icon("eyeoff")}<span data-t="ll_exclude">${t("ll_exclude")}</span></button>`;
   /* oyun bazında "tam ekrana zorlama" (yalnız genel ayar açıkken, oyun süreci olan oyunlarda); değer köprüden tembel gelir */
   const fsOpt = !live && !web && !problem && CONFIG.launcher.forceFullscreen!==false && !!Bridge.setGameOption;
   if(fsOpt) second+=`<label class="ll-sw ll-fs"><input type="checkbox" class="sw" id="llForceFs" ${g.__noFs?"":"checked"}><span data-t="ll_force_fs">${t("ll_force_fs")}</span></label>`;
@@ -5731,6 +5758,7 @@ function renderHero(){
   on("llPickLauncher",()=>llPickLauncher(g));
   on("llClearLauncher",()=>llClearLauncher(g));
   on("heroEdit",()=>editGameInfo(g));
+  on("llExclude",()=>modal({title:t("ll_exclude_q"), body:`<b>${escHtml(g.game)}</b> — ${t("ll_exclude_body")}`, danger:true, confirmLabel:t("ll_exclude"), onConfirm:()=>llSetExcluded(g,true)}));
   const fsBox=$("#llForceFs");
   if(fsBox){
     fsBox.onchange=async e=>{ const off=!e.target.checked; e.target.disabled=true;
@@ -6054,6 +6082,13 @@ function renderGameRows(filter){ llSyncResetBtn();
   const c=llCounts(states);
   const cnt=$("#llCount");
   if(cnt) cnt.textContent=GAMES.length?[`${GAMES.length} ${tn("games_count",GAMES.length)}`, c.done?`${c.done} ${tn("ll_presented",c.done)}`:""].filter(Boolean).join(" · "):"";
+  /* liste dışı bırakılanlar: "Tümü" ve "Sorunlu"da listenin sonunda, numarasız; tek eylem "Geri al" */
+  const exList=(LL.editing||LL.filter==="queue")?[]:EXCLUDED_GAMES.filter(g=>!f || g.game.toLowerCase().includes(f) || String(g.team||"").toLowerCase().includes(f));
+  const exHTML=exList.length?`<li class="ll-excl-head"><span data-t="ll_excluded">${t("ll_excluded")}</span> · ${exList.length}</li>`+exList.map(g=>`<li class="ll-excl-row">
+      <span class="no num" aria-hidden="true">—</span>
+      <span class="meta"><span class="name">${escHtml(g.game)}</span><span class="team" lang="${nameLang(g.team)}">${[g.team, llIsProblem(g)?llProblemText(g,true):""].filter(Boolean).map(escHtml).join(" · ")}</span></span>
+      <button class="btn btn-ghost btn-sm" type="button" data-restore="${escAttr(g.id)}" aria-label="${escAttr(t("ll_restore")+": "+g.game)}">${icon("rotate")}<span data-t="ll_restore">${t("ll_restore")}</span></button></li>`).join(""):"";
+  const exWire=()=>$$("[data-restore]",rows).forEach(b=>b.onclick=()=>{ b.disabled=true; llSetExcluded(EXCLUDED_GAMES.find(x=>x.id===b.dataset.restore),false); });
   const nAll=$("#llN_all"), nQ=$("#llN_queue"), nP=$("#llN_problem");
   if(nAll) nAll.textContent=c.all||"";
   if(nQ) nQ.textContent=c.queue||"";
@@ -6077,7 +6112,7 @@ function renderGameRows(filter){ llSyncResetBtn();
   const inFilter=g=>{ const s=states.get(g.id);
     return LL.filter==="all" || (LL.filter==="problem" ? s==="broken" : (s!=="broken" && s!=="done")); };
   const list=GAMES.filter(g=>inFilter(g) && (!f || g.game.toLowerCase().includes(f) || String(g.team||"").toLowerCase().includes(f)));
-  if(!list.length){ rows.innerHTML=GAMES.length?`<li class="ll-none" data-t="ll_no_match">${t("ll_no_match")}</li>`:""; return; }
+  if(!list.length){ rows.innerHTML=(GAMES.length&&!exHTML?`<li class="ll-none" data-t="ll_no_match">${t("ll_no_match")}</li>`:"")+exHTML; exWire(); return; }
   /* mühür hanesi: sunuldu = soluk check · sahnede = dolu play · ertelendi = kesik halka · sorunlu = uyarı · sıradaki = ok */
   const ST={ done:[`<span class="stamp faded">${icon("check")}</span>`,"ll_done"], live:[`<span class="stamp solid">${icon("play")}</span>`,"ll_on_stage"],
              deferred:[`<span class="stamp later">${icon("skip")}</span>`,"ll_deferred"],
@@ -6089,7 +6124,8 @@ function renderGameRows(filter){ llSyncResetBtn();
       <span class="meta"><span class="name">${escHtml(g.game)}</span><span class="team" lang="${nameLang(g.team)}" title="${escAttr(llIsProblem(g)?llProblemText(g):"")}">${sub(g)}</span></span>
       <span class="st" title="${key?escAttr(t(key)):""}">${ic}${key?`<span class="sr-only">${escHtml(t(key))}</span>`:""}</span>
     </button></li>`;
-  }).join("");
+  }).join("")+exHTML;
+  exWire();
   $$(".game-row",rows).forEach(b=>b.onclick=()=>{ selectedGameId=b.dataset.game; renderGameRows(); renderHero(); });
 }
 /* sürükle-bırak (fare) — klavye/erişim için yukarı/aşağı düğmeleri aynı işi yapar */

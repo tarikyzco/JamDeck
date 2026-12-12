@@ -1587,6 +1587,7 @@ class JamDeckAPI:
             platform, problem, runnable = info["platform"], info["problem"], info["runnable"]
             detail = dict(info.get("detail") or {})
             ov = overrides.get(gid) or {}
+            excluded = bool(ov.get("excluded"))   # organizatör liste dışı bıraktı
 
             # organizatörün seçtiği özel başlatıcı (klasör dışından olabilir) en başta
             custom = ov.get("launcher") if isinstance(ov.get("launcher"), str) else None
@@ -1638,14 +1639,17 @@ class JamDeckAPI:
             if ov.get("team"):
                 clean = ov["team"]
 
-            new_games[gid] = {"folder": folder_path, "candidates": candidates,
-                              "name": game_name, "cover_path": cover_path,
-                              "web": is_web, "index_dir": web_dir,
-                              "index_file": info.get("web_entry") or "index.html",
-                              "platform": platform, "runnable": runnable,
-                              "custom": custom}
+            # liste dışı oyun _games'e GİRMEZ: sıra numarası, oylama, başlatma onu görmez
+            if not excluded:
+                new_games[gid] = {"folder": folder_path, "candidates": candidates,
+                                  "name": game_name, "cover_path": cover_path,
+                                  "web": is_web, "index_dir": web_dir,
+                                  "index_file": info.get("web_entry") or "index.html",
+                                  "platform": platform, "runnable": runnable,
+                                  "custom": custom}
             games.append({
                 "id": gid,
+                "excluded": excluded,
                 "team": clean,
                 "game": game_name,
                 "cover": Path(cover_path).as_uri() if cover_path else None,
@@ -2308,6 +2312,62 @@ class JamDeckAPI:
             return {"ok": False, "error": str(e)}
         return {"ok": True, "gameId": gameId, key: bool(value)}
 
+    # ------------------------------------------------------------- liste dışı
+    def _excluded_ids(self):
+        return {gid for gid, e in self._load_overrides().items()
+                if isinstance(e, dict) and e.get("excluded")}
+
+    def _sync_excluded(self):
+        if self._voting is not None and self._voting.is_running:
+            try:
+                self._voting.set_excluded(self._excluded_ids())
+            except Exception:
+                pass
+
+    def setGameExcluded(self, gameId, value=True):
+        """Oyunu liste dışı bırak / geri al (kalıcı, game_overrides.json → {id: {"excluded": true}}).
+        Liste dışı oyun programda, sıra numaralarında, telefon oy listesinde ve sonuçlarda yer almaz.
+        Dosyalarına ve verilmiş oylarına DOKUNULMAZ; geri alınınca eski sırasına oylarıyla döner.
+        Geri almada güncel oyun listesi de döner (arayüz ikinci kez taramasın)."""
+        if not isinstance(gameId, str) or not gameId:
+            return {"ok": False, "error": "Game not found"}
+        ov = self._load_overrides()
+        entry = ov.get(gameId) if isinstance(ov.get(gameId), dict) else {}
+        if value:
+            entry["excluded"] = True
+        else:
+            entry.pop("excluded", None)
+        if entry:
+            ov[gameId] = entry
+        else:
+            ov.pop(gameId, None)
+        try:
+            self._save_overrides(ov)
+        except OSError as e:
+            return {"ok": False, "error": str(e)}
+        out = {"ok": True, "gameId": gameId, "excluded": bool(value)}
+        if value:
+            self._games.pop(gameId, None)
+        else:
+            try:
+                out["games"] = self.scanGames()
+            except Exception:
+                pass
+        self._sync_excluded()
+        if not value and self._voting is not None and self._voting.is_running and gameId in self._games:
+            # daha önce sunulduysa telefon oy listesine geri gelsin
+            try:
+                pres = ((self._load_config().get("presentation") or {}).get("presented")) or []
+                if gameId in pres:
+                    self._voting.add_presented([{"id": gameId, "name": self._games[gameId].get("name") or gameId}])
+            except Exception:
+                pass
+        try:
+            self._push_presentation_numbers()
+        except Exception:
+            pass
+        return out
+
     def getGameOptions(self, gameId):
         entry = self._load_overrides().get(gameId)
         entry = entry if isinstance(entry, dict) else {}
@@ -2546,6 +2606,7 @@ class JamDeckAPI:
                              for gid in ids])
                 except Exception:
                     pass
+                self._sync_excluded()
                 # if a game is already running, surface it immediately (name only)
                 if self._active_game_id and self._active_game_id in self._games:
                     g = self._games[self._active_game_id]
@@ -2854,6 +2915,7 @@ class JamDeckAPI:
             srv = VotingServer()
             srv.config = cfg
             srv._load_votes()           # votes.json -> srv.votes (thread başlatmaz)
+            srv.excluded = self._excluded_ids()
             closed = self._vs_mod().load_voting_closed()
             if not srv.votes:
                 return {"games": [], "running": False, "current_game": None, "closed": closed}
@@ -2887,6 +2949,7 @@ class JamDeckAPI:
                 srv = VotingServer()
                 srv.config = vcfg
                 srv._load_votes()
+                srv.excluded = self._excluded_ids()
                 srv._load_access()      # isim→cihaz eşleşmeleri (Excel'de ad görünsün)
                 if not srv.votes:
                     return {"ok": False, "error": "no_votes"}

@@ -8,18 +8,15 @@
 
 # JamDeck
 
-**All-in-one desktop toolkit for running game jams** — downloads builds from
-itch.io, presents them on stage, runs weighted online voting from phones over
-the internet, reveals results, and puts a themed 48-hour countdown on the venue
-screen. The presentation and countdown run offline; voting, downloading and
-updates use the internet. Customizable for any jam.
+**Run your game jam from one program.** JamDeck downloads and prepares the games
+from itch.io, presents them on stage one by one, lets the audience and the jury
+vote from their phones, reveals the results in a ceremony, and puts the jam
+countdown on the venue screen or the stream. Free, open source, for Windows.
 
-> **In plain terms:** if you are organizing or hosting a game jam (or a
-> hackathon) and need a **game jam voting app**, a **jam presentation tool**, an
-> **itch.io submission downloader**, and a big-screen / OBS **48-hour countdown
-> timer** — all in one free Windows program — JamDeck does that. Voters just scan
-> a QR code and vote from their phone (nothing to install); the organizer signs
-> into Tailscale once to publish a stable, free voting link.
+> **New: run it from your phone, without leaving the stage.** With v3.0.0 the
+> organizer can drive the presentations, the voting, the award ceremony and the
+> countdown from their own phone. Nobody has to stand by the laptop.
+> [Details below.](#-phone-control)
 
 ## ⬇️ Download
 
@@ -27,107 +24,162 @@ updates use the internet. Customizable for any jam.
 
 | File | What for |
 |---|---|
-| [`JamDeck-Setup-v3.0.0.exe`](../../releases/download/v3.0.0/JamDeck-Setup-v3.0.0.exe) | **Recommended** — classic installer: Start Menu + desktop shortcut, uninstaller. No admin rights needed. |
-| [`JamDeck-v3.0.0-win64.zip`](../../releases/download/v3.0.0/JamDeck-v3.0.0-win64.zip) | Portable: extract to a folder and run `JamDeck.exe`. Even works from a USB stick. |
+| [`JamDeck-Setup-v3.0.0.exe`](../../releases/download/v3.0.0/JamDeck-Setup-v3.0.0.exe) | **Recommended.** Classic installer: Start menu and desktop shortcut, uninstaller. |
+| [`JamDeck-v3.0.0-win64.zip`](../../releases/download/v3.0.0/JamDeck-v3.0.0-win64.zip) | Portable: unzip to a folder and run `JamDeck.exe`. |
 
-- On the Windows SmartScreen warning: **More info → Run anyway** (the app is unsigned).
-- The installer configures the Windows Firewall permission with a single
-  admin confirmation — no firewall popup when you start voting/countdown at the jam.
-- Everything after that is automatic: on startup the app announces new
-  versions; click **Download & Install** and it updates itself — your settings
-  and votes are preserved (in both distributions). Settings files from v2.x
-  open as they are in v3.0.0.
+- **Requires:** Windows 10/11 (WebView2; preinstalled on Windows 11).
+- The app is unsigned, so Windows SmartScreen warns: **More info → Run anyway**.
+- The installer sets the firewall permission with a one-time admin prompt, so no permission dialog appears on jam day.
+- Existing users update from inside the app (**Setup › App → Check for updates**). Settings, votes and codes are kept; v2.x settings files open as they are.
 
-**Requirements:** Windows 10/11 (WebView2 — preinstalled on Windows 11).
+## A jam day with JamDeck
 
-## 🆕 What's in v3.0.0
+1. **Setup.** Pick the jam name, logo and colour. The preview on the right shows how the stage will look, live, with the stage effect you chose.
+2. **Download.** Give it the itch.io jam address. JamDeck downloads the submissions, extracts the archives, and reads each game's name, cover and platform. Submissions that cannot be opened or run are listed separately with the reason.
+3. **Present.** Games line up in a numbered programme. When you go on stage, an opening card with your jam logo appears first; the first game arrives when you press **Start presentations**. For each game the clock runs once you press **Start the timer**.
+4. **Voting.** The audience and the jury scan a QR code and vote from their phones; nothing to install. The game on stage opens on the phones by itself.
+5. **Results.** The ranking goes on stage and the award ceremony reveals it step by step, from last to first. Scores are not shown to the audience; the full breakdown is in the Excel report.
+6. **Countdown.** During the jam the countdown runs in its own window, on a second screen or in OBS.
 
-- **New interface ("Pusula", Turkish for compass/ballot):** a numbered lineup,
-  ballot-and-stamp visuals, Sora + Alfa Slab One typefaces (bundled, work
-  offline). The numbered menu on the left collapses to icons with <kbd>Ctrl+B</kbd>.
-- **New stage:** a large lineup number (“/ 14”), game name, team and engine label;
-  the cover is framed without cropping; the time and a single main button at the
-  bottom. <kbd>←</kbd>/<kbd>→</kbd> move between games, <kbd>Esc</kbd> leaves. No
-  separate window: the projector mirrors the laptop screen.
-- **Start-the-timer gate:** the timer does not start when the game opens. While
-  the game loads, “Game is opening…” is shown (<kbd>Esc</kbd> cancels); once it's
-  ready, the game can't be used until someone presses **Start the timer** in the middle.
-- **Force full screen:** Godot/Unity games get a fullscreen launch flag; otherwise
-  the game window is stretched borderless over the screen. Toggle it with
-  **Force games to full screen** in Setup › Presentation, or turn it off for a
-  single misbehaving game with **Force full screen** on its sheet.
-- **Lineup control:** **Edit order** (drag and drop, **Shuffle**, **Default order**);
-  **Skip · present later** for a team that isn't ready; an “Up next” interlude
-  card with the voting QR between two presentations.
-- **Platforms:** Windows exe, web (HTML5/WebGL) games, Java (.jar) and LÖVE (.love).
-  Linux/Mac/Android builds are recognized and marked as not running on this
-  computer; for those, use **Choose launcher…** to point at another exe, or
-  **Start manual presentation** (the team presents from its own computer; the
-  timer and voting work the same). VR builds are labeled “VR · headset needed”
-  and launched normally.
-- **New extraction pipeline:** archives are first unpacked into a separate folder
-  and moved without overwriting; game content is never deleted at any step.
-  Problem submissions are listed with the reason (no exe, archive couldn't be
-  extracted, web files missing, empty, Java/LÖVE not installed, unsupported
-  platform). The Download screen shows the target folder path and an
-  **Open Folder** button for folders that don't belong to the jam.
-- **Stage effects** (snow, stars, matrix… or **None**) only play on screens meant
-  for the projector: the presentation stage, QR screen, award ceremony, results
-  stage and countdown. They never appear on the admin screens.
-- **Close voting and finalize** closes voting; **Reopen voting** opens it again.
-  No scores are shown on the results screen or in the ceremony.
-- **Ballot receipt on the phone:** after voting, the voter sees their scores on a
-  “Your ballot” receipt and can fix them with **Change my scores**.
-- **Phone control:** an optional phone remote (off by default, turned on from the
-  **Phone control** card on the Voting screen while the voting server runs) for
-  presenting, voting, the ceremony and the countdown. When a phone scans the QR, it
-  shows a 4-digit code on its own screen; the organizer finds the same code under
-  **Connection requests** on the desktop and presses **Approve** (or **Reject**); an
-  unapproved request expires after 2 minutes. Only approve the code shown on your own
-  phone. No secret is shown on the desktop, so the QR may be projected. Connected
-  devices can be removed one by one. Phones need the voting link's internet address
-  (Tailscale Funnel) to reach the panel; without it the link only opens on this computer.
-- **Performance:** scaled-down covers in the download list; games start faster
-  because the timer-gate window is prepared in advance.
-- **From the fork:** name-list access, per-game bonus points, the Theme Fit
-  multiplier, a game picker on the phone, countdown size/position and background image.
+## 📱 Phone control
 
-Full list: [release notes (Turkish)](release/notlar-v3.0.0.md) · [Releases](../../releases).
+The organizer is usually on stage while the laptop sits on a desk. With v3.0.0
+you can drive JamDeck from your own phone:
+
+- **Presentations:** start the next game, start the timer, finish, move on.
+- **Voting:** start it, close and finalise it, reopen it.
+- **Award ceremony:** reveal the places one by one from the phone.
+- **Countdown:** put the countdown on stage.
+
+**How to connect.** Turn on the **Phone control** card on the Voting screen and
+scan the QR with your phone. Your phone shows a 4-digit code; the same code
+appears on the desktop under **Connection requests**, and the phone connects when
+you press **Approve**.
+
+**Security.** The feature is off by default. The QR is not a secret and may be
+projected: any phone that scans it only sends a request and can do nothing until
+you approve it. Unapproved requests expire after 2 minutes. You can remove
+connected devices one by one, or remove them all and renew the link. Pairing is
+renewed every time the app starts.
+
+The phone can connect while the voting server is running and its internet address
+(Tailscale Funnel) is on.
+
+| Phone control (pending request and connected device) |
+|---|
+| <img src="docs/telefon-yonetim-en.png" width="420" alt="Phone control"> |
 
 ## ✨ Features
 
-| | |
-|---|---|
-| 📥 **Download & Prepare** | Downloads an itch.io jam archive; extracts zip/rar/7z/tar and nested archives, grabs game names and covers, classifies each game by platform, puts problem submissions on the **Needs attention** list with the reason |
-| 🎬 **Presentation** | Numbered lineup, editable order, postpone/skip, interlude card; timer gate, on-game timer strip, force full screen; when time is up, close the game or only warn. Web games open in a kiosk browser |
-| 🗳️ **Online voting** | Jury / Audience / Team vote from their phones over the internet through a **fixed public link/QR** (Tailscale Funnel, free; the server handled 1,000 concurrent connections with zero errors in a local load test). Voters install nothing; the organizer signs in to Tailscale once on first use. Integer-weighted categories (one category can be a **multiplier**), per-group access: open, PIN, one-time codes or a **name list**; **live code board**, game picker and ballot receipt on the phone, per-game **bonus points** |
-| 🏆 **Results** | **Only the ranking** goes on stage: Top 3 / Top 5 / All, an **award ceremony** revealed from last to first, a PNG results image; scores and group/category breakdowns are in the technical .xlsx report |
-| ⏱️ **Countdown** | 48-hour jam timer with 8 styles: Numerator (default), Plain, LED, Flip cards, Terminal, Pixel, Glitch, HP bar. Size/position, background image, 3 logo slots, **auto-fullscreen from any screen** 10 minutes before start, OBS Browser Source support |
-| 🎨 **Look** | 19 color presets (accent + secondary color + light/dark) or your own accent color; text on the accent switches for legibility; the theme carries over to the phone voting page. 13 stage effects or none |
-| 📱 **Phone control** | Optional phone remote for presenting, voting, results and the countdown |
-| 🌍 **7 languages** | Türkçe, English, Français, Deutsch, Español, Português, 日本語 — app and phone voting page |
-| 📋 **Submission guide** | A rules screen to share with participants + a 1080×1920 poster export; texts are editable in the app |
-| 🔄 **Auto-update** | Setup › App: finds, downloads and installs new versions; **Update from Zip** for offline use |
+### 📥 Download and prepare
+- Downloads the itch.io jam archive; extracts zip, rar, 7z, tar and nested archives.
+- Game content is never deleted at any step: an archive is extracted to a separate folder first and moved into place without overwriting.
+- Problem submissions are listed with the reason on the **Needs attention** card: no exe, archive could not be opened, web files missing, empty, Java/LÖVE not installed, unsupported platform, download interrupted, file hosted outside itch.io.
+- Optional **raw download backup:** rebuild a large jam without the internet or the API key.
+
+### 🎬 Presentation
+- Numbered programme; reorder by drag and drop, or shuffle. Numbers are the same in the list, on stage, on the in-game strip and on the phones.
+- **Opening card:** when you first go on stage the jam logo and "Presentations start soon" are shown; the first game is not revealed to the audience until you start.
+- **Start-timer gate:** the clock does not run while the game loads, and the game cannot be touched until the button in the middle is pressed.
+- **In-game timer strip**, and either close the game or only warn when time is up.
+- **Skip · present later**, **Present again**, and an "Up next" card between two presentations.
+- **Leave off the list:** take a problem game out of the programme and the results; bring it back whenever you like. Its votes are kept.
+- **Platforms:** Windows exe, web (HTML5/WebGL) games, Java (.jar) and LÖVE (.love). Games with only a Linux/Mac/Android build are flagged; with **Start manual presentation** the team presents from their own computer while the timer and the voting work the same.
+- Godot and Unity games are forced to full screen; this can be turned off per game.
+
+### 🗳️ Voting
+- Jury, audience and crew vote from their phones through a fixed link/QR (Tailscale Funnel, free).
+- Access per group: open, shared PIN, single-use code, or a name list. On the live code board a used code disappears for everyone at once.
+- Weighted categories and groups; a category such as "Theme fit" can be applied as a multiplier; bonus points per game.
+- A voter sees the scores they gave on a "Your ballot" receipt and can change them.
+- **Links stay the same for the whole event:** nobody rescans the QR even if the app restarts.
+
+### 🏆 Results and award ceremony
+- Only the ranking goes on stage: Top 3, Top 5 or all. Games with equal scores share a place (1, 2, 2, 4).
+- **Award ceremony:** each place comes with a build-up and then the reveal; the winner gets its own celebration, followed by a podium view.
+- PNG results image and a technical Excel report with group and category breakdowns.
+
+### ⏱️ Countdown
+- 16 styles: Numerator, Plain, LED, Flip cards, Terminal, Pixel, Glitch, HP bar, Outline, Ticket, Stamp, Rings, Binary, Odometer, Receipt and Tally.
+- **Own window:** the countdown stage opens in its own window; drag it to a second screen and press <kbd>F11</kbd> for full screen on that screen.
+- Three logo slots; size and position are set per logo.
+- Works as an OBS Browser Source; ten minutes before the start it takes over the stage from any screen.
+
+### 🎨 Look
+- 19 colour presets (accent + secondary + light/dark) or your own accent colour. The theme carries over to the phone voting page.
+- **21 stage effects** (snow, stars, confetti, fireworks, spotlights, ballots…) or **None**. Effects play only on the screens that go on stage.
+- The jam name and the tagline can each be hidden (useful when your logo already carries the name).
+
+### More
+- 🌍 **7 languages:** Türkçe, English, Français, Deutsch, Español, Português, 日本語. App and phone pages.
+- 📋 **Submission guide:** a 1080×1920 poster to send to participants; click the text to edit it.
+- 🔄 **Automatic updates**, plus **Update from zip** for offline machines.
+
+## 🆕 v3.0.0: what changed since v2.2.1
+
+**Headline: [phone control](#-phone-control).** Beyond that:
+
+**New design**
+- Every screen was redesigned ("Pusula"): numbered programme, ballot and stamp language, embedded Sora + Alfa Slab One typefaces. The left menu collapses with <kbd>Ctrl+B</kbd>.
+- The phone voting page, code board, QR screen, results and ceremony screens, results PNG, OBS page and in-game timer moved to the same design.
+
+**Presentation**
+- New stage view: huge running number, game name, team, cover framed without cropping.
+- Stage opening card with a **Start presentations** button.
+- Start-timer gate; the gate and the timer strip are drawn sharp on high-DPI screens.
+- Reordering, skipping, presenting again, the "Up next" card.
+- Leaving a problem game off the list.
+- Java, LÖVE and single-file web games; choosing a launcher; manual presentation.
+- Forcing full screen.
+
+**Download**
+- A rewritten extraction pipeline that cannot lose data, with problem types.
+- Raw download backup and restore from backup.
+- The itch.io API key no longer appears on the command line or in logs.
+
+**Voting and results**
+- Close-and-finalise voting, and reopening it.
+- Ballot receipt and game picker on the phone.
+- Name-list access, bonus points, multiplier category.
+- QR codes and links that stay fixed for the whole event.
+- Games with equal scores share a place.
+- The results screen and the ceremony no longer show scores.
+- Redesigned award ceremony: build-up, reveal, celebration, podium.
+
+**Countdown and look**
+- 8 new countdown styles (16 in total), the separate countdown window, logo size/position settings.
+- The effects engine was rewritten; 8 new stage effects (21 in total).
+- Effects now also show on the presentation desk, the countdown preview and the Setup preview.
+- Hiding the jam name and the tagline.
+
+**Changed behaviour**
+- **Reset to defaults** keeps the itch.io API key and the games folder.
+- **Export settings** leaves out the API key, the games folder, PINs and name lists.
+- **Reset voting** also resets the presentation state.
+- Voting cannot be started while every group weight is 0.
+- Old look settings such as corner radius, glow and custom background colours were removed; old settings files open without trouble.
+
+Full list: [Releases](../../releases).
 
 ## 📸 Screenshots
 
-| Present: numbered lineup | Edit order |
+| Presentation: numbered programme | Edit order |
 |---|---|
-| ![Present](docs/sunum-en.png) | ![Edit order](docs/sira-duzenle-en.png) |
+| ![Presentation](docs/sunum-en.png) | ![Edit order](docs/sira-duzenle-en.png) |
 
-| Stage: waiting for the timer gate | Interlude card: “Up next” |
+| Stage | "Up next" card |
 |---|---|
-| ![Stage](docs/sunum-sahne-en.png) | ![Interlude](docs/ara-kart-en.png) |
+| ![Stage](docs/sunum-sahne-en.png) | ![Up next](docs/ara-kart-en.png) |
 
-| Download & prepare | Setup & colors |
+| Download and prepare | Setup and colours |
 |---|---|
 | ![Download](docs/indir-en.png) | ![Setup](docs/kurulum-temalar-en.png) |
 
-| Voting admin | Voting on a phone | Ballot receipt | Live code board |
+| Voting management | Voting on the phone | Ballot receipt | Live code board |
 |---|---|---|---|
 | ![Voting](docs/oylama-en.png) | ![Phone](docs/telefon-oylama-en.png) | ![Receipt](docs/telefon-makbuz-en.png) | ![Code board](docs/kod-panosu-en.png) |
 
-| Countdown (Numerator) | Countdown setup |
+| Countdown | Countdown setup |
 |---|---|
 | ![Countdown](docs/sayac-sahne-en.png) | ![Countdown setup](docs/sayac-kurulum-en.png) |
 
@@ -135,145 +187,71 @@ Full list: [release notes (Turkish)](release/notlar-v3.0.0.md) · [Releases](../
 |---|---|
 | ![Results](docs/sonuclar-en.png) | ![Award ceremony](docs/odul-toreni-en.png) |
 
-| Phone control (a pending request and a connected device) |
-|---|
-| <img src="docs/telefon-yonetim-en.png" width="420" alt="Phone control"> |
+Screenshots are generated from made-up demo data with `node tools/capture_screens.mjs en`.
 
-Screenshots are generated with made-up demo data by
-`node tools/capture_screens.mjs en`.
+## 📖 User guide
 
-## 📖 User Guide
-
-Step-by-step interactive guide: **[JamDeck Guide](JamDeck-Guide.html)**
-(download and open in a browser — available in 7 languages).
+Step-by-step guide: **[JamDeck Guide](JamDeck-Guide.html)** (download and open in a browser; 7 languages).
 
 ## ❓ FAQ
 
-**What is JamDeck?**
-A free Windows desktop app that runs the whole operational side of a game jam:
-downloading submissions from itch.io, presenting them on stage, collecting
-weighted votes from phones over the internet, revealing results, and showing a
-themed 48-hour countdown on the venue/stream screen.
-
-**Who is it for?**
-Game jam and hackathon organizers, university game-dev clubs, and event hosts
-who want one tool instead of stitching together a timer, a voting form, and a
-slideshow.
-
 **Does it need the internet?**
-The presentation and the countdown run fully offline. Voting runs over the
-internet (a public link served through Tailscale Funnel), and downloading
-submissions / app updates also use the internet.
+Presentations and the countdown work offline. Voting, phone control, downloading submissions and updates need the internet.
 
-**How does the voting work?**
-Jury, audience, and team members vote from their phones through their browser —
-no app install for voters. The organizer signs into Tailscale once (free) so the
-app can publish a stable public voting link; voters just scan a QR code. Each
-group gets its own access mode: open, a shared PIN, single-use codes, or a name
-list (people join by typing their own name). A live code board makes used codes
-drop for everyone instantly. In local load tests the server handles 1000 concurrent connections with zero errors; measure the real Funnel limit on your setup with `tools/funnel_load_test.py`.
+**Does the audience install anything or create an account?**
+No. They scan the QR and vote in the browser. Only the organizer signs in once with a free Tailscale account so the voting link can be published.
 
 **If the app restarts mid-event, do phones have to rescan the QR?**
-No. The voting and code-board links stay the same for the whole event; when the
-app or the voting server restarts, the same links are used again. New links are
-created only by **Reset all votes** (a new event). Phone remote pairing is still
-renewed on every start for security.
+No. The voting and code-board links stay the same for the whole event. New links are created only by **Reset all votes**. Phone-control pairing, for security, is renewed on every start.
 
-**What if every weight is 0?**
-With every group weight at 0 every game would score 0, so voting can't be
-started; the reason is shown next to the button. Raise one group's weight to
-start.
-
-**Why doesn't the results screen show scores?**
-Since v3.0.0 the stage shows only the ranking; scores are not shown to the
-audience. Scores and group/category breakdowns are in the **Technical file
-(.xlsx)** report on the Results screen.
+**Why are there no scores on the results screen?**
+Only the ranking goes on stage. Scores and breakdowns are in the **Technical file (.xlsx)** report on the Results screen.
 
 **What about games with equal scores?**
-They share a place (1, 2, 2, 4 — the next place is skipped). Equality is decided
-on the rounded score shown in Excel, so two games that look identical never get
-different places. The results screen, stage, PNG, Excel and the award ceremony
-show the same places; in the ceremony tied games are revealed together in the
-same step. The organizer's results screen shows a tie note.
+They share a place and the next place is skipped (1, 2, 2, 4). In the ceremony they are revealed together.
 
-**What are bonus points?**
-Points you add to a game on the Voting screen on top of its voting result
-(added to the result out of 100, with an optional note). Voters don't see them;
-they count in the ranking and the Excel report.
+**What if a game does not run?**
+Three ways out: start it with another exe (**Choose launcher…**), let the team present from their own computer (**Start manual presentation**), or **leave it off the list**.
 
-**Which languages are available?**
-The app and the phone voting page come in 7 languages: Turkish, English,
-French, German, Spanish, Portuguese and Japanese. Voters can switch the
-language on their phone.
+**Which games can it start?**
+Windows exe, web (HTML5/WebGL), Java (.jar; Java must be installed) and LÖVE (.love; LÖVE must be installed). Linux, Mac and Android builds are recognised but not run on this computer.
 
-**What happens to my settings when I move from v2.x?**
-Your settings file, votes and codes are kept. Old settings that have no
-counterpart in the new design (corner rounding, glow, custom background/surface/
-text colors, name/tagline size, background image) no longer appear in Setup;
-they stay in the file and cause no problems. Removed countdown styles (Neon, Ice)
-switch to Numerator on start; the other styles are kept.
+**How do I connect the projector?**
+Mirror the laptop screen for the presentation stage. The countdown opens in its own window; drag it to the second screen and press <kbd>F11</kbd> for full screen.
 
-**What do "Reset to defaults" and settings export keep?**
-**Reset to defaults** in Setup keeps the itch.io API key and the games folder;
-every other setting returns to its default. A settings file saved with **Export**
-is meant for sharing: the API key, games folder, group PINs and the people on
-name lists are not written to it. Importing such a file (or an older file that
-still contains them) leaves this computer's key, folder, PINs and name lists as
-they are.
+**Can the countdown be used in OBS?**
+Yes, as a Browser Source; there is a transparent-background version too.
 
-**Can I extract a big jam again without downloading it again?**
-Yes. Turn on **Keep a backup of downloaded archives** on the Download screen (off by
-default). When the download finishes, before anything is extracted, every game folder is
-copied as itch-dl left it to `<games folder>-yedek` next to the games folder; its location
-and size are shown on screen. The backup resumes where it stopped and a second run copies
-nothing again. **Restore from backup** replaces the backed-up games' folders with the raw
-copies and extracts them again, with no internet and no API key. Games not in the backup,
-votes and the presentation order are not touched. If the disk is full the backup stops
-with a clear error and nothing is extracted (the downloaded games stay as they are).
+**What happens to my settings when I come from v2.x?**
+Settings, votes and codes are kept. Removed look settings stay in the file and do no harm; the removed Neon and Ice countdown styles fall back to Numerator.
 
-**Do I need an account?**
-Voters don't. The organizer creates a free Tailscale account on first use (a
-one-time sign-in) so JamDeck can publish the public voting link.
+**Can I share my settings with someone else?**
+Yes. The **Export** file leaves out the API key, the games folder, PINs and name lists.
 
-**Can the countdown be used in OBS / on a stream?**
-Yes. The 48-hour timer has 8 styles and works as an OBS Browser Source, and it
-auto-goes fullscreen on any screen 10 minutes before the start.
+**Is it free? Open source?**
+Both. It is licensed under [GPL-3.0](LICENSE).
 
-**Is it free? Is it open source?**
-It is completely free and **open source** under the [GPL-3.0](LICENSE) license.
-You can use, study and modify it; derivative works stay open under the same license.
+## ⚠️ Known limits
 
-**What platforms are supported?**
-JamDeck runs on Windows 10/11 (WebView2, preinstalled on Windows 11). The phone
-voting pages work on any device with a browser.
+- Linux, Mac and Android games are not run; they are presented manually.
+- Java must be installed for .jar and LÖVE for .love.
+- For Unreal and GameMaker games, forcing full screen only tries to stretch the window borderless.
+- We recommend a rehearsal with a few real games and with phone control before the event.
 
-**Which games can it launch?**
-Windows exe, web (HTML5/WebGL) games, Java (.jar; Java must be installed) and
-LÖVE (.love; LÖVE must be installed). Games that only uploaded a Linux, Mac or
-Android build are recognized but not run on this computer: the team presents
-from its own machine (**Start manual presentation**), and the timer and voting
-work the same.
+## 🙏 Credits
 
-## 🔎 Keywords
+Name-list access, bonus points, the Theme fit multiplier, the phone game picker
+and the countdown settings were merged from
+[fat1h-ozturk](https://github.com/fat1h-ozturk)'s fork. Thank you.
 
-Game jam software · game jam voting app · game jam timer · 48-hour countdown
-timer · jam presentation tool · itch.io submission downloader · online voting
-from phones · QR code voting · Tailscale Funnel voting · hackathon management
-software · OBS countdown browser source · game jam results / scoring · Windows
-game jam organizer tool.
+Use [Issues](../../issues) for bug reports and suggestions.
 
-## 🙏 Contributions
+## ℹ️ Licence
 
-Several v3.0.0 features — name-list access, bonus points, the Theme Fit
-multiplier, the game picker on the phone and the countdown settings — were
-merged from [fat1h-ozturk](https://github.com/fat1h-ozturk)'s fork. Thank you.
-
-## ℹ️
-
-JamDeck is a **free**, **open-source** ([GPL-3.0](LICENSE)) application.
-Use the [Issues](../../issues) page for bug reports and suggestions.
-
-The bundled **Sora** and **Alfa Slab One** typefaces are licensed under the SIL Open Font License 1.1
+JamDeck is free and open source ([GPL-3.0](LICENSE)). The embedded **Sora** and
+**Alfa Slab One** typefaces are licensed under the SIL Open Font License 1.1
 ([frontend/fonts/OFL.txt](frontend/fonts/OFL.txt)).
+
+<sub>Keywords: game jam software · game jam voting app · jam timer · 48 hour countdown · jam presentation tool · itch.io submission downloader · QR code voting · hackathon management · OBS countdown.</sub>
 
 © 2026 tarikyzco

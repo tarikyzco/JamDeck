@@ -20,12 +20,12 @@ countdown on the venue screen or the stream. Free, open source, for Windows.
 
 ## ⬇️ Download
 
-**[Get the latest release →](../../releases/latest)** · current version: **v3.1.0**
+**[Get the latest release →](../../releases/latest)** · current version: **v3.1.1**
 
 | File | What for |
 |---|---|
-| [`JamDeck-Setup-v3.1.0.exe`](../../releases/download/v3.1.0/JamDeck-Setup-v3.1.0.exe) | **Recommended.** Classic installer: Start menu and desktop shortcut, uninstaller. |
-| [`JamDeck-v3.1.0-win64.zip`](../../releases/download/v3.1.0/JamDeck-v3.1.0-win64.zip) | Portable: unzip to a folder and run `JamDeck.exe`. |
+| [`JamDeck-Setup-v3.1.1.exe`](../../releases/download/v3.1.1/JamDeck-Setup-v3.1.1.exe) | **Recommended.** Classic installer: Start menu and desktop shortcut, uninstaller. |
+| [`JamDeck-v3.1.1-win64.zip`](../../releases/download/v3.1.1/JamDeck-v3.1.1-win64.zip) | Portable: unzip to a folder and run `JamDeck.exe`. |
 
 - **Requires:** Windows 10/11 (WebView2; preinstalled on Windows 11).
 - The app is unsigned, so Windows SmartScreen warns: **More info → Run anyway**.
@@ -114,6 +114,10 @@ The phone can connect while the voting server is running and its internet addres
 - 🌍 **7 languages:** Türkçe, English, Français, Deutsch, Español, Português, 日本語. App and phone pages.
 - 📋 **Submission guide:** a 1080×1920 poster to send to participants; click the text to edit it.
 - 🔄 **Automatic updates**, plus **Update from zip** for offline machines.
+
+## 🆕 v3.1.1
+- The "One QR" label on the Voting screen was cut off in its narrow column; it is shorter now.
+- Guide and screenshots updated for the single QR and ceremony sound.
 
 ## 🆕 v3.1.0
 - **One QR.** No separate codes for jury, audience and crew: everyone scans the same QR and picks their group from a menu on the phone. Groups that need a code, PIN or name show a lock in the menu. With a single open group the menu is skipped. Per-group links can still be copied from the Voting screen.

@@ -53,6 +53,49 @@ NUM_FONTS = ("Alfa Slab One", "Segoe UI Black", "Arial Black", "Segoe UI")
 UI_FONTS = ("Sora", "Segoe UI Semibold", "Segoe UI")
 
 
+# ── Yüksek DPI ───────────────────────────────────────────────────────────────────────────────
+# Bu alt süreç DPI farkında DEĞİLDİ: Windows %125/%150 ölçekte pencereyi düşük çözünürlükte çizip
+# büyütüyordu → kapı ve sayaç bulanık görünüyordu. Artık süreç DPI farkında (gerçek pikselle çizer);
+# tasarım ölçüleri (96 dpi'ye göre) _px() ile ekran ölçeğine çevrilir, yani boyut aynı kalır, netleşir.
+_S = 1.0
+
+
+def _enable_dpi():
+    """Tk penceresi oluşturulmadan ÖNCE çağrılır."""
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+        try:
+            ctypes.windll.shcore.SetProcessDpiAwareness(1)      # sistem DPI farkında
+        except Exception:
+            ctypes.windll.user32.SetProcessDPIAware()
+    except Exception:
+        pass
+
+
+def _read_scale(root):
+    global _S
+    s = 0.0
+    try:
+        import ctypes
+        s = ctypes.windll.user32.GetDpiForSystem() / 96.0
+    except Exception:
+        s = 0.0
+    if not s:
+        try:
+            s = root.winfo_fpixels("1i") / 96.0
+        except Exception:
+            s = 1.0
+    _S = min(4.0, max(1.0, s))
+    return _S
+
+
+def _px(n):
+    """96 dpi tasarım pikseli → bu ekranın gerçek pikseli."""
+    return max(1, int(round(n * _S)))
+
+
 def _rel_lum(hex_color):
     c = str(hex_color or "").strip().lstrip("#")
     if len(c) == 3:
@@ -273,27 +316,27 @@ def _run_gate(root, gate_dir, on_start, label, title, dur, hwnd, num, mode,
     plate.overrideredirect(True)
     plate.configure(bg=rule)
     plate.attributes("-topmost", True)
-    inner = tk.Frame(plate, bg=sheet, padx=56, pady=40)
+    inner = tk.Frame(plate, bg=sheet, padx=_px(56), pady=_px(40))
     inner.pack(padx=1, pady=1)
 
     head = " · ".join(x for x in (num, str(title or "").strip()) if x)
     if head:
-        tk.Label(inner, text=head, bg=sheet, fg=muted, font=(ui_family, -20),
-                 wraplength=min(900, mw - 200), justify="center").pack(pady=(0, 22))
+        tk.Label(inner, text=head, bg=sheet, fg=muted, font=(ui_family, -_px(20)),
+                 wraplength=min(_px(900), mw - _px(200)), justify="center").pack(pady=(0, _px(22)))
     start_label = str(label or "Süreyi başlat")
     btn = tk.Label(inner, text=start_label, bg=accent, fg=accent_ink,
-                   font=(ui_family, -40, "bold"), padx=48, pady=20, cursor="hand2",
+                   font=(ui_family, -_px(40), "bold"), padx=_px(48), pady=_px(20), cursor="hand2",
                    highlightthickness=0, bd=0)
     btn.pack()
     if dur:
-        tk.Label(inner, text=str(dur), bg=sheet, fg=muted, font=(num_family, -26)).pack(pady=(22, 0))
+        tk.Label(inner, text=str(dur), bg=sheet, fg=muted, font=(num_family, -_px(26))).pack(pady=(_px(22), 0))
     hint = None
     if not state["ready"]:
         # yükleniyor: sönük (ayırıcı zemin), basılamaz düğme; hazır olunca vurgu rengine döner
         btn.config(text=str(wait_text), bg=rule, fg=text, cursor="arrow")
         if cancel_text:
-            hint = tk.Label(inner, text=str(cancel_text), bg=sheet, fg=muted, font=(ui_family, -15))
-            hint.pack(pady=(18, 0))
+            hint = tk.Label(inner, text=str(cancel_text), bg=sheet, fg=muted, font=(ui_family, -_px(15)))
+            hint.pack(pady=(_px(18), 0))
 
     def place(mon_xywh):
         nonlocal mx, my, mw, mh
@@ -508,20 +551,20 @@ def _draw_timeup(root, sw, sh, text, next_text, accent, accent_ink, sheet, fg, r
         root.attributes("-transparentcolor", key)
     except Exception:
         key = sheet
-    max_plate = max(420, min(900, sw - 160))
-    title_f, tw = _fit_font(root, ui_family, 64, text, max_plate - 2 * 64)
-    pw = min(max_plate, max(560, tw + 2 * 72))
-    ph = 176
+    max_plate = max(_px(420), min(_px(900), sw - _px(160)))
+    title_f, tw = _fit_font(root, ui_family, _px(64), text, max_plate - 2 * _px(64), min_px=_px(28))
+    pw = min(max_plate, max(_px(560), tw + 2 * _px(72)))
+    ph = _px(176)
     a = math.radians(STAMP_TILT)
     bw = pw * math.cos(a) + ph * math.sin(a)
     bh = pw * math.sin(a) + ph * math.cos(a)
-    pad = 14
+    pad = _px(14)
     next_f = None
     chip_h, gap = 0, 0
     if next_text:
-        next_f, nw = _fit_font(root, ui_family, 26, next_text, max_plate - 48, min_px=16, weight="bold")
-        chip_h, gap = 58, 14
-        chip_w = min(max_plate, nw + 48)
+        next_f, nw = _fit_font(root, ui_family, _px(26), next_text, max_plate - _px(48), min_px=_px(16), weight="bold")
+        chip_h, gap = _px(58), _px(14)
+        chip_w = min(max_plate, nw + _px(48))
     W = int(math.ceil(max(bw, chip_w if next_text else 0))) + 2 * pad
     H = int(math.ceil(bh)) + 2 * pad + gap + chip_h
     root.geometry(f"{W}x{H}+{(sw - W) // 2}+{(sh - H) // 2}")   # önce yer: şerit konumunda belirmesin
@@ -534,8 +577,8 @@ def _draw_timeup(root, sw, sh, text, next_text, accent, accent_ink, sheet, fg, r
         return _rot([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], cx, cy, STAMP_TILT)
 
     cv.create_polygon(box(0), fill=accent, outline=accent)
-    cv.create_polygon(box(10), fill="", outline=accent_ink, width=3)      # mührün çift çerçevesi
-    cv.create_polygon(box(18), fill="", outline=accent_ink, width=1)
+    cv.create_polygon(box(_px(10)), fill="", outline=accent_ink, width=_px(3))      # mührün çift çerçevesi
+    cv.create_polygon(box(_px(18)), fill="", outline=accent_ink, width=_px(1))
     cv.create_text(cx, cy, text=text, font=title_f, fill=accent_ink, angle=STAMP_TILT)
     if next_text:
         y0 = pad + bh + gap
@@ -580,8 +623,10 @@ def run_overlay(minutes_str, accent_color="#ff5a1f", parent_pid=None, done_text=
     if num.isdigit():
         num = num.zfill(2)
 
+    _enable_dpi()
     _load_private_fonts()
     root = tk.Tk()
+    _read_scale(root)
     root.overrideredirect(True)
     root.attributes("-topmost", True)
     family = _pick_font(root, NUM_FONTS)
@@ -596,8 +641,8 @@ def run_overlay(minutes_str, accent_color="#ff5a1f", parent_pid=None, done_text=
 
     sw = root.winfo_screenwidth()
     sh = root.winfo_screenheight()
-    w = STRIP_W if num else STRIP_W_NONUM
-    h = STRIP_H
+    w = _px(STRIP_W if num else STRIP_W_NONUM)
+    h = _px(STRIP_H)
     x = (sw - w) // 2
     root.geometry(f"{w}x{h}+{x}+0") # Snapped to top edge
 
@@ -609,13 +654,13 @@ def run_overlay(minutes_str, accent_color="#ff5a1f", parent_pid=None, done_text=
     inner.pack(expand=True, fill="both", padx=1, pady=(0, 1))
 
     # süre etiketi İLK çocuk: overlay_test tıklamayı inner'ın ilk çocuğuna üretir (gerçek tıklama da oraya düşer)
-    label = tk.Label(inner, text="", font=(family, -TIME_PX), fg=text, bg=sheet)
-    num_label = tk.Label(inner, text=num, font=(family, -NUM_PX), fg=text, bg=sheet)
+    label = tk.Label(inner, text="", font=(family, -_px(TIME_PX)), fg=text, bg=sheet)
+    num_label = tk.Label(inner, text=num, font=(family, -_px(NUM_PX)), fg=text, bg=sheet)
     sep = tk.Frame(inner, bg=rule, width=1)
     label.pack(side="left", expand=True, fill="both")
     if num:
-        num_label.pack(side="left", fill="y", padx=(16, 0), before=label)
-        sep.pack(side="left", fill="y", pady=18, padx=(14, 0), before=label)
+        num_label.pack(side="left", fill="y", padx=(_px(16), 0), before=label)
+        sep.pack(side="left", fill="y", pady=_px(18), padx=(_px(14), 0), before=label)
 
     def paint(bg, fg, num_fg, line, sep_c):
         for wdg in (root, inner, num_label):

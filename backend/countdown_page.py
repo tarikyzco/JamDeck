@@ -62,7 +62,7 @@ body.transparent{background:transparent}
 #fx{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; opacity:.7}
 body.transparent #cdBg{display:none !important}
 /* ayrı pencere (?win=…): fare oynayınca çıkan tam ekran düğmesi; fare durunca düğme ve imleç gizlenir */
-#fsBtn{position:fixed; right:18px; bottom:18px; z-index:5; width:48px; height:48px; display:grid; place-items:center; padding:0;
+#fsBtn{position:fixed; right:18px; top:18px; z-index:5; width:48px; height:48px; display:grid; place-items:center; padding:0;
   border-radius:6px; border:1.5px solid currentColor; background:var(--stage-bg); color:var(--stage-ink); cursor:pointer;
   opacity:0; pointer-events:none; transition:opacity .25s}
 #fsBtn[hidden]{display:none}

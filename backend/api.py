@@ -149,6 +149,7 @@ DEFAULT_CONFIG = {
         "onTimeUp": "kill",
         "killDelay": 5,
         "timerOverlay": True,
+        "nextSound": True,         # sahnede sıradaki oyunun kartı gelince kısa geçiş sesi
         "kioskLock": True,
         "forceFullscreen": True,   # motor bayrağı + kenarlıksız tam ekran zorlaması (oyun bazında kapatılabilir)
     },

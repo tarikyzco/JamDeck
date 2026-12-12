@@ -186,6 +186,70 @@ body.transparent #cdBg{display:none !important}
 .cd-bar i{display:block; height:clamp(14px,2.6cqh,26px); width:100%; border-radius:99px; background:currentColor; transition:width .9s linear}
 .cd-bar.low i{opacity:.55}
 
+/* ── YENİ STİLLER: Kontur · Bilet · Mühür · Halka · İkili · Mekanik · Fiş · Çetele (düz renk; parıltı/degrade yok) ── */
+.cd-style-kontur :is(.cd-digits,.cd-mini){color:transparent; -webkit-text-stroke:max(1.5px,.026em) var(--stage-ink)}
+.cd-style-kontur .cd-fill{color:var(--stage-ink)}
+.cd-style-kontur .cd-sep{color:var(--stage-ink); -webkit-text-stroke:0}
+.cd-style-bilet :is(.cd-digits,.cd-mini){gap:.1em}
+.cd-tk{--np:calc(100% - .27em); background:var(--stage-ink); color:var(--stage-bg); padding:.1em .13em .07em; border-radius:.07em;
+  -webkit-mask:radial-gradient(circle .075em at 0 var(--np),#0000 96%,#000),radial-gradient(circle .075em at 100% var(--np),#0000 96%,#000);
+  -webkit-mask-composite:source-in; mask-composite:intersect}
+.cd-tk .cd-d,.cd-st .cd-d{width:.7em}
+.cd-tk .cd-u{justify-self:stretch; text-align:center; margin-top:.9em; padding-top:.7em; border-top:max(2px,.16em) dashed currentColor; opacity:1}
+.cd-style-muhur :is(.cd-digits,.cd-mini){gap:.17em; padding:.1em .04em}
+.cd-st{border:.042em solid currentColor; outline:.016em solid currentColor; outline-offset:-.088em; border-radius:.1em;
+  padding:.14em .17em .1em; transform:rotate(-3deg)}
+.cd-st:nth-child(2n){transform:rotate(2.2deg) translateY(.03em)}
+.cd-st:nth-child(3n){transform:rotate(-1.4deg)}
+.cd-st .cd-u{font-weight:700; opacity:1}
+.cd-style-halka :is(.cd-digits,.cd-mini){gap:.15em}
+.cd-rg{position:relative; width:1.55em; grid-template-rows:1.55em auto}
+.cd-rg svg{position:absolute; left:0; top:0; width:1.55em; height:1.55em; transform:rotate(-90deg); overflow:visible}
+.cd-rg circle{fill:none; stroke-width:6}
+.cd-rg .t{stroke:var(--stage-soft)}
+.cd-rg .v{stroke:var(--stage-ink)}
+.cd-rg .cd-n{font-size:.5em; align-self:center; line-height:1}
+.cd-rg .cd-u{margin-top:.6em}
+.cd-style-ikili :is(.cd-digits,.cd-mini){gap:.22em; line-height:1}
+.cd-bgp{display:flex; gap:.07em}
+.cd-bn{display:grid; justify-items:center; gap:.055em; width:.25em}
+.cd-bn i{width:.21em; height:.21em; border-radius:50%; box-shadow:inset 0 0 0 max(1.5px,.018em) var(--stage-soft)}
+.cd-bn i.on{background:currentColor; box-shadow:none}
+.cd-bn b{font:400 .2em/1.1 var(--f-num); margin-top:.3em}
+.cd-style-mekanik :is(.cd-digits,.cd-mini){align-items:center; line-height:1}
+.cd-odg{border:max(2px,.03em) solid currentColor; border-radius:.07em; line-height:1; overflow:hidden}
+.cd-od{height:1.64em; overflow:hidden; border-left:max(1px,.014em) solid var(--stage-soft)}
+.cd-od:first-child{border-left:0}
+.cd-od>span{display:flex; flex-direction:column; margin-top:-.68em; line-height:1}
+.cd-od i{font-style:normal; opacity:.22}
+.cd-od b{font-weight:inherit}
+.cd-od.roll>span{animation:cdRoll .38s cubic-bezier(.2,.8,.2,1)}
+@keyframes cdRoll{from{transform:translateY(1em)}}
+@media (prefers-reduced-motion:reduce){ .cd-od.roll>span{animation:none} }
+/* Fiş: ortada beyaz kâğıt şerit (tema ne olursa olsun kâğıt beyaz, mürekkep koyu), altı tırtıklı, barkodlu */
+.cd-style-fis:not(.is-transparent) .cd-digits,.cd-style-fis .cd-mini{background:#fff; color:#17181c; --stage-ink:#17181c;
+  font-family:var(--f-serial); font-weight:700; letter-spacing:0; line-height:1}
+.cd-style-fis:not(.is-transparent) .cd-digits{flex-wrap:wrap; row-gap:.1em; padding:.16em .24em .3em;
+  -webkit-mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/.14em 100%;
+  mask:conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) 50%/.14em 100%}
+.cd-style-fis:not(.is-transparent) .cd-digits::before{content:""; order:-1; flex:0 0 100%; height:.1em;
+  border-top:max(2px,.014em) dashed currentColor; border-bottom:max(2px,.014em) dashed currentColor; opacity:.55}
+.cd-style-fis:not(.is-transparent) .cd-digits::after{content:""; flex:0 0 100%; height:.2em;
+  background:repeating-linear-gradient(90deg,currentColor 0 .018em,#0000 .018em .045em,currentColor .045em .09em,#0000 .09em .11em,currentColor .11em .125em,#0000 .125em .17em)}
+.cd-style-fis .cd-d{width:.6em}
+.cd-style-fis .cd-sep{width:.5em; opacity:1}
+/* Çetele: her saat bir oy kutusu; geçen saatler çarpılanır, içinde bulunulan saat dolu */
+.cd-style-cetele .cd-digits{gap:.06em}
+.cd-style-cetele .cd-d{width:.7em}
+.cd-style-cetele .cd-sep{width:auto; font-size:.67em; line-height:1.2; padding:0 .06em}
+.cd-tally{display:none}
+.cd-style-cetele .cd-tally{display:grid; grid-template-columns:repeat(var(--cols,24),minmax(0,5cqh)); justify-content:center;
+  gap:max(3px,.55cqh); width:min(80cqw,1240px); margin-top:1cqh}
+.cd-tally i{aspect-ratio:1; border:max(1.5px,.22cqh) solid currentColor; border-radius:2px}
+.cd-tally i.x{opacity:.5; background:linear-gradient(45deg,#0000 44%,currentColor 44% 56%,#0000 56%),linear-gradient(-45deg,#0000 44%,currentColor 44% 56%,#0000 56%)}
+.cd-tally i.now{background:currentColor}
+.cd-stage.done .cd-tally{opacity:.5}
+
 /* ── SAYDAM (OBS katmanı): yayının sol-altına binen plaka ── */
 .cd-plate{position:absolute; left:3cqw; bottom:5cqh; display:flex; align-items:stretch; max-width:94cqw;
   box-shadow:0 12px 30px -12px rgba(0,0,0,.6); border-radius:var(--r); overflow:hidden}
@@ -329,7 +393,7 @@ function applyEffect(){
 /* ── SAHNE MOTORU — frontend/index.html ile eşlenmeli (cdStageHTML / cdStageSync / cdStageFit …) ── */
 /* "pusula" = Numaratör (varsayılan). Kayıtlı eski kimlikler BOZULMAZ: "tabela" ve tasarımdan çıkan
    "neon"/"ice" (parıltı/degrade) aynı Pusula görünümüne düşer. */
-const CD_STYLE_IDS=["pusula","minimal","segment","flip","terminal","pixel","glitch","hpbar"];
+const CD_STYLE_IDS=["pusula","minimal","segment","flip","terminal","pixel","glitch","hpbar","kontur","bilet","muhur","halka","ikili","mekanik","fis","cetele"];
 const CD_STYLE_ALIAS={tabela:"pusula", neon:"pusula", ice:"pusula"};
 const CD_DEFAULT_STYLE="pusula";
 function cdStyleOf(cd){ const s=cd&&cd.style; const a=CD_STYLE_ALIAS[s]||s; return CD_STYLE_IDS.includes(a)?a:CD_DEFAULT_STYLE; }
@@ -352,18 +416,41 @@ const CD_PIX={
 };
 function cdEsc(s){ return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 /* compact: OBS plakası — birim etiketleri yok */
-function cdDigitsHTML(str,style,T,compact){
-  if(style==="pusula"&&!compact){
-    const parts=str.split(":"), u=parts.length===4?["unit_d","unit_h","unit_m","unit_s"]:["unit_h","unit_m","unit_s"];
-    return parts.map((p,i)=>(i?`<span class="cd-sep">:</span>`:"")
-      +`<span class="cd-cell"><span class="cd-n">${[...p].map(d=>`<span class="cd-d">${d}</span>`).join("")}</span><span class="cd-u">${cdEsc(T?T(u[i]):"")}</span></span>`).join("");
+function cdDigitsHTML(str,style,T,compact,o){
+  const parts=str.split(":"), U=parts.length===4?["unit_d","unit_h","unit_m","unit_s"]:["unit_h","unit_m","unit_s"];
+  const ds=p=>[...p].map(d=>`<span class="cd-d">${d}</span>`).join("");
+  const un=i=>`<span class="cd-u">${cdEsc(T?T(U[i]):"")}</span>`;
+  const SEP=`<span class="cd-sep">:</span>`;
+  if(!compact){
+    if(style==="pusula"||style==="cetele")
+      return parts.map((p,i)=>(i?SEP:"")+`<span class="cd-cell"><span class="cd-n">${ds(p)}</span>${un(i)}</span>`).join("");
+    /* Bilet: her birim delikli bilet koçanı · Mühür: her birim eğik çift çerçeveli damga */
+    if(style==="bilet"||style==="muhur"){ const k=style==="bilet"?"cd-tk":"cd-st";
+      return parts.map((p,i)=>`<span class="cd-cell ${k}"><span class="cd-n">${ds(p)}</span>${un(i)}</span>`).join(""); }
+    /* Kontur: içi boş dev rakamlar, yalnız saniye dolu */
+    if(style==="kontur")
+      return parts.map((p,i)=>(i?SEP:"")+`<span class="cd-n${i===parts.length-1?" cd-fill":""}">${ds(p)}</span>`).join("");
+    /* Halka: her birimin çevresinde kalan payı gösteren düz halka */
+    if(style==="halka"){ const H=(o&&o.hours)||48;
+      return parts.map((p,i)=>{ const v=+p, k=U[i];
+        const mx=(k==="unit_s"||k==="unit_m")?60:k==="unit_h"?(parts.length===4?24:Math.max(H,v,1)):Math.max(v,1);
+        const pc=Math.max(0,Math.min(100,v/mx*100)).toFixed(1);
+        return `<span class="cd-cell cd-rg"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="t" cx="50" cy="50" r="45"/><circle class="v" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="${pc} 100"/></svg><span class="cd-n">${ds(p)}</span>${un(i)}</span>`; }).join(""); }
+    /* İkili: her hane 8-4-2-1 noktalarıyla (BCD), altında küçük rakam */
+    if(style==="ikili")
+      return parts.map(p=>`<span class="cd-bgp">`+[...p].map(d=>`<span class="cd-bn">${[8,4,2,1].map(b=>`<i${(+d&b)?' class="on"':""}></i>`).join("")}<b>${d}</b></span>`).join("")+`</span>`).join("");
+    /* Mekanik: kilometre sayacı penceresi; üstte/altta komşu rakamlar, değişen hane yuvarlanır */
+    if(style==="mekanik"){ const pv=(o&&o.prev&&o.prev.length===str.length)?o.prev:""; let ix=0;
+      return parts.map((p,i)=>{ const h=[...p].map(d=>{ const n=+d, ch=pv&&pv[ix]!==d; ix++;
+          return `<span class="cd-d cd-od${ch?" roll":""}"><span><i>${(n+1)%10}</i><b>${d}</b><i>${(n+9)%10}</i></span></span>`; }).join(""); ix++;
+        return (i?SEP:"")+`<span class="cd-n cd-odg">${h}</span>`; }).join(""); }
   }
   if(style==="pixel")
     return [...str].map(ch=>{
       const bm=CD_PIX[ch]||CD_PIX["-"];
       return `<span class="cd-d cd-px${ch===":"?" sep":""}">${[...bm].map(b=>`<i class="${b==="1"?"on":""}"></i>`).join("")}</span>`;
     }).join("");
-  return [...str].map(ch=>ch===":"?`<span class="cd-sep">:</span>`:`<span class="cd-d">${ch}</span>`).join("")
+  return [...str].map(ch=>ch===":"?SEP:`<span class="cd-d">${ch}</span>`).join("")
     +`<span class="cd-cursor">&nbsp;</span>`;
 }
 function cdParts(ms,daysSplit){
@@ -484,6 +571,7 @@ function cdStageHTML(c,st){
       <div class="cd-digit-wrap"><div class="cd-ghost"${id("ghost")} aria-hidden="true"></div><div class="cd-digits"${id("digits")}></div>
         <div class="cd-done-msg" role="status"${id("doneMsg")}${st.phase==="done"?"":" hidden"}>${cdEsc(T("done"))}</div></div>
       <div class="cd-bar"${id("bar")}><i></i></div>
+      <div class="cd-tally" aria-hidden="true"></div>
       ${(th=>th?`<div class="cd-theme"${id("theme")}>${th}</div>`:"")(cdThemeLine(c,st))}
     </div>`;
     const tm=cdTimes(cd);
@@ -510,13 +598,20 @@ function cdStageSync(el,c,st){
   const bar=el.querySelector(".cd-bar");
   if(bar){ let frac=st.phase==="main"?st.deltaMs/span:st.phase==="pre"?1:0; frac=Math.max(0,Math.min(1,frac));
     bar.classList.toggle("low", st.phase!=="pre"&&frac<=.25); bar.querySelector("i").style.width=(frac*100)+"%"; }
+  const tl=el.querySelector(".cd-tally");
+  if(tl&&style==="cetele"){   /* saat başına bir kutu (en çok 96); geçenler çarpılı */
+    const N=Math.max(1,Math.min(96,Math.ceil(tm?tm.hours:48))), gone=Math.min(N,Math.floor(f*N+1e-9)), key=N+"|"+gone+"|"+st.phase;
+    if(tl.dataset.k!==key){ tl.dataset.k=key;
+      tl.style.setProperty("--cols",Math.ceil(N/(N<=24?1:N<=60?2:3)));
+      tl.innerHTML=Array.from({length:N},(_,i)=>`<i class="${i<gone?"x":(i===gone&&st.phase==="main")?"now":""}"></i>`).join(""); }
+  }
   const str=st.phase==="done"?"00:00:00":cdStr(st.deltaMs, st.phase==="pre");
   const dg=el.querySelector(".cd-digits");
   if(dg&&dg.dataset.v!==str){
-    const lenChanged=(dg.dataset.v||"").length!==str.length;
+    const prev=dg.dataset.v||"", lenChanged=prev.length!==str.length;
     dg.dataset.v=str;
     const compact=el.classList.contains("is-transparent");
-    dg.innerHTML=cdDigitsHTML(str,style,c.T,compact);
+    dg.innerHTML=cdDigitsHTML(str,style,c.T,compact,{prev, hours:tm?tm.hours:48});
     const gh=el.querySelector(".cd-ghost");
     if(gh) gh.innerHTML=[...str].map(ch=>ch===":"?`<span class="cd-sep">:</span>`:`<span class="cd-d">8</span>`).join("");
     if(lenChanged) cdStageFit(el,cd);

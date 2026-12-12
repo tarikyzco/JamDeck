@@ -100,11 +100,11 @@ step('visible again: effect resumes', hidden.resumed && hidden.running);
 await page.evaluate(() => navigate('voting'));
 step('leaving stage stops effect', await page.evaluate(() => STAGE_FX.ctl === null));
 
-// ---- Sunum: masada yok, "Sahneye yansıt"ta var
+// ---- Sunum: masada da var (tema renkleriyle, silik), "Sahneye yansıt"ta sahne renkleriyle
 await page.evaluate(() => navigate('launcher'));
 await page.waitForFunction(() => GAMES.length > 3);
 await wait(page, 200);
-step('launcher desk: no effect', await page.evaluate(() => STAGE_FX.ctl === null));
+step('launcher desk: effect runs with theme colours', await page.evaluate(() => !!STAGE_FX.ctl && STAGE_FX.cv === document.querySelector('#llFx') && STAGE_FX.key.endsWith('|t')));
 await page.evaluate(() => llSetStaged(true)); await wait(page, 400);
 step('launcher stage: effect on #llFx', await page.evaluate(() => !!(STAGE_FX.ctl && STAGE_FX.cv.id === 'llFx' && STAGE_FX.ctl.running)));
 const stOn = await page.screenshot();
@@ -114,7 +114,7 @@ const dSt = await diffPx(page, stOn, stOff);
 step('launcher stage: effect visible (pixel diff)', dSt > 300, `${dSt} px`);
 await setFx(page, 'snow');
 await page.evaluate(() => llSetStaged(false)); await wait(page, 150);
-step('leaving stage view stops effect', await page.evaluate(() => STAGE_FX.ctl === null));
+step('leaving stage view: effect back to desk colours', await page.evaluate(() => !!STAGE_FX.ctl && STAGE_FX.key.endsWith('|t')));
 
 // ---- tören + sonuç sahnesi
 await page.evaluate(() => navigate('results')); await wait(page, 300);

@@ -46,7 +46,7 @@ def main():
             img[key] = "data:image/png;base64," + base64.b64encode(f.read()).decode("ascii")
     with open(GUIDE, encoding="utf-8", newline="") as f:
         html = f.read()
-    new, n = re.subn(r"^const IMG=\{.*\};$", lambda _m: "const IMG=" + json.dumps(img) + ";",
+    new, n = re.subn(r"^const IMG=\{.*\};(?=\r?$)", lambda _m: "const IMG=" + json.dumps(img) + ";",
                      html, count=1, flags=re.M)
     if n != 1:
         sys.exit("JamDeck-Guide.html içinde 'const IMG={...};' satırı bulunamadı")

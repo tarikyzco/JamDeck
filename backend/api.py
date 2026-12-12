@@ -850,6 +850,7 @@ class JamDeckAPI:
             jam = (config.get("jam") or {})
             self._voting.brand = {
                 "jamName": jam.get("name", ""),
+                "logo": jam.get("logo"),
                 "colors": theme.get("colors") or {},
                 "radius": theme.get("radius"),
                 "glow": theme.get("glow"),
@@ -2590,6 +2591,7 @@ class JamDeckAPI:
             localize_vote_defaults(cfg, lang)
             brand = {
                 "jamName": (full_cfg.get("jam", {}) or {}).get("name", ""),
+                "logo": (full_cfg.get("jam", {}) or {}).get("logo"),
                 "colors": theme.get("colors", {}) or {},
                 "radius": theme.get("radius"),
                 "glow": theme.get("glow"),

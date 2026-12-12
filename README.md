@@ -19,12 +19,12 @@ sonuçları törenle açıklar ve jam sayacını mekan ekranına ya da yayına k
 
 ## ⬇️ İndir
 
-**[Son sürümü indirin →](../../releases/latest)** · güncel sürüm: **v3.0.0**
+**[Son sürümü indirin →](../../releases/latest)** · güncel sürüm: **v3.1.0**
 
 | Dosya | Ne için |
 |---|---|
-| [`JamDeck-Setup-v3.0.0.exe`](../../releases/download/v3.0.0/JamDeck-Setup-v3.0.0.exe) | **Önerilen.** Klasik kurulum: Başlat menüsü ve masaüstü kısayolu, kaldırıcı. |
-| [`JamDeck-v3.0.0-win64.zip`](../../releases/download/v3.0.0/JamDeck-v3.0.0-win64.zip) | Taşınabilir: bir klasöre açın, `JamDeck.exe` çalıştırın. |
+| [`JamDeck-Setup-v3.1.0.exe`](../../releases/download/v3.1.0/JamDeck-Setup-v3.1.0.exe) | **Önerilen.** Klasik kurulum: Başlat menüsü ve masaüstü kısayolu, kaldırıcı. |
+| [`JamDeck-v3.1.0-win64.zip`](../../releases/download/v3.1.0/JamDeck-v3.1.0-win64.zip) | Taşınabilir: bir klasöre açın, `JamDeck.exe` çalıştırın. |
 
 - **Gereksinim:** Windows 10/11 (WebView2; Windows 11'de hazır gelir).
 - Uygulama imzasız olduğu için Windows SmartScreen uyarı verir: **Daha fazla bilgi → Yine de çalıştır**.
@@ -86,7 +86,7 @@ Telefonun bağlanabilmesi için oylama sunucusu çalışıyor ve internet adresi
 - Godot ve Unity oyunları tam ekrana zorlanır; sorun çıkaran oyun için tek tek kapatılabilir.
 
 ### 🗳️ Oylama
-- Jüri, seyirci ve ekip telefondan, sabit bir bağlantı/QR üzerinden oy verir (Tailscale Funnel, ücretsiz).
+- Jüri, seyirci ve ekip telefondan oy verir (Tailscale Funnel, ücretsiz). **Tek QR:** herkes aynı kodu okutur, açılan menüden grubunu seçer.
 - Grup başına erişim: açık, ortak PIN, tek kullanımlık kod ya da isim listesi. Canlı kod panosunda kullanılan kod herkeste anında düşer.
 - Ağırlıklı kategoriler ve gruplar; "Tema Uyumu" gibi bir kategori çarpan olarak uygulanabilir; oyun başına ek puan.
 - Oy veren kişi verdiği puanları "Senin pusulan" makbuzunda görür ve değiştirebilir.
@@ -94,7 +94,7 @@ Telefonun bağlanabilmesi için oylama sunucusu çalışıyor ve internet adresi
 
 ### 🏆 Sonuçlar ve ödül töreni
 - Sahneye yalnız sıralama yansır: İlk 3, İlk 5 ya da tümü. Eşit puanlı oyunlar aynı sırayı paylaşır (1, 2, 2, 4).
-- **Ödül töreni:** her derece önce bir beklenti anıyla, sonra açıklamayla gelir; birinci için ayrı bir kutlama ve ardından kürsü görünümü.
+- **Ödül töreni:** her derece önce bir beklenti anıyla, sonra açıklamayla gelir; birinci için ayrı bir kutlama ve ardından kürsü görünümü. İsteğe bağlı **tören sesi**: dört paket, her derecede farklı efekt.
 - PNG sonuç görseli ve grup/kategori kırılımlı teknik Excel raporu.
 
 ### ⏱️ Sayaç
@@ -112,6 +112,11 @@ Telefonun bağlanabilmesi için oylama sunucusu çalışıyor ve internet adresi
 - 🌍 **7 dil:** Türkçe, English, Français, Deutsch, Español, Português, 日本語. Uygulama ve telefon sayfaları.
 - 📋 **Teslim kılavuzu:** katılımcılara gönderilecek 1080×1920 afiş; metne tıklayıp değiştirirsiniz.
 - 🔄 **Otomatik güncelleme** ve çevrimdışı için **Zip'ten güncelle**.
+
+## 🆕 v3.1.0
+- **Tek QR.** Jüri, seyirci ve ekip için ayrı ayrı kod yok: herkes aynı QR'ı okutur, telefonda açılan menüden grubunu seçer. Kod, PIN ya da isim isteyen gruplar menüde kilit işaretiyle görünür. Tek grup açıksa menü atlanır. Gruba özel bağlantılar Oylama ekranında kopyalanabilir durur.
+- **Tören sesi.** Dört ses paketi (Bando, Atari 8-bit, Davul, Çan) ya da Sessiz; törene başlamadan önce seçilir ve "Dinle" ile denenir. Her derece kendi efektiyle açılır: sıra yükseldikçe nota yükselir, üçüncü, ikinci ve birinci ayrı ayrı büyür. Sesler uygulamada üretilir, dosya ya da internet gerekmez.
+- **Telefon oy sayfasında jam logosu.** Logonuz oy sayfasının üst şeridinde ve rol menüsünde görünür.
 
 ## 🆕 v3.0.0: v2.2.1'den bu yana değişenler
 

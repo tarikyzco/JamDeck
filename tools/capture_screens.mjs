@@ -25,7 +25,7 @@ const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace
 const out = name => path.join(repo, 'docs', `${name}${sfx}.png`);
 const extraDir = process.argv[3] ? path.resolve(process.argv[3]) : null;   // rehber için ek kareler (isteğe bağlı)
 if (extraDir) fs.mkdirSync(extraDir, { recursive: true });
-const VERSION = '3.0.0';
+const VERSION = '3.1.0';
 const TR = lang === 'tr';
 const JAM = 'Kuzey Jam 2026';
 const TAGLINE = TR ? '48 saat · Tema: Yankı' : '48 hours · Theme: Echo';

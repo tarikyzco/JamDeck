@@ -20,12 +20,12 @@ countdown on the venue screen or the stream. Free, open source, for Windows.
 
 ## ⬇️ Download
 
-**[Get the latest release →](../../releases/latest)** · current version: **v3.0.0**
+**[Get the latest release →](../../releases/latest)** · current version: **v3.1.0**
 
 | File | What for |
 |---|---|
-| [`JamDeck-Setup-v3.0.0.exe`](../../releases/download/v3.0.0/JamDeck-Setup-v3.0.0.exe) | **Recommended.** Classic installer: Start menu and desktop shortcut, uninstaller. |
-| [`JamDeck-v3.0.0-win64.zip`](../../releases/download/v3.0.0/JamDeck-v3.0.0-win64.zip) | Portable: unzip to a folder and run `JamDeck.exe`. |
+| [`JamDeck-Setup-v3.1.0.exe`](../../releases/download/v3.1.0/JamDeck-Setup-v3.1.0.exe) | **Recommended.** Classic installer: Start menu and desktop shortcut, uninstaller. |
+| [`JamDeck-v3.1.0-win64.zip`](../../releases/download/v3.1.0/JamDeck-v3.1.0-win64.zip) | Portable: unzip to a folder and run `JamDeck.exe`. |
 
 - **Requires:** Windows 10/11 (WebView2; preinstalled on Windows 11).
 - The app is unsigned, so Windows SmartScreen warns: **More info → Run anyway**.
@@ -88,7 +88,7 @@ The phone can connect while the voting server is running and its internet addres
 - Godot and Unity games are forced to full screen; this can be turned off per game.
 
 ### 🗳️ Voting
-- Jury, audience and crew vote from their phones through a fixed link/QR (Tailscale Funnel, free).
+- Jury, audience and crew vote from their phones (Tailscale Funnel, free). **One QR:** everyone scans the same code and picks their group from the menu that opens.
 - Access per group: open, shared PIN, single-use code, or a name list. On the live code board a used code disappears for everyone at once.
 - Weighted categories and groups; a category such as "Theme fit" can be applied as a multiplier; bonus points per game.
 - A voter sees the scores they gave on a "Your ballot" receipt and can change them.
@@ -96,7 +96,7 @@ The phone can connect while the voting server is running and its internet addres
 
 ### 🏆 Results and award ceremony
 - Only the ranking goes on stage: Top 3, Top 5 or all. Games with equal scores share a place (1, 2, 2, 4).
-- **Award ceremony:** each place comes with a build-up and then the reveal; the winner gets its own celebration, followed by a podium view.
+- **Award ceremony:** each place comes with a build-up and then the reveal; the winner gets its own celebration, followed by a podium view. Optional **ceremony sound**: four packs, a different effect for each place.
 - PNG results image and a technical Excel report with group and category breakdowns.
 
 ### ⏱️ Countdown
@@ -114,6 +114,11 @@ The phone can connect while the voting server is running and its internet addres
 - 🌍 **7 languages:** Türkçe, English, Français, Deutsch, Español, Português, 日本語. App and phone pages.
 - 📋 **Submission guide:** a 1080×1920 poster to send to participants; click the text to edit it.
 - 🔄 **Automatic updates**, plus **Update from zip** for offline machines.
+
+## 🆕 v3.1.0
+- **One QR.** No separate codes for jury, audience and crew: everyone scans the same QR and picks their group from a menu on the phone. Groups that need a code, PIN or name show a lock in the menu. With a single open group the menu is skipped. Per-group links can still be copied from the Voting screen.
+- **Ceremony sound.** Four sound packs (Brass band, Arcade 8-bit, Drums, Chimes) or Silent; pick one before the ceremony and try it with "Listen". Every place opens with its own effect: the note rises as the rank rises, and third, second and first each get bigger. Sounds are generated in the app, no files or internet needed.
+- **Jam logo on the phone ballot.** Your logo appears in the ballot's top bar and in the role menu.
 
 ## 🆕 v3.0.0: what changed since v2.2.1
 

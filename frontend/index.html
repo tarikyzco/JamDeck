@@ -1194,7 +1194,8 @@ body.ll-idle.ll-staged .ll-inter-card :is(.li-ctl,.ll-exit,.li-hint){opacity:0}
 .qrs-kod canvas{display:block; width:100%; height:100%; image-rendering:pixelated}
 .qrs-sag{display:flex; flex-direction:column; gap:2.6vh; min-width:0}
 .qrs-sag h1{font-size:clamp(40px, 8.4vh, 120px); font-weight:600; line-height:.98; letter-spacing:-.025em; overflow-wrap:break-word; hyphens:auto}
-.qrs-grup{display:inline-flex; align-items:center; gap:1vw; font-size:max(18px,3.2vh); font-weight:600}
+.qrs-gruplar{display:flex; flex-wrap:wrap; gap:1vh 2.4vw}
+.qrs-grup{display:inline-flex; align-items:center; gap:.8vw; font-size:max(18px,3.2vh); font-weight:600}
 .qrs-grup i{width:2.2vh; height:2.2vh; flex:none; border-radius:50%; box-shadow:inset 0 0 0 2px var(--st-ink)}
 .qrs-url{display:flex; align-items:center; gap:1.2vw; min-width:0; padding:1.4vh 0;
   border-top:.4vh solid var(--ink); border-bottom:.4vh solid var(--ink);
@@ -1305,6 +1306,9 @@ body.kiosk-mode .adm-key{display:none}
 .vt-links{display:flex; flex-direction:column; gap:8px; margin-top:12px; min-width:0}
 .vt-links:empty{display:none}
 .vt-link-grid{display:flex; flex-direction:column; gap:6px; min-width:0}
+.link-row.link-hub{padding-bottom:8px; margin-bottom:2px; border-bottom:1px solid var(--hair)}
+.link-row.link-hub .grp-mark{display:inline-grid; place-items:center; width:18px; height:18px; flex:none}
+.link-row.link-hub .grp-mark svg{width:18px; height:18px}
 .link-row{display:flex; align-items:center; gap:2px; min-width:0}
 .link-row .who{display:inline-flex; align-items:center; gap:8px; flex:0 0 auto; margin-right:8px; font-weight:650; width:9.5em; min-width:0}
 .link-row .who>span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -1594,6 +1598,10 @@ body.kiosk-mode .adm-key{display:none}
 .rg-depth .rg-sub{margin:0; color:var(--ink); font-weight:500}
 .rg-custom{display:flex; align-items:center; gap:10px; font-size:var(--fs-body); color:var(--ink-2)}
 .rg-custom[hidden]{display:none}
+.rg-sound{flex:1 0 100%; display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding-top:14px; border-top:var(--hairline)}
+.rg-sound .select{width:auto; min-width:150px}
+.rg-sound .rg-vol{display:inline-flex; align-items:center; gap:10px; margin-left:auto; font-size:var(--fs-small,13px); color:var(--ink-2)}
+.rg-sound .rg-vol input{width:140px}
 .rg-custom input{width:84px; text-align:center; font:700 20px var(--font-num); font-variant-numeric:tabular-nums}
 .rg-depth #rgStart{margin-left:auto}
 
@@ -3401,7 +3409,7 @@ function makeBridge(){
     startVoting(){
       const ip="192.168.1.42", port=8770, mk=tok=>`http://${ip}:${port}/v/${tok}`;
       const gt={jury:"J7kQ2a",audience:"A3mZ9x",team:"T5pW1c"}, bt={jury:"Bj4xR8",audience:"Ba2nV6",team:"Bt9cL3"};
-      this.__voting={running:true, ip, ips:[ip,"100.84.12.7"], port, group_tokens:gt, board_tokens:bt,
+      this.__voting={running:true, ip, ips:[ip,"100.84.12.7"], port, group_tokens:gt, board_tokens:bt, hub_token:"H8sQ4dM2",
         urls:{jury:mk(gt.jury),audience:mk(gt.audience),team:mk(gt.team)}};
       return wait(200).then(()=>({ok:true, ...this.__voting}));
     },
@@ -4346,9 +4354,9 @@ function drawQRCanvas(canvas, text, targetPx){
 /* ============================================================
    EKRAN: QR SAHNESİ — tam ekran, projeksiyona yansıtmalık (Tabela).
    Üstte jam adı + canlı katılım, ortada beyaz zeminde dev QR + adres + 3 adım,
-   altta vurgu bandında şu an oylanan oyun. Grup sekmesi QR'ı anında değiştirir.
+   altta vurgu bandında şu an oylanan oyun. TEK QR: grup telefonda açılan menüden seçilir.
    ============================================================ */
-let QR_GROUP=null, _qrPoll=null;
+let _qrPoll=null;
 function screenQr(){
   return `<section class="screen" id="screen-qr" data-screen-label="QR">
     <canvas class="stage-fx" id="qrFx" aria-hidden="true"></canvas>
@@ -4371,25 +4379,23 @@ function renderQrStage(){
       <div style="position:fixed;top:14px;right:16px">${qrExitBtn()}</div>`;
     wireQrStage(); qrStopPoll(); return;
   }
-  if(!QR_GROUP||!keys.includes(QR_GROUP)) QR_GROUP=keys[0];
-  const url=voteLinkFor(st,QR_GROUP);
-  const lab=(groups[QR_GROUP]&&groups[QR_GROUP].label)||QR_GROUP;
+  const url=voteHubLink(st);
+  const multi=keys.length>1;
   const logo=CONFIG.jam.logo;
-  const step=n=>`<div><span class="num">${n}</span><div><b data-t="qr_step${n}_t">${t(`qr_step${n}_t`)}</b><small data-t="qr_step${n}_s">${t(`qr_step${n}_s`)}</small></div></div>`;
+  const step=n=>{ const k=(n===2&&multi)?"qr_step2m":`qr_step${n}`;
+    return `<div><span class="num">${n}</span><div><b data-t="${k}_t">${t(k+"_t")}</b><small data-t="qr_step${n}_s">${t(`qr_step${n}_s`)}</small></div></div>`; };
   host.innerHTML=`
     <header class="qrs-ust">
       ${logo?`<img class="qrs-logo" src="${escAttr(logo)}" alt="">`:""}
       <div class="qrs-jam"><b>${escHtml(jamNameShown())}</b>${jamTagShown()?`<small>${escHtml(jamTagShown())}</small>`:""}</div>
       <div class="qrs-canli" id="qrLive" aria-live="polite"></div>
-      ${keys.length>1?`<div class="seg" id="qrSeg" role="group">${keys.map(k=>
-        `<button type="button" data-g="${escAttr(k)}" aria-pressed="${k===QR_GROUP}">${escHtml((groups[k]&&groups[k].label)||k)}</button>`).join("")}</div>`:""}
       ${qrExitBtn()}
     </header>
     <main class="qrs-govde">
       <div class="qrs-kod" role="img" aria-label="${escAttr(t("vote_qr"))}: ${escAttr(url)}"><canvas id="qrStageCanvas"></canvas></div>
       <div class="qrs-sag">
         <h1 data-t="qr_title">${t("qr_title")}</h1>
-        <span class="qrs-grup"><i style="background:${groupDot(QR_GROUP)}"></i>${escHtml(lab)}</span>
+        <div class="qrs-gruplar">${keys.map(k=>`<span class="qrs-grup" data-g="${escAttr(k)}"><i style="background:${groupDot(k)}"></i>${escHtml((groups[k]&&groups[k].label)||k)}</span>`).join("")}</div>
         <div class="qrs-url"><span class="pict">${icon("globe")}</span><span class="qr-stage-url">${escHtml(url.replace(/^https?:\/\//,""))}</span></div>
         <div class="qrs-adim">${step(1)}${step(2)}${step(3)}</div>
       </div>
@@ -4399,9 +4405,6 @@ function renderQrStage(){
     </footer>`;
   drawQRCanvas($("#qrStageCanvas"), url, 1200);
   qrFitUrl();
-  const seg=$("#qrSeg");
-  if(seg) seg.onclick=e=>{ const b=e.target.closest("button"); if(!b||!b.dataset.g) return;
-    QR_GROUP=b.dataset.g; renderQrStage(); };
   wireQrStage();
   qrStartPoll();
 }
@@ -6463,10 +6466,12 @@ function wireStageKeys(){
     e.preventDefault(); LL.browse=true; llSelect(GAMES[i].id);
   });
 }
-/* ara karttaki küçük oylama QR'ı: seyirci (yoksa ilk açık grup) bağlantısı, yalnız internet adresi hazırsa */
+/* ara karttaki küçük oylama QR'ı: TEK QR (rol menüsü); eski yanıtta hub yoksa seyirci / ilk açık grup.
+   Yalnız internet adresi hazırsa. */
 function llStageQrUrl(){
   const st=(LL.vote&&LL.vote.status)||_voteState;
   const base=(st&&st.publicUrl)||_publicUrl, gt=st&&st.group_tokens;
+  if(base&&st&&st.hub_token) return `${base}/j/${st.hub_token}`;
   const groups=CONFIG.voting&&CONFIG.voting.groups||{};
   const k=gt?(gt.audience&&(!groups.audience||groups.audience.enabled)?"audience":Object.keys(gt).find(x=>!groups[x]||groups[x].enabled)):null;
   return (base&&k&&gt[k])?`${base}/v/${gt[k]}`:"";
@@ -7472,9 +7477,18 @@ function voteLinkFor(st,k){
   const gt=st&&st.group_tokens, tok=gt&&gt[k];
   return (_publicUrl&&tok)?`${_publicUrl}/v/${tok}`:"";
 }
+/* TEK QR: herkes aynı kodu okutur; açılan menüden grubunu (jüri / seyirci / ekip) seçer.
+   Eski sunucu yanıtında hub yoksa ilk açık grubun bağlantısına düşer. */
+function voteHubLink(st){
+  if(!_publicUrl||!st) return "";
+  if(st.hub_token) return `${_publicUrl}/j/${st.hub_token}`;
+  const groups=(CONFIG.voting&&CONFIG.voting.groups)||{}, gt=st.group_tokens||{};
+  const k=Object.keys(gt).find(x=>!groups[x]||groups[x].enabled);
+  return k?`${_publicUrl}/v/${gt[k]}`:"";
+}
 /* adres: ortak kök kısalabilir, grubu ayıran /v/… ucu hep görünür */
 function vtUrlHtml(u){
-  let i=u.indexOf("/v/"); if(i<0) i=u.indexOf("/k/");
+  let i=u.indexOf("/v/"); if(i<0) i=u.indexOf("/k/"); if(i<0) i=u.indexOf("/j/");
   if(i<0) return `<span class="u-h">${escHtml(u)}</span>`;
   return `<span class="u-h">${escHtml(u.slice(0,i))}</span><span class="u-p">${escHtml(u.slice(i))}</span>`;
 }
@@ -7526,11 +7540,19 @@ function renderVoteLinks(st){
       <span class="who">${grpMark(k,lab)}<span>${escHtml(lab)}</span></span>
       <span class="url" data-copy="${escAttr(url)}" title="${escAttr(url)}">${vtUrlHtml(url)}</span>
       <button class="iconbtn copy-btn" data-copy="${escAttr(url)}" aria-label="${escAttr(lab+" · "+t("vote_copy_link"))}" data-tooltip="${escAttr(t("vote_copy_link"))}" data-t-tip="vote_copy_link">${icon("copy")}</button>
-      <button class="iconbtn" data-qr="${escAttr(url)}" data-lab="${escAttr(lab)}" aria-label="${escAttr(lab+" · "+t("vote_qr"))}" data-tooltip="${escAttr(t("vote_qr"))}" data-t-tip="vote_qr">${icon("qr")}</button>
+      <span class="iconbtn-slot" aria-hidden="true"></span>
       ${board?`<button class="iconbtn" data-board-copy="${escAttr(board)}" aria-label="${escAttr(lab+" · "+t("vote_board_copy"))}" data-tooltip="${escAttr(t("vote_board_copy"))}" data-t-tip="vote_board_copy">${icon("board")}</button>`:`<span class="iconbtn-slot" aria-hidden="true"></span>`}
     </div>`;
   }).join("");
-  host.innerHTML=`<div class="vt-link-grid">${rows}</div>`;
+  const hub=voteHubLink(st), hubLab=t("vote_one_qr");
+  const hubRow=hub?`<div class="link-row link-hub">
+      <span class="who"><span class="grp-mark" aria-hidden="true">${icon("qr")}</span><span data-t="vote_one_qr">${escHtml(hubLab)}</span></span>
+      <span class="url" data-copy="${escAttr(hub)}" title="${escAttr(hub)}">${vtUrlHtml(hub)}</span>
+      <button class="iconbtn copy-btn" data-copy="${escAttr(hub)}" aria-label="${escAttr(hubLab+" · "+t("vote_copy_link"))}" data-tooltip="${escAttr(t("vote_copy_link"))}" data-t-tip="vote_copy_link">${icon("copy")}</button>
+      <button class="iconbtn" data-qr="${escAttr(hub)}" data-lab="${escAttr(hubLab)}" aria-label="${escAttr(hubLab+" · "+t("vote_qr"))}" data-tooltip="${escAttr(t("vote_qr"))}" data-t-tip="vote_qr">${icon("qr")}</button>
+      <span class="iconbtn-slot" aria-hidden="true"></span>
+    </div>`:"";
+  host.innerHTML=`<div class="vt-link-grid">${hubRow}${rows}</div>`;
   if(qslot) qslot.innerHTML=`<button class="btn" id="qrStageBtn" title="${escAttr(t("vote_qr_screen"))}" data-t-title="vote_qr_screen">${icon("qr")}<span>${t("vote_qr_screen_short")}</span></button>`;
   const qsb=$("#qrStageBtn"); if(qsb) qsb.onclick=()=>navigate("qr");
   $$("#voteLinks [data-copy]").forEach(n=>n.onclick=()=>{
@@ -8305,8 +8327,21 @@ function showResultsGate(){
           <input class="input" type="number" id="rgCustomN" min="1" max="${n}" value="${Math.min(5,n)}">
         </div>
         <button class="btn btn-primary" id="rgStart">${icon("trophy")}<span>${t("cer_start")}</span></button>
+        <div class="rg-sound">
+          <label for="rgSound" class="rg-sub">${t("cer_sound")}</label>
+          <select class="select" id="rgSound">${["off",...CER_SOUNDS].map(k=>`<option value="${k}"${cerSoundCfg().pack===k?" selected":""}>${t("cer_sound_"+k)}</option>`).join("")}</select>
+          <button class="btn btn-sm" id="rgSoundTry" type="button">${icon("play")}<span>${t("cer_sound_try")}</span></button>
+          <label class="rg-vol"><span>${t("cer_sound_vol")}</span><input type="range" id="rgSoundVol" min="0" max="100" step="5" value="${Math.round(cerSoundCfg().vol*100)}" aria-label="${escAttr(t("cer_sound_vol"))}"></label>
+        </div>
       </div>
     </div>`;
+  { const sel=$("#rgSound"), vol=$("#rgSoundVol"), tryB=$("#rgSoundTry");
+    const sync=()=>{ const off=sel.value==="off"; tryB.disabled=off; vol.disabled=off; };
+    sel.onchange=()=>{ (CONFIG.ceremony=CONFIG.ceremony||{}).sound=sel.value; sync(); CerSound.demo(sel.value); Bridge.saveConfig(CONFIG); };
+    vol.oninput=()=>{ (CONFIG.ceremony=CONFIG.ceremony||{}).volume=+vol.value; };
+    vol.onchange=()=>{ Bridge.saveConfig(CONFIG); CerSound.cue("reveal",3); };
+    tryB.onclick=()=>CerSound.demo(sel.value);
+    sync(); }
   $("#rgAll").onclick=revealAllResults;
   $("#rgCer").onclick=()=>{ const c=$("#rgCer"); c.classList.add("active"); c.setAttribute("aria-expanded","true"); $("#rgAll").classList.remove("active"); $("#rgDepth").hidden=false; };
   const seg=$("#rgDepthSeg");
@@ -8317,6 +8352,7 @@ function showResultsGate(){
     const act=$("#rgDepthSeg button.active"); const d=act&&act.dataset.d;
     let depth=(d==="custom")?parseInt(($("#rgCustomN").value||"5"),10):parseInt(d,10);
     depth=Math.max(1,Math.min(depth||5,n));
+    CerSound.stop();
     CEREMONY.depth=depth; navigate("ceremony");
   };
 }
@@ -8341,6 +8377,179 @@ function cerClearTimers(){ (CEREMONY.timers||[]).forEach(clearTimeout); CEREMONY
 function cerLater(fn,ms){ (CEREMONY.timers=CEREMONY.timers||[]).push(setTimeout(fn,ms)); }
 function cerHush(on){ const sc=$("#screen-ceremony"); if(sc) sc.classList.toggle("hush",!!on); }
 
+/* ============================================================
+   TÖREN SESİ — dosya yok, her şey WebAudio ile üretilir (lisans/indirme derdi yok, çevrimdışı çalışır).
+   Dört paket: fanfare (bando), arcade (8-bit), drums (davul), chime (çan); "off" = sessiz.
+   Üç an: pre (bekleyiş: trampet/yükselen dizi), reveal (açılış: sıraya göre — birinci, ikinci, üçüncü
+   ve diğerleri ayrı; diğerlerinde sıra yükseldikçe nota da yükselir), podium (kürsü tablosu).
+   Her yeni an öncekini kısa bir sönümle keser. Ayar: CONFIG.ceremony {sound, volume 0–100}.
+   ============================================================ */
+const CER_SOUNDS=["fanfare","arcade","drums","chime"];
+function cerSoundCfg(){
+  const c=(CONFIG.ceremony=CONFIG.ceremony||{});
+  const pack=c.sound==="off"?"off":(CER_SOUNDS.includes(c.sound)?c.sound:"fanfare");
+  const v=c.volume==null?70:+c.volume;
+  return {pack, vol:Math.max(0,Math.min(100,isFinite(v)?v:70))/100};
+}
+const CerSound=(()=>{
+  let ctx=null, out=null, bus=null, nbuf=null, count=0;
+  const log=[];
+  const hz=m=>440*Math.pow(2,(m-69)/12);
+  /* 4. ve sonrası: sıra yükseldikçe (4'e yaklaştıkça) majör dizide bir basamak yukarı */
+  const SCALE=[0,2,4,5,7,9,11,12];
+  const lift=rank=>SCALE[Math.max(0,Math.min(7,11-rank))];
+  function ensure(){
+    if(ctx){ if(ctx.state==="suspended"&&ctx.resume) ctx.resume().catch(()=>{}); return ctx; }
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return null;
+    try{ ctx=new AC(); }catch(e){ ctx=null; return null; }
+    wire(); return ctx;
+  }
+  function wire(){
+    const comp=ctx.createDynamicsCompressor();
+    comp.threshold.value=-12; comp.knee.value=10; comp.ratio.value=5; comp.attack.value=.004; comp.release.value=.2;
+    out=ctx.createGain(); out.gain.value=.9; out.connect(comp); comp.connect(ctx.destination);
+    nbuf=ctx.createBuffer(1, Math.floor(ctx.sampleRate*1.5), ctx.sampleRate);
+    const d=nbuf.getChannelData(0); let s=22222;
+    for(let i=0;i<d.length;i++){ s=(s*16807)%2147483647; d[i]=(s/1073741823.5)-1; }
+  }
+  function cut(){
+    if(!ctx||!bus) return;
+    const b=bus; bus=null;
+    try{ const t=ctx.currentTime; b.gain.cancelScheduledValues(t); b.gain.setValueAtTime(b.gain.value,t); b.gain.linearRampToValueAtTime(0,t+.09); }catch(e){}
+    if(typeof OfflineAudioContext==="undefined"||!(ctx instanceof OfflineAudioContext)) setTimeout(()=>{ try{ b.disconnect(); }catch(e){} },260);
+  }
+  function open(){ cut(); bus=ctx.createGain(); bus.gain.value=cerSoundCfg().vol; bus.connect(out); }
+  function env(g,t,d,pk,a,hold){
+    a=Math.min(a,d*.5);
+    g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(pk,t+a);
+    if(hold){ const r=Math.min(.12,d*.4); g.gain.setValueAtTime(pk,t+d-r); g.gain.linearRampToValueAtTime(.0001,t+d); }
+    else g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  }
+  function tone(f,t,d,o){
+    o=o||{}; count++;
+    const os=ctx.createOscillator(), g=ctx.createGain();
+    os.type=o.type||"sine"; os.frequency.setValueAtTime(f,t);
+    if(o.to) os.frequency.exponentialRampToValueAtTime(Math.max(20,o.to),t+d);
+    if(o.det) os.detune.setValueAtTime(o.det,t);
+    env(g,t,d,o.g==null?.2:o.g,o.a==null?.008:o.a,!!o.hold);
+    let n=os;
+    if(o.lp){ const fl=ctx.createBiquadFilter(); fl.type="lowpass"; fl.frequency.setValueAtTime(o.lp,t);
+      if(o.lpTo) fl.frequency.linearRampToValueAtTime(o.lpTo,t+d); os.connect(fl); n=fl; }
+    n.connect(g); g.connect(bus); os.start(t); os.stop(t+d+.06);
+  }
+  function noise(t,d,o){
+    o=o||{}; count++;
+    const src=ctx.createBufferSource(), fl=ctx.createBiquadFilter(), g=ctx.createGain();
+    src.buffer=nbuf; src.loop=true;
+    fl.type=o.ft||"highpass"; fl.frequency.setValueAtTime(o.f||4000,t); if(o.q) fl.Q.value=o.q;
+    if(o.fTo) fl.frequency.exponentialRampToValueAtTime(o.fTo,t+d);
+    env(g,t,d,o.g==null?.2:o.g,o.a==null?.003:o.a,!!o.hold);
+    src.connect(fl); fl.connect(g); g.connect(bus); src.start(t, (count*.137)%1); src.stop(t+d+.06);
+  }
+  /* çalgılar */
+  const brass=(m,t,d,g)=>{ const f=hz(m); tone(f,t,d,{type:"sawtooth",g:g*.5,a:.03,hold:true,lp:900,lpTo:2600});
+    tone(f,t,d,{type:"sawtooth",g:g*.35,a:.04,hold:true,lp:1400,det:9}); tone(f/2,t,d,{type:"triangle",g:g*.3,a:.03,hold:true}); };
+  const sq=(m,t,d,g)=>tone(hz(m),t,d,{type:"square",g:g*.32,a:.004,hold:true,lp:5200});
+  const tri=(m,t,d,g)=>tone(hz(m),t,d,{type:"triangle",g:g*.6,a:.004,hold:true});
+  const bell=(m,t,d,g)=>{ const f=hz(m); tone(f,t,d,{g:g*.6,a:.004}); tone(f*2.76,t,d*.6,{g:g*.2,a:.003}); tone(f*5.4,t,d*.3,{g:g*.09,a:.002}); };
+  const kick=(t,g)=>{ tone(150,t,.3,{to:42,g:g,a:.002}); noise(t,.03,{ft:"lowpass",f:900,g:g*.4}); };
+  const snare=(t,g)=>{ noise(t,.13,{ft:"bandpass",f:1900,q:.7,g:g}); tone(190,t,.09,{type:"triangle",to:120,g:g*.5,a:.002}); };
+  const tom=(m,t,g)=>tone(hz(m),t,.34,{to:hz(m)*.62,g:g,a:.003});
+  const crash=(t,d,g)=>{ noise(t,d,{ft:"highpass",f:4200,g:g}); noise(t,d*.5,{ft:"bandpass",f:8000,q:.5,g:g*.5}); };
+  const boom=(t,g)=>tone(62,t,1.3,{to:36,g:g,a:.004});
+  function roll(t,d,g0,g1,step){ step=step||.047; const n=Math.max(1,Math.floor(d/step));
+    for(let i=0;i<n;i++) snare(t+i*step, (g0+(g1-g0)*(i/n))*(i%2?.8:1)); }
+  function run(voice,notes,t,step,dur,g){ notes.forEach((m,i)=>voice(m,t+i*step,dur,g)); return t+notes.length*step; }
+  function chord(voice,notes,t,d,g){ notes.forEach(m=>voice(m,t,d,g)); }
+
+  const P={
+    fanfare:{
+      pre(rank,s,t){ if(s<.9) return;
+        const n=Math.floor(s/.085); for(let i=0;i<n;i++) tom(i%2?41:36, t+i*.085, .1+.42*(i/n));
+        if(rank===1) roll(t+s*.45, s*.55, .04, .3); },
+      reveal(rank,t){
+        if(rank===1){ let x=run(brass,[67,67,67],t,.13,.11,.5); brass(72,x,.5,.55); x+=.52; brass(76,x,.17,.5); brass(79,x+.18,.17,.5); x+=.37;
+          chord(brass,[72,76,79,84],x,1.7,.42); kick(x,.7); crash(x,2.2,.3); tom(36,x,.6); boom(x,.35); return; }
+        if(rank===2){ const x=run(brass,[55,60,64,67],t,.11,.1,.45); chord(brass,[60,64,67,72],x,.95,.4); kick(x,.55); crash(x,1.2,.2); return; }
+        if(rank===3){ const x=run(brass,[60,64,67],t,.11,.1,.42); chord(brass,[60,64,67],x,.75,.4); kick(x,.45); crash(x,.8,.13); return; }
+        const b=55+lift(rank); brass(b,t,.12,.4); brass(b+4,t+.13,.34,.42); snare(t+.13,.16); },
+      podium(t){ chord(brass,[48,55,60,64],t,1.5,.3); crash(t,1.4,.1); }
+    },
+    arcade:{
+      pre(rank,s,t){ if(s<.9) return;
+        const seq=[60,64,67,72,76,79,84], step=rank===1?.075:.09, n=Math.floor(s/step);
+        for(let i=0;i<n;i++) sq(seq[i%seq.length]+12*Math.floor(i/ (seq.length*2))%24, t+i*step, step*.8, .2+.5*(i/n)); },
+      reveal(rank,t){
+        if(rank===1){ let x=run(sq,[67,72,76,79,84,88],t,.085,.08,.8); sq(91,x,.26,.8); x+=.3;
+          x=run(sq,[68,72,75,80,84,87],x,.085,.08,.8); sq(92,x,.26,.8); x+=.3;
+          x=run(sq,[70,74,77,82,86,89],x,.085,.08,.8); sq(94,x,.26,.8); x+=.3;
+          chord(sq,[84,88,91,96],x,1.1,.55); tri(48,x,1.1,.7); noise(x,.5,{ft:"highpass",f:6000,g:.14}); return; }
+        if(rank===2){ const x=run(sq,[72,76,79,84,88,91],t,.08,.075,.75); sq(96,x,.4,.75); tri(60,x,.4,.6); return; }
+        if(rank===3){ const x=run(sq,[76,79,88,84,86],t,.09,.08,.72); sq(91,x,.3,.72); return; }
+        const b=72+lift(rank); sq(b,t,.07,.7); sq(b+7,t+.075,.24,.7); },
+      podium(t){ run(sq,[72,79,84],t,.1,.09,.5); tri(48,t,.5,.5); }
+    },
+    drums:{
+      pre(rank,s,t){ if(s<.4) return; roll(t,s,rank<=3?.05:.08,rank===1?.5:rank<=3?.4:.26, rank===1?.042:.05); },
+      reveal(rank,t){
+        if(rank===1){ [57,55,52,50,47,45].forEach((m,i)=>tom(m,t+i*.1,.55)); const x=t+.62;
+          kick(x,.9); kick(x+.14,.8); crash(x,2.6,.34); crash(x+.14,2.2,.26); boom(x,.5); snare(x,.4); return; }
+        if(rank===2){ [55,52,48,45].forEach((m,i)=>tom(m,t+i*.1,.5)); const x=t+.42; kick(x,.8); snare(x,.35); crash(x,1.5,.26); return; }
+        if(rank===3){ [52,48,45].forEach((m,i)=>tom(m,t+i*.1,.48)); const x=t+.32; kick(x,.7); crash(x,1,.2); return; }
+        tom(43+lift(rank),t,.5); kick(t+.12,.6); snare(t+.12,.3); },
+      podium(t){ kick(t,.6); kick(t+.16,.6); crash(t+.32,1.4,.2); snare(t+.32,.3); }
+    },
+    chime:{
+      pre(rank,s,t){ if(s<.9) return;
+        const seq=[72,74,76,79,81,84,86,88,91,93,96], step=rank===1?.16:.2, n=Math.min(seq.length,Math.floor(s/step));
+        for(let i=0;i<n;i++) bell(seq[i], t+i*step, 1.1, .12+.2*(i/n)); },
+      reveal(rank,t){
+        if(rank===1){ const x=run(bell,[72,76,79,84,88,91],t,.1,1.6,.42); chord(bell,[72,79,84,88,96],x,3.4,.34);
+          noise(x,1.6,{ft:"highpass",f:9000,g:.05}); tone(hz(48),x,2.6,{g:.22,a:.02}); return; }
+        if(rank===2){ const x=run(bell,[72,76,79],t,.13,1.4,.42); chord(bell,[72,76,79,84],x,2.4,.32); return; }
+        if(rank===3){ bell(72,t,1.6,.44); bell(79,t+.16,2,.42); bell(84,t+.32,2,.3); return; }
+        const b=72+lift(rank); bell(b,t,1.3,.42); bell(b+12,t+.09,.9,.2); },
+      podium(t){ chord(bell,[60,67,72,76],t,3,.3); }
+    }
+  };
+  function cue(kind,rank,ms,forcePack){
+    const pack=forcePack||cerSoundCfg().pack;
+    log.push({kind,rank,pack}); if(log.length>60) log.shift();
+    if(pack==="off"){ cut(); return false; }
+    if(!ensure()) return false;
+    try{
+      open();
+      const t=ctx.currentTime+.03, p=P[pack];
+      if(kind==="pre") p.pre(rank,(ms||0)/1000,t); else if(kind==="reveal") p.reveal(rank,t); else p.podium(t);
+    }catch(e){ return false; }
+    return true;
+  }
+  /* "Dinle": sıradan bir sıra → üçüncü → birinci (paketin sıraya göre nasıl değiştiği duyulsun) */
+  let demoT=[];
+  function demo(pack){
+    demoT.forEach(clearTimeout); demoT=[];
+    if(pack==="off"){ cut(); return; }
+    cue("reveal",6,0,pack);
+    demoT.push(setTimeout(()=>cue("reveal",3,0,pack),900));
+    demoT.push(setTimeout(()=>cue("reveal",1,0,pack),2300));
+  }
+  function stop(){ demoT.forEach(clearTimeout); demoT=[]; cut(); }
+  /* deneme/doğrulama: bir anı çevrimdışı işleyip tepe ve ortalama düzeyini döndürür */
+  async function probe(pack,kind,rank,ms){
+    const keep={ctx,out,bus,nbuf}, sr=22050, len=6;
+    try{
+      ctx=new OfflineAudioContext(1,sr*len,sr); wire(); bus=ctx.createGain(); bus.connect(out);
+      const n0=count, p=P[pack];
+      if(kind==="pre") p.pre(rank,(ms||0)/1000,.03); else if(kind==="reveal") p.reveal(rank,.03); else p.podium(.03);
+      const nodes=count-n0, buf=await ctx.startRendering(), d=buf.getChannelData(0);
+      let peak=0, sum=0, last=0, bad=0;
+      for(let i=0;i<d.length;i++){ const v=Math.abs(d[i]); if(!(v>=0)) bad++; if(v>peak) peak=v; sum+=v*v; if(v>.004) last=i; }
+      return {nodes, peak, rms:Math.sqrt(sum/d.length), dur:last/sr, bad};
+    } finally { ctx=keep.ctx; out=keep.out; bus=keep.bus; nbuf=keep.nbuf; }
+  }
+  return {cue, demo, stop, probe, log, lift, state:()=>ctx?ctx.state:"none"};
+})();
+
 function startCeremony(){
   const games=resultsSorted();
   if(!games.length){ navigate("results"); return; }
@@ -8353,7 +8562,7 @@ function startCeremony(){
   cerBurstStop(); cerHush(false); cerLabels();
   cerRender(false);
 }
-function stopCeremony(){ CEREMONY.fx=null; cerClearTimers(); cerBurstStop(); cerHush(false); CEREMONY.lock=false; }
+function stopCeremony(){ CEREMONY.fx=null; cerClearTimers(); cerBurstStop(); cerHush(false); CEREMONY.lock=false; CerSound.stop(); }
 function exitCeremony(){ navigate("results"); }
 
 function cerCover(meta){
@@ -8617,6 +8826,7 @@ function cerRender(animate){
   if(!animate){ if(C.pos>=steps && rank===1 && !C.settled) cerLater(cerSettle,CER_SETTLE_MS); return; }
   if(pre>0){
     if(gold) cerHush(true);
+    CerSound.cue("pre",rank,pre);
     cerLater(cerOpen,pre);
   } else cerOpen(true);
 }
@@ -8629,6 +8839,7 @@ function cerOpen(immediate){
   const rank=C.order[C.pos-1];
   cerHush(false);
   cerProg(C.pos-1);
+  CerSound.cue("reveal",rank);
   CerParty.celebrate(rank, el);
   cerLater(()=>{ C.lock=false; }, rank===1&&!cerRM()?900:420);
   if(rank===1 && C.pos>=C.order.length) cerLater(cerSettle, CER_SETTLE_MS);
@@ -8638,6 +8849,7 @@ function cerSettle(){
   const C=CEREMONY;
   if(currentScreen!=="ceremony" || C.pos<C.order.length || C.settled) return;
   C.settled=true;
+  CerSound.cue("podium",0);
   cerRender("podium");
   cerLater(()=>CerParty.finale(), cerRM()?0:1250);
 }
@@ -8653,7 +8865,7 @@ function cerNext(){
 function cerBack(){
   const C=CEREMONY;
   if(C.lock || C.pos<=0) return;
-  cerClearTimers(); CerParty.clear(); cerBurst=null;
+  cerClearTimers(); CerParty.clear(); cerBurst=null; CerSound.stop();
   C.pos--; C.settled=false; cerRender(false);
 }
 /* dil değişince tören denetimlerinin metnini yenile (ikonlar korunur) */
@@ -8765,7 +8977,7 @@ function admSnap(){
     minutes:window.__llMinutes||CONFIG.launcher.defaultMinutes,
     games:GAMES.map((g,i)=>({id:g.id, no:i+1, name:String(g.game||""), team:String(g.team||""), st:llRowState(g,anchor),
       problem:!!(llIsProblem(g)&&!g.customLauncher), manualOk:llCanManual()})),
-    qr:(()=>{ const gs=admQrGroups(); return {groups:gs, cur:(QR_GROUP&&gs.some(x=>x.k===QR_GROUP))?QR_GROUP:(gs[0]?gs[0].k:null)}; })(),
+    qr:{groups:[], cur:null},   /* tek QR: sahnede grup seçimi yok (telefon tek "QR sahnesi" düğmesi gösterir) */
     cer, cd:{startMs:isNaN(sm)?null:sm, endMs:isNaN(sm)?null:sm+hrs*3600e3, hours:hrs} };
 }
 async function admPush(force){
@@ -8820,8 +9032,7 @@ async function admRun(c){
     case "stage.show": {
       const v=A.view;
       if(v==="present"){ if(currentScreen!=="launcher") navigate("launcher"); if(!llStaged) llSetStaged(true); }
-      else if(v==="qr"){ if(typeof A.group==="string" && admQrGroups().some(x=>x.k===A.group)) QR_GROUP=A.group;
-        if(currentScreen==="qr") renderQrStage(); else navigate("qr"); }
+      else if(v==="qr"){ if(currentScreen==="qr") renderQrStage(); else navigate("qr"); }
       else if(v==="countdown") navigate("countdownstage");
       else if(v==="off"){
         if(currentScreen==="launcher"){ if(llStaged) llSetStaged(false); }

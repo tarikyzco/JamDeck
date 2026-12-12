@@ -70,6 +70,8 @@ h1,h2{font-weight:700; letter-spacing:-.015em; text-wrap:balance; overflow-wrap:
 .jam-mark{width:28px; height:28px; border-radius:50%; flex:none; display:grid; place-items:center; margin-right:2px;
   background:var(--accent); color:var(--accent-ink); font:12px/1 var(--f-num); box-shadow:inset 0 0 0 1px var(--accent-edge)}
 .jam-mark:empty{display:none}
+.jam-logo{height:34px; width:auto; max-width:96px; object-fit:contain; flex:none; margin-right:2px; display:block}
+.jam-logo + .jam-mark{display:none}
 .who{flex:1; min-width:0; display:flex; align-items:baseline; gap:0 .35em; font-size:13.5px; line-height:1.3;
   white-space:nowrap; overflow:hidden}
 .who > *{min-width:0; overflow:hidden; text-overflow:ellipsis; flex:0 1 auto}
@@ -386,7 +388,7 @@ body[data-state="waiting"] #waitMsg{display:flex}
 
 <div class="wrap">
   <header class="top">
-    <span class="jam-mark" id="jamMark" aria-hidden="true"></span>
+    __LOGO__<span class="jam-mark" id="jamMark" aria-hidden="true"></span>
     <span class="who"><b id="jamName">__JAM__</b><span class="dot" aria-hidden="true">·</span><span id="grpLabel">__LABEL__</span><span class="sr" id="vWord"></span></span>
     <label class="lang"><span class="lang-code" id="langCode" aria-hidden="true"></span><select class="lang-sel" id="voterLang" aria-label="Language"></select></label>
     <button class="iconbtn" id="modeBtn" type="button"><svg class="ic"><use id="modeIc" href="#i-sun"/></svg></button>
@@ -1130,4 +1132,70 @@ document.documentElement.setAttribute('lang',LANG);
 document.title=S.token_invalid_title;
 document.getElementById('t').textContent=S.token_invalid_title;
 document.getElementById('s').textContent=S.token_invalid_sub;
+</script></body></html>"""
+
+
+# Tek QR'ın açtığı rol menüsü (/j/<token>): açık gruplar numaralı satırlar halinde; dokununca
+# o grubun oy sayfası (/v/<token>) açılır. Placeholder'lar: __JAM__ / __LABEL__ / __LOGO__ /
+# __GROUPS__ (JSON) / /*__THEME__*/ / /*__THEME_LIGHT__*/ / /*__I18N__*/.
+HUB_PAGE = _HEAD + r"""
+.hub{padding:26px 18px 8px; display:flex; flex-direction:column; gap:18px}
+.hub .jam-logo{height:auto; max-height:120px; width:auto; max-width:70%; align-self:flex-start; margin:0}
+.hub h1{font-size:28px; line-height:1.12; letter-spacing:-.015em; text-wrap:balance}
+.hub p{font-size:15.5px; color:var(--muted); margin-top:-10px; max-width:36ch}
+.roles{display:flex; flex-direction:column; border-top:2px solid var(--ink)}
+.role{display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:4px 14px; min-height:84px;
+  padding:14px 4px; border-bottom:1px solid var(--rule); color:var(--ink); text-decoration:none; -webkit-tap-highlight-color:transparent}
+.role:active{background:var(--tint)}
+.role:focus-visible{outline:3px solid var(--stamp); outline-offset:-3px}
+.role .no{font:44px/.9 var(--f-num); color:var(--stamp); min-width:1.1em}
+.role b{display:block; font-size:22px; font-weight:700; line-height:1.15; overflow-wrap:anywhere}
+.role small{display:flex; align-items:center; gap:6px; font-size:13.5px; color:var(--muted); margin-top:4px}
+.role small:empty{display:none}
+.role small .ic{width:15px; height:15px}
+.role > .ic{width:24px; height:24px; color:var(--muted)}
+</style>""" + _HEAD_JS + r"""</head><body>
+""" + _ICONS + r"""
+<div class="wrap">
+  <header class="top"><span class="who"><b>__JAM__</b></span></header>
+  <main class="hub">
+    __LOGO__
+    <h1 id="t"></h1><p id="s"></p>
+    <nav class="roles" id="roles"></nav>
+  </main>
+  <footer class="jd-sig">JamDeck</footer>
+</div>
+<script>
+/*__I18N__*/
+var HX={
+ tr:{t:"Kim olarak oy vereceksin?",s:"Sana uyanı seç, oy sayfan açılsın.",codes:"Giriş kodu gerekir",pin:"PIN gerekir",names:"Adını listeden seçersin"},
+ en:{t:"Who are you voting as?",s:"Pick the one that fits you and your ballot opens.",codes:"Access code needed",pin:"PIN needed",names:"You pick your name from a list"},
+ fr:{t:"Tu votes en tant que ?",s:"Choisis ce qui te correspond, ton bulletin s’ouvre.",codes:"Code d’accès requis",pin:"PIN requis",names:"Tu choisis ton nom dans une liste"},
+ de:{t:"Als wer stimmst du ab?",s:"Wähle, was zu dir passt – dein Stimmzettel öffnet sich.",codes:"Zugangscode nötig",pin:"PIN nötig",names:"Du wählst deinen Namen aus einer Liste"},
+ es:{t:"¿Como quién vas a votar?",s:"Elige lo que te corresponde y se abre tu papeleta.",codes:"Hace falta un código",pin:"Hace falta un PIN",names:"Eliges tu nombre en una lista"},
+ pt:{t:"Você vota como quem?",s:"Escolha o que combina com você e sua cédula abre.",codes:"Precisa de código",pin:"Precisa de PIN",names:"Você escolhe seu nome numa lista"},
+ ja:{t:"どの立場で投票しますか？",s:"当てはまるものを選ぶと投票用紙が開きます。",codes:"アクセスコードが必要",pin:"PINが必要",names:"リストから名前を選びます"}
+};
+var G=__GROUPS__;
+(function(){
+  var H=HX[LANG]||HX.en, NS='http://www.w3.org/2000/svg';
+  document.documentElement.setAttribute('lang',LANG);
+  document.title=H.t;
+  document.getElementById('t').textContent=H.t;
+  document.getElementById('s').textContent=H.s;
+  function ic(id){ var s=document.createElementNS(NS,'svg'), u=document.createElementNS(NS,'use');
+    s.setAttribute('class','ic'); s.setAttribute('aria-hidden','true'); u.setAttribute('href','#'+id); s.appendChild(u); return s; }
+  var box=document.getElementById('roles');
+  G.forEach(function(g,i){
+    var a=document.createElement('a'); a.className='role'; a.href='/v/'+encodeURIComponent(g.tok); a.setAttribute('data-g',g.id);
+    var no=document.createElement('span'); no.className='no'; no.setAttribute('aria-hidden','true'); no.textContent=String(i+1);
+    var d=document.createElement('span'), b=document.createElement('b'), sm=document.createElement('small');
+    b.textContent=localGrpLabel(g.id,g.label);
+    var hint=H[g.access]||'';
+    if(hint){ sm.appendChild(ic('i-lock')); sm.appendChild(document.createTextNode(hint)); }
+    d.appendChild(b); d.appendChild(sm);
+    a.appendChild(no); a.appendChild(d); a.appendChild(ic('i-right'));
+    box.appendChild(a);
+  });
+})();
 </script></body></html>"""

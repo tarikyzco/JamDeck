@@ -273,19 +273,13 @@ try {
     chk('QR sahneye → masaüstü qr ekranı', await D(() => currentScreen === 'qr'));
     await p.click('[data-act="stage.show"][data-view="off"]'); await idle(p);
     chk('masaya dön → masaüstü oylama ekranı', await D(() => currentScreen === 'voting'));
-    // QR sahnesinde grup seçimi (jüri dışındaki grubun kodu da yansıtılabilmeli)
-    await desktop.evaluate(async () => { _voteState = { running: true, group_tokens: { jury: 'tj', audience: 'ta', team: 'tt' }, urls: {} }; await admPush(true); });
-    const qg = await desktop.evaluate(() => admQrGroups().map(x => x.k));
+    // TEK QR: sahnede grup seçimi yok → telefonda grup düğmeleri değil tek "QR sahnesi" düğmesi
+    await desktop.evaluate(async () => { _voteState = { running: true, hub_token: 'hubTok', group_tokens: { jury: 'tj', audience: 'ta', team: 'tt' }, urls: {} }; await admPush(true); });
     await p.evaluate(() => document.querySelector('[role="tab"][data-tab="vote"]')?.click()); await idle(p);
-    await p.waitForSelector('#tp-vote [data-act="stage.show"][data-group]', { timeout: 8000 }).catch(() => {});
-    const gb = await p.evaluate(() => [...document.querySelectorAll('[data-act="stage.show"][data-group]')].map(b => b.getAttribute('data-group')));
-    chk('telefonda QR grubu düğmeleri masaüstü gruplarıyla aynı', qg.length > 1 && gb.join() === qg.join(), JSON.stringify({ qg, gb }));
-    const pick = qg[qg.length - 1];
-    await p.click(`[data-act="stage.show"][data-group="${pick}"]`); await idle(p);
-    chk('grup seç → masaüstü QR ekranı o grupta', await D(k => currentScreen === 'qr' && QR_GROUP === k, pick), await desktop.evaluate(() => currentScreen + " " + QR_GROUP));
-    chk('telefonda seçili grup işaretli', await p.evaluate(k => document.querySelector(`[data-group="${k}"]`)?.getAttribute('aria-pressed') === 'true', pick));
-    await p.click(`[data-act="stage.show"][data-group="${qg[0]}"]`); await idle(p);
-    chk('QR ekranındayken başka gruba geç', await D(k => currentScreen === 'qr' && QR_GROUP === k, qg[0]));
+    await p.waitForSelector('#tp-vote [data-act="stage.show"][data-view="qr"]', { timeout: 8000 }).catch(() => {});
+    chk('telefonda QR grubu düğmesi yok (tek QR)', await p.evaluate(() => document.querySelectorAll('[data-act="stage.show"][data-group]').length === 0));
+    await p.click('#tp-vote [data-act="stage.show"][data-view="qr"]'); await idle(p);
+    chk('telefondan QR sahnesi → masaüstü qr ekranı', await D(() => currentScreen === 'qr'));
     await p.click('#tp-vote [data-act="stage.show"][data-view="off"]'); await idle(p);
     await p.click('#tab-present'); await idle(p);
 

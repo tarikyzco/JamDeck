@@ -138,8 +138,10 @@ await page.waitForTimeout(1000);
 const statusOn = !!(await page.$('#voteStatus .chip-ok'));
 const links = await page.$$('#voteLinks .link-row');
 step('start -> status ON', statusOn);
-step('vote links rendered (enabled groups)', links.length === 3, `count=${links.length}`);
-const firstUrl = await page.$eval('.link-row .url', el => el.textContent).catch(()=>'');
+step('vote links rendered (one QR row + enabled groups)', links.length === 4, `count=${links.length}`);
+const hubUrl = await page.$eval('.link-row.link-hub .url', el => el.textContent).catch(()=>'');
+step('first row is the single QR link (role menu)', /^https?:\/\/.+\/j\/.+/.test(hubUrl), hubUrl);
+const firstUrl = await page.$eval('.link-row:not(.link-hub) .url', el => el.textContent).catch(()=>'');
 step('link is a public vote URL', /^https?:\/\/.+\/v\/.+/.test(firstUrl), firstUrl);
 
 // 7. live panel = participation counter only (scores HIDDEN until finalize)

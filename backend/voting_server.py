@@ -18,9 +18,9 @@ import urllib.parse
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import ThreadingMixIn
 try:
-    from backend.voter_page import VOTER_PAGE, CODES_PAGE, INVALID_PAGE
+    from backend.voter_page import VOTER_PAGE, CODES_PAGE, INVALID_PAGE, HUB_PAGE
 except ImportError:
-    from voter_page import VOTER_PAGE, CODES_PAGE, INVALID_PAGE
+    from voter_page import VOTER_PAGE, CODES_PAGE, INVALID_PAGE, HUB_PAGE
 
 MODULE_DIR = os.path.dirname(os.path.abspath(__file__))   # paket içi (salt-okunur) kaynaklar
 
@@ -68,10 +68,32 @@ _LINK_TOKEN_RE = re.compile(r"^[A-Za-z0-9_-]{22,128}$")   # token_urlsafe(16) = 
 _LINKS_LOCK = threading.Lock()
 
 
+_LOGO_RE = re.compile(r"^data:(image/(?:png|jpeg|webp|gif|svg\+xml))((?:;[\w-]+=[\w-]+)*)(;base64)?,(.*)$",
+                      re.S | re.I)
+LOGO_MAX_BYTES = 6 * 1024 * 1024
+
+
+def parse_logo(data_url):
+    """data:image/…;base64,… → (mime, bayt, özet). Tanınmayan tür / bozuk / aşırı büyük → None."""
+    if not isinstance(data_url, str) or not data_url or len(data_url) > LOGO_MAX_BYTES * 2:
+        return None
+    m = _LOGO_RE.match(data_url.strip())
+    if not m:
+        return None
+    try:
+        raw = (base64.b64decode(m.group(4), validate=True) if m.group(3)
+               else urllib.parse.unquote_to_bytes(m.group(4)))
+    except (ValueError, TypeError):
+        return None
+    if not raw or len(raw) > LOGO_MAX_BYTES:
+        return None
+    return m.group(1).lower(), raw, hashlib.sha256(raw).hexdigest()[:12]
+
+
 def load_link_tokens():
     """Kalıcı bağlantı token'ları; dosya yok/bozuk/biçimsiz değer → yok sayılır (yenisi üretilir).
     Bozuk dosya kanıt için kenara alınır (access.json ile aynı)."""
-    out = {"voter": {}, "board": {}}
+    out = {"voter": {}, "board": {}, "hub": ""}
     try:
         with open(LINKS_FILE, "r", encoding="utf-8") as f:
             data = json.load(f)
@@ -96,6 +118,9 @@ def load_link_tokens():
             if isinstance(g, str) and isinstance(tok, str) and _LINK_TOKEN_RE.match(tok) and tok not in seen:
                 out[kind][g] = tok
                 seen.add(tok)
+    hub = data.get("hub")                      # tek QR'ın (rol menüsü) token'ı
+    if isinstance(hub, str) and _LINK_TOKEN_RE.match(hub) and hub not in seen:
+        out["hub"] = hub
     return out
 
 
@@ -105,7 +130,8 @@ def save_link_tokens(links):
     with _LINKS_LOCK:
         try:
             with open(tmp, "w", encoding="utf-8") as f:
-                json.dump({"voter": dict(links.get("voter") or {}), "board": dict(links.get("board") or {})},
+                json.dump({"voter": dict(links.get("voter") or {}), "board": dict(links.get("board") or {}),
+                           "hub": str(links.get("hub") or "")},
                           f, indent=2)
                 f.flush()
                 os.fsync(f.fileno())
@@ -547,6 +573,13 @@ class VotingServer:
         links = load_link_tokens()
         used = set(links["voter"].values()) | set(links["board"].values())
         changed = False
+        # Tek QR: herkes aynı kodu okutur, açılan menüden grubunu seçer (/j/<hub token'ı>).
+        self.hub_token = links.get("hub") or ""
+        if self.hub_token:
+            used.add(self.hub_token)
+        else:
+            self.hub_token = links["hub"] = self._new_token(used)
+            changed = True
         for group_name in config.get("groups", {}):
             for kind, table in (("voter", self.tokens), ("board", self.board_tokens)):
                 tok = links[kind].get(group_name)
@@ -624,6 +657,7 @@ class VotingServer:
                 "urls": {g: f"http://{ip}:{port}/v/{tok}" for tok, g in self.tokens.items()},
                 "group_tokens": {g: tok for tok, g in self.tokens.items()},
                 "board_tokens": {g: tok for tok, g in self.board_tokens.items()},   # kod panosu: /k/<pano token'ı>
+                "hub_token": getattr(self, "hub_token", ""),                       # tek QR: /j/<hub token'ı>
             }
 
     def _rotate_links_locked(self):
@@ -634,8 +668,11 @@ class VotingServer:
         groups = list(dict.fromkeys(list(tokens.values()) + list(boards.values())
                                     + list((getattr(self, "config", None) or {}).get("groups", {}))))
         used = set(tokens) | set(boards)
-        links = {"voter": {}, "board": {}}
+        if getattr(self, "hub_token", ""):
+            used.add(self.hub_token)
+        links = {"voter": {}, "board": {}, "hub": ""}
         self.tokens, self.board_tokens = {}, {}
+        self.hub_token = links["hub"] = self._new_token(used)
         for g in groups:
             for kind, table in (("voter", self.tokens), ("board", self.board_tokens)):
                 tok = self._new_token(used)
@@ -1692,6 +1729,7 @@ class VotingServer:
         jam_name = str(brand.get("jamName") or "JamDeck")
         tpl = VOTER_PAGE if kind == "v" else CODES_PAGE
         page = (tpl
+                .replace("__LOGO__", self._logo_html())
                 .replace("__LABEL__", html.escape(str(label)))
                 .replace("__SCALE__", str(int(self.config.get("scale", 10) or 10)))
                 .replace("__JAM__", html.escape(jam_name))   # Tabela: büyük harfe çevirme yok (TR İ/ı bozuluyordu)
@@ -1710,6 +1748,52 @@ class VotingServer:
             self._page_cache = {}
         self._page_cache[key] = out
         return out
+
+    def brand_logo(self):
+        """Jam logosu (ayarlardaki data URL) → (mime, bayt, kısa özet) ya da None. Telefon sayfaları
+        onu /brand/logo adresinden alır: her sayfaya gömmek yüz KB'lık sayfayı MB'lara çıkarırdı."""
+        src = (self.brand or {}).get("logo")
+        hit = getattr(self, "_logo_cache", None)
+        if hit is not None and hit[0] == src:
+            return hit[1]
+        out = parse_logo(src)
+        self._logo_cache = (src, out)
+        return out
+
+    def _logo_html(self):
+        logo = self.brand_logo()
+        return ('<img class="jam-logo" src="/brand/logo?v=%s" alt="">' % logo[2]) if logo else ""
+
+    def hub_groups(self):
+        """Rol menüsünde görünecek gruplar: açık olanlar, ayarlardaki sırayla."""
+        with self._lock:
+            by_group = {g: tok for tok, g in self.tokens.items()}
+        out = []
+        for g, cfg in (self.config.get("groups", {}) or {}).items():
+            if not isinstance(cfg, dict) or not cfg.get("enabled", True) or g not in by_group:
+                continue
+            out.append({"id": g, "label": str(cfg.get("label", g)), "tok": by_group[g],
+                        "access": str(cfg.get("access", "open"))})
+        return out
+
+    def render_hub_page(self):
+        """Tek QR'ın açtığı rol menüsü. → (html, None) | (None, tek grubun token'ı) | (None, None)."""
+        groups = self.hub_groups()
+        if not groups:
+            return None, None
+        if len(groups) == 1:              # tek grup açık: menü gereksiz, doğrudan oy sayfası
+            return None, groups[0]["tok"]
+        brand = self.brand or {}
+        jam_name = str(brand.get("jamName") or "JamDeck")
+        page = (HUB_PAGE
+                .replace("__LOGO__", self._logo_html())
+                .replace("__LABEL__", html.escape(jam_name))
+                .replace("__JAM__", html.escape(jam_name))
+                .replace("__GROUPS__", json.dumps(groups, ensure_ascii=False).replace("</", "<\\/"))
+                .replace("/*__THEME__*/", theme_css(brand))
+                .replace("/*__THEME_LIGHT__*/", theme_light_css(brand))
+                .replace("/*__I18N__*/", voter_i18n_block(brand.get("language", "tr"))))
+        return page, None
 
     def render_invalid_page(self):
         """Bilinmeyen/eski /v/ ya da /k/ bağlantısı için küçük Tabela sayfası (404 ile)."""
@@ -2001,6 +2085,46 @@ class VotingServer:
                     except ImportError:
                         from fonts import send_font
                     send_font(self, path)
+                    return
+
+                if path == "/brand/logo":
+                    logo = server.brand_logo()
+                    if not logo:
+                        self._send_404()
+                        return
+                    mime, raw, _tag = logo
+                    self.send_response(200)
+                    self.send_header("Content-Type", mime)
+                    # adres özetle sürümlenir (?v=…) → uzun süre önbellekte kalabilir. SVG doğrudan
+                    # açılırsa içindeki betik çalışmasın: kum havuzu + hiçbir kaynağa izin yok.
+                    self.send_header("Cache-Control", "public, max-age=604800, immutable")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(raw)
+                    return
+
+                # Tek QR: rol menüsü (jüri / seyirci / ekip) → seçilen grubun oy sayfası
+                if path.startswith("/j/"):
+                    token = path[3:]
+                    with server._lock:
+                        hub = getattr(server, "hub_token", "") or ""
+                    if not token or not hub or not hmac.compare_digest(token.encode("utf-8"), hub.encode("utf-8")):
+                        self._send_html(server.render_invalid_page(), status=404)
+                        return
+                    page, only = server.render_hub_page()
+                    if page is not None:
+                        self._send_html(page)
+                    elif only:
+                        self.send_response(302)
+                        self.send_header("Location", "/v/" + only)
+                        self.send_header("Cache-Control", "no-store")
+                        self.send_header("Referrer-Policy", "no-referrer")
+                        self.send_header("Content-Length", "0")
+                        self.end_headers()
+                    else:
+                        self._send_html(server.render_invalid_page(), status=404)
                     return
 
                 if path.startswith("/v/"):

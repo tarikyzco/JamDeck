@@ -61,7 +61,8 @@ const depth = await page.evaluate(() => CEREMONY.depth);
 step('depth = 5', depth === 5, `depth=${depth}`);
 for (let i = 1; i <= depth; i++) {
   await page.evaluate(() => cerNext());
-  await page.waitForTimeout(550);   // > 420ms çift-tıklama kilidi
+  // kilit artık bekleyişi (birinci ~2,8 sn) + 420 ms'yi kapsar: açılış bitene kadar bekle
+  await page.waitForFunction(() => !CEREMONY.lock, null, { timeout: 8000 });
   const rank = await page.evaluate(() => CEREMONY.order[CEREMONY.pos-1]);
   const has = await page.$('#cerStage .cer-reveal');
   step(`reveal ${i} (rank ${rank}) shows card`, !!has);

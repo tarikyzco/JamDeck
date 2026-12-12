@@ -1606,19 +1606,30 @@ html[data-mode="dark"] :is(#screen-ceremony,#screen-qr),html[data-mode="dark"] b
 .cer-top b{font:600 clamp(20px,3vh,34px)/1.1 var(--font-text); letter-spacing:-.01em; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
 .cer-top span{font:500 clamp(15px,2vh,22px)/1.2 var(--font-text); color:var(--st-ink);   /* ölçüldü: --ink-2 açık vurguda 3,3–4,1:1 */ white-space:nowrap}
 
-/* düz renkli konfeti şeridi: yalnız transform/opacity, kısa; reduced-motion'da durağan */
-.cer-konfeti{height:3.4vh; min-height:18px; position:relative; overflow:hidden; border-top:var(--rule); pointer-events:none}
-.cer-konfeti i{position:absolute; left:var(--x); top:var(--y); width:1.1vh; height:1.1vh; min-width:6px; min-height:6px; background:var(--c);
-  transform:rotate(var(--r)); animation:cerDrop .9s var(--ease) var(--d) both}
-@keyframes cerDrop{from{opacity:0; transform:translateY(-4vh) rotate(0deg)} to{opacity:1; transform:translateY(0) rotate(var(--r))}}
+/* numaralı program şeridi: her adım bir bilet (sondan başa sıra numarası); açıklanan damgalanır */
+.cer-prog{display:flex; align-items:center; gap:.7vw; min-height:5.6vh; padding:1.2vh 0; border-top:var(--rule); pointer-events:none}
+.cer-prog .cp-pip{display:grid; place-items:center; width:clamp(34px,4.4vh,52px); aspect-ratio:1; border:2px dashed color-mix(in oklab, var(--st-ink) 55%, transparent); border-radius:2px}
+.cer-prog .cp-pip b{font-size:clamp(18px,2.6vh,30px); line-height:1; color:color-mix(in oklab, var(--st-ink) 70%, var(--st-bg))}
+.cer-prog .cp-pip.on{border:2px solid var(--st-ink); background:var(--st-ink)}
+.cer-prog .cp-pip.on b{color:var(--st-bg)}
+.cer-prog .cp-pip.cur{border:2px solid var(--st-ink); outline:2px solid var(--st-ink); outline-offset:3px}
+.cer-prog .cp-pip.stamp{animation:cerStamp .32s var(--ease) both}
+
+/* kutlama katmanı (konfeti topları, pusulalar, şok halkası) — içeriğin ÜSTÜNDE, tıklamayı geçirir */
+.cer-party{position:absolute; inset:0; width:100%; height:100%; z-index:3; pointer-events:none; display:block}
+/* birinci bekleyişi: sahne efekti kısılır */
+#screen-ceremony>#cerFx{transition:opacity .7s var(--ease)}
+#screen-ceremony.hush>#cerFx{opacity:.18}
 
 .cer-stage{display:grid; grid-template-rows:minmax(0,1fr) auto; min-height:0; cursor:pointer; position:relative}
 
-/* giriş (henüz açıklama yok) */
+/* giriş (henüz açıklama yok): derinlik rakamı damgalanır, başlık yükselir */
 .cer-intro{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:4vw; padding:0 2vw; min-height:0; overflow:hidden;
-  border-bottom:var(--rule); animation:cerUp .45s var(--ease) both}
-.cer-intro .cer-depth{font-size:min(54vh,32vw); color:var(--ink); letter-spacing:-.04em; margin-top:-1vh}
+  border-bottom:var(--rule)}
+.cer-intro .cer-depth{font-size:min(54vh,32vw); color:var(--ink); letter-spacing:-.04em; margin-top:-1vh; animation:cerStamp .42s var(--ease) .05s both}
 .cer-intro .ci-t{min-width:0; display:grid; gap:2.2vh; justify-items:start}
+.cer-intro .ci-t>*{animation:cerUp .5s var(--ease) both}
+.cer-intro .ci-t>:nth-child(2){animation-delay:.12s} .cer-intro .ci-t>:nth-child(3){animation-delay:.22s} .cer-intro .ci-t>:nth-child(4){animation-delay:.34s}
 .cer-intro img{max-height:14vh; max-width:min(420px,40vw); object-fit:contain; display:block}
 .cer-intro h1{font:600 clamp(44px,min(11vh,6vw),140px)/1 var(--font-text); letter-spacing:-.02em; text-wrap:balance; overflow-wrap:anywhere}
 .cer-intro p{font:500 clamp(18px,3.2vh,38px)/1.25 var(--font-text); color:var(--ink-2); max-width:30ch}
@@ -1626,42 +1637,67 @@ html[data-mode="dark"] :is(#screen-ceremony,#screen-qr),html[data-mode="dark"] b
 
 /* açıklama paneli */
 .cer-reveal{position:relative; display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:3vw;
-  padding:2.4vh 2.6vw; min-height:0; border-radius:var(--r); isolation:isolate; overflow:hidden}
-.cer-reveal::before{content:""; position:absolute; inset:0; z-index:-1; background:transparent; transform-origin:0 50%}
-.cer-reveal .cer-rk{overflow:hidden; display:grid; justify-items:center; align-content:center; gap:2vh}
+  padding:2.4vh 2.6vw; min-height:0; border-radius:var(--r); isolation:isolate}
+.cer-reveal::before{content:""; position:absolute; inset:0; z-index:-1; background:transparent; transform-origin:0 50%; border-radius:inherit}
+.cer-reveal .cer-rk{display:grid; justify-items:center; align-content:center}
 .cer-reveal .cer-digit{display:block; font-size:min(54vh,30vw); line-height:.94; letter-spacing:-.04em; margin-left:-.04em}
 .cer-reveal .cer-digit.d2{font-size:min(48vh,22vw)} .cer-reveal .cer-digit.d3{font-size:min(40vh,16vw)}
 .cer-reveal .cer-txt{min-width:0}
+.cer-reveal .cer-place{font:600 clamp(18px,2.8vh,34px)/1.1 var(--font-text); letter-spacing:.01em; margin-bottom:1.8vh; display:flex; align-items:center; gap:.8vw}
+.cer-reveal .cer-place::before{content:""; width:clamp(28px,2.6vw,52px); height:3px; background:currentColor}
 /* Pusula #2: ad Alfa (rakam yazısı) clamp(54px,5.6vw,104px) */
-.cer-reveal .cer-name{font:400 clamp(54px,5.6vw,104px)/1 var(--font-num); letter-spacing:-.01em; text-wrap:balance; overflow-wrap:break-word; hyphens:auto}
+.cer-reveal .cer-name{font:400 clamp(54px,5.6vw,104px)/1.02 var(--font-num); letter-spacing:-.01em; text-wrap:balance; overflow-wrap:break-word; hyphens:auto}
 .cer-reveal .cer-name.long{font-size:clamp(44px,4.4vw,84px)}
 .cer-reveal .cer-name.xlong{font-size:clamp(34px,3.4vw,64px)}
+.cer-reveal .cer-name.short{font-size:clamp(64px,6.6vw,128px)}
+.cer-reveal.r-gold .cer-name{font-size:clamp(64px,6.6vw,128px)}
+.cer-reveal.r-gold .cer-name.short{font-size:clamp(80px,8vw,154px)}
+.cer-reveal.r-gold .cer-name.long{font-size:clamp(50px,5vw,96px)}
+.cer-reveal.r-gold .cer-name.xlong{font-size:clamp(38px,3.8vw,72px)}
+.cer-name .w{display:inline-block}
+.cer-name .l{display:inline-block}
 .cer-cw{position:relative; display:block; justify-self:end; line-height:0}
 .cer-cw.multi{display:flex; gap:1.2vw}
-.cer-reveal.tie .cer-cover{height:min(24vh,12vw)}
+.cer-reveal.tie .cer-slip{height:min(24vh,12vw)}
 .cer-reveal.tie .cer-name{font-size:clamp(38px,3.8vw,72px)}
 .cer-reveal .cer-one + .cer-one{margin-top:2.6vh; padding-top:2.2vh; border-top:1px solid currentColor}
-/* "1" mührü: kapağın köşesinde, açılışın son 320 ms'inde basılır */
-.cer-seal{position:absolute; top:calc(-1 * clamp(36px,3.4vw,56px)); right:calc(-1 * clamp(14px,1.4vw,24px)); display:grid; place-items:center;
-  width:clamp(160px,13vw,200px); aspect-ratio:1; border-radius:50%; background:var(--st-bg); color:var(--st-ink);
-  border:clamp(5px,.5vw,8px) solid var(--st-ink); font-size:clamp(96px,8vw,128px); line-height:1; transform:rotate(-8deg); pointer-events:none}
-.cer-reveal.go .cer-seal{animation:cerSeal .32s cubic-bezier(.2,.9,.3,1.4) 1.06s both}
-@keyframes cerSeal{from{opacity:0; transform:rotate(-8deg) scale(1.6)} to{opacity:1; transform:rotate(-8deg) scale(1)}}
-.cer-keys{font:500 clamp(13px,1.8vh,18px)/1 var(--font-text); color:var(--st-ink);   /* ölçüldü: --ink-2 açık vurguda 3,3–4,1:1 */ white-space:nowrap}
-.cer-keys[hidden],#cerNextBtn[hidden]{display:none}
 .cer-reveal .cer-team{font:500 clamp(22px,3.6vh,44px)/1.2 var(--font-text); margin-top:1.6vh; overflow-wrap:anywhere}
-.cer-reveal .cer-cover{height:min(42vh,22vw); aspect-ratio:4/3; display:grid; place-items:center; border-radius:2px; overflow:hidden;
-  background:#111312 center/contain no-repeat}
+
+/* pusula kartı: ön yüz = kapak, arka yüz = yüzü kapalı pusula (satırlar + çetele). Açılışta döner. */
+.cer-slip{position:relative; height:min(42vh,22vw); aspect-ratio:4/3; transform-style:preserve-3d}
+.cer-slip>*{position:absolute; inset:0; backface-visibility:hidden; -webkit-backface-visibility:hidden}
+.cer-slip .sl-back{transform:rotateY(180deg); display:grid; grid-template-rows:auto auto auto auto minmax(0,1fr); gap:6%; padding:7% 8%; border-radius:2px;
+  background:var(--st-ink); color:var(--st-bg); line-height:normal}
+.cer-reveal.r-gold .cer-slip .sl-back{background:var(--st-bg); color:var(--st-ink)}
+.sl-back .sl-h{height:clamp(10px,1.3vw,22px); width:46%; background:currentColor}
+.sl-back .sl-r{display:flex; align-items:center; gap:5%; height:clamp(16px,2vw,34px)}
+.sl-back .sl-r::before{content:""; height:100%; aspect-ratio:1; border:clamp(2px,.22vw,4px) solid currentColor; box-sizing:border-box}
+.sl-back .sl-r::after{content:""; height:clamp(2px,.2vw,4px); flex:1; background:currentColor; opacity:.55}
+.sl-back .cer-tally{justify-self:end; align-self:end; height:100%; max-height:48%; width:auto}
+.cer-reveal .cer-cover{display:grid; place-items:center; border-radius:2px; overflow:hidden; background:#111312 center/contain no-repeat; margin:0; width:100%; height:100%}
 .cer-reveal .cer-cover.ph{background:var(--hair); color:var(--ink-2)}
 .cer-reveal .cer-cover.ph svg{width:30%; height:auto; stroke-width:1.4}
 
-/* 4. ve sonrası: düz zemin, alt cetvel */
+/* çetele: dört çizik + çapraz (beşli kapı) */
+.cer-tally{display:block; overflow:visible}
+.cer-tally path{fill:none; stroke:currentColor; stroke-width:8; stroke-linecap:round; stroke-dasharray:1 1; stroke-dashoffset:0}
+
+/* 1–3 mührü: kapağın köşesine basılır; birinci dolu ve büyük */
+.cer-seal{position:absolute; top:calc(-1 * clamp(30px,3vw,48px)); right:calc(-1 * clamp(14px,1.4vw,24px)); display:grid; place-items:center; z-index:2;
+  width:clamp(120px,9.5vw,150px); aspect-ratio:1; border-radius:50%; background:var(--st-bg); color:var(--st-ink);
+  border:clamp(4px,.4vw,6px) solid var(--st-ink); box-shadow:0 0 0 clamp(4px,.35vw,6px) var(--st-bg), 0 0 0 clamp(6px,.55vw,9px) var(--st-ink);
+  font-size:clamp(70px,5.8vw,92px); line-height:1; transform:rotate(-8deg); pointer-events:none}
+.cer-seal.s1{width:clamp(160px,13vw,200px); font-size:clamp(96px,8vw,128px); border-width:clamp(5px,.5vw,8px)}
+.cer-keys{font:500 clamp(13px,1.8vh,18px)/1 var(--font-text); color:var(--st-ink);   /* ölçüldü: --ink-2 açık vurguda 3,3–4,1:1 */ white-space:nowrap}
+.cer-keys[hidden],#cerNextBtn[hidden]{display:none}
+
+/* 4. ve sonrası: düz zemin */
 .cer-reveal.r-n{border-radius:0}
 .cer-reveal.r-n .cer-team{color:var(--ink-2)}
 /* 2. ve 3.: ince çerçeveli kâğıt (sahne mürekkebiyle) */
-.cer-reveal.r-silver::before,.cer-reveal.r-bronze::before{background:transparent; border:2px solid var(--st-ink); border-radius:var(--r)}
+.cer-reveal.r-silver::before,.cer-reveal.r-bronze::before{background:transparent; border:2px solid var(--st-ink)}
 .cer-reveal.r-silver .cer-cover.ph,.cer-reveal.r-bronze .cer-cover.ph{background:var(--hair); color:var(--st-ink)}
-/* 1.: mürekkep paneli, rakam/ad sahne renginde (maket: birinci satır koyu) */
+/* 1.: mürekkep paneli, rakam/ad sahne renginde */
 .cer-reveal.r-gold{color:var(--st-bg)}
 .cer-reveal.r-gold::before{background:var(--st-ink)}
 .cer-reveal.r-gold .cer-cover.ph{background:color-mix(in oklab, var(--st-bg) 18%, var(--st-ink)); color:var(--st-bg)}
@@ -1669,37 +1705,101 @@ html[data-mode="dark"] :is(#screen-ceremony,#screen-qr),html[data-mode="dark"] b
 .cer-reveal.r-n .pict{background:var(--pict); color:var(--pict-ink)}
 .cer-reveal.r-gold .pict{background:var(--st-bg); color:var(--st-ink)}
 
-/* giriş hareketleri — paneli boya, rakamı tabeladan düşür, adı kaldır (yalnız transform/opacity) */
-.cer-reveal.go::before{animation:cerWipe .42s var(--ease) both}
-.cer-reveal.go .cer-digit{animation:cerFlap .5s var(--ease) .16s both}
-.cer-reveal.go .cer-txt{animation:cerUp .5s var(--ease) .28s both}
-.cer-reveal.go .cer-cover{animation:cerFade .5s var(--ease) .36s both}
-.cer-reveal.go.r-gold::before{animation-duration:.6s}
-.cer-reveal.go.r-gold .cer-digit{animation-duration:.75s; animation-delay:.4s}
-.cer-reveal.go.r-gold .cer-txt{animation-delay:.62s}
-.cer-reveal.go.r-gold .cer-cover{animation-delay:.74s}
+/* birinci bekleyişi: "Ve birinci…" + büyük çetele; panelin geri kalanı gizli */
+.cer-drum{position:absolute; inset:0; z-index:4; display:none; align-content:center; justify-items:center; gap:5vh; color:var(--st-ink); text-align:center; pointer-events:none}
+.cer-drum p{font:600 clamp(48px,min(10vh,6vw),128px)/1.05 var(--font-text); letter-spacing:-.02em; max-width:90%}
+.cer-drum .cer-tally{height:min(26vh,15vw); width:auto}
+.cer-drum .cer-tally path{stroke-width:7}
+.cer-reveal.go.pre .cer-drum,.cer-reveal.go.open .cer-drum{display:grid}
+
+/* ── hareket: BEKLEYİŞ (pre) → AÇILIŞ (open). Yalnız transform/opacity/stroke. ── */
+/* bekleyiş: rakam damgası, sıra etiketi, yüzü kapalı pusula kayar, çetele sayılır; ad ve takım gizli */
+.cer-reveal.go .cer-digit{animation:cerStamp .4s var(--ease) both}
+.cer-reveal.go .cer-place{animation:cerUp .45s var(--ease) .12s both}
+.cer-reveal.go.pre .cer-name .l{opacity:0}
+.cer-reveal.go.pre .cer-team,.cer-reveal.go.pre .cer-seal{opacity:0}
+/* opaklık animasyonu 3B kartı düzleştirir (arka yüz kaybolur) → kayma dış kapta, kart yalnız döner */
+.cer-reveal.go.pre .cer-slip{transform:rotateY(180deg)}
+.cer-reveal.go.pre .cer-cw{animation:cerSlipIn .34s var(--ease) both}
+.cer-reveal.go.pre .cer-tally path{stroke-dashoffset:1; animation:cerStroke var(--tal) var(--ease) calc(var(--tal0) + var(--k) * var(--tal)) forwards}
+.cer-reveal.go.pre::before{animation:cerFade .3s var(--ease) both}
+/* açılış: pusula döner, ad harf harf yükselir, takım gelir, mühür basılır */
+.cer-reveal.go.open .cer-slip{animation:cerFlip .6s var(--ease) both}
+.cer-reveal.go.open .cer-name .l{animation:cerLetter .5s var(--ease) calc(var(--l0, 120ms) + var(--d)) both}
+.cer-reveal.go.open .cer-team{animation:cerUp .5s var(--ease) var(--t0, .45s) both}
+.cer-reveal.go.open .cer-seal{animation:cerSealIn .34s var(--ease) var(--s0, .7s) both}
+.cer-reveal.go.open .cer-digit,.cer-reveal.go.open .cer-place{animation:none}
+.cer-reveal.go.open::before{animation:none}
+/* birinci: bekleyişte panel içeriği gizli, darbede mürekkep paneli boyanır + sarsıntı */
+.cer-reveal.r-gold.go.pre>:not(.cer-drum){opacity:0}
+.cer-reveal.r-gold.go.pre .cer-cw{animation:none}
+.cer-reveal.r-gold.go.pre::before{opacity:0; animation:none}
+.cer-reveal.r-gold.go.pre .cer-drum p .l{animation:cerLetter .42s var(--ease) var(--d) both}
+.cer-reveal.r-gold.go.open .cer-drum{animation:cerDrumOut .26s var(--ease) both}
+.cer-reveal.r-gold.go.open{animation:cerShake .44s linear both}
+.cer-reveal.r-gold.go.open::before{animation:cerWipe .42s var(--ease) both}
+.cer-reveal.r-gold.go.open .cer-digit{animation:cerStamp .42s var(--ease) .14s both}
+.cer-reveal.r-gold.go.open .cer-place{animation:cerUp .45s var(--ease) .26s both}
+.cer-reveal.r-gold.go.open{--l0:320ms; --t0:.85s; --s0:1.15s}
+.cer-reveal.r-gold.go.open .cer-slip{animation:cerFlip .7s var(--ease) .25s both}
+@keyframes cerStamp{0%{opacity:0; transform:scale(1.5)} 70%{opacity:1; transform:scale(.94)} 100%{opacity:1; transform:scale(1)}}
+@keyframes cerSealIn{0%{opacity:0; transform:rotate(-8deg) scale(1.6)} 70%{opacity:1; transform:rotate(-8deg) scale(.94)} 100%{opacity:1; transform:rotate(-8deg) scale(1)}}
+@keyframes cerSlipIn{from{opacity:0; transform:translateY(24px) rotate(-1.2deg)} to{opacity:1; transform:none}}
+@keyframes cerFlip{from{transform:rotateY(180deg)} to{transform:rotateY(0deg)}}
+@keyframes cerStroke{to{stroke-dashoffset:0}}
+@keyframes cerLetter{from{opacity:0; transform:translateY(.45em) rotate(4deg)} to{opacity:1; transform:none}}
+@keyframes cerDrumOut{to{opacity:0; transform:scale(1.06)}}
+@keyframes cerShake{0%,100%{transform:none} 15%{transform:translate(-7px,3px)} 30%{transform:translate(6px,-4px)} 45%{transform:translate(-4px,2px)} 60%{transform:translate(3px,-1px)} 80%{transform:translate(-1px,1px)}}
 @keyframes cerWipe{from{transform:scaleX(0)} to{transform:scaleX(1)}}
-@keyframes cerFlap{from{transform:translateY(-104%)} to{transform:translateY(0)}}
 @keyframes cerUp{from{opacity:0; transform:translateY(3vh)} to{opacity:1; transform:none}}
 @keyframes cerFade{from{opacity:0} to{opacity:1}}
+@keyframes cerRowIn{from{opacity:0; transform:translateY(-2.4vh)} to{opacity:1; transform:none}}
+@keyframes cerRise{from{transform:scaleY(0)} to{transform:scaleY(1)}}
 
-/* açıklanmış dereceler — altta 4 sütunlu şerit (puan yok, yalnız sıra) */
+/* açıklanmış dereceler — altta 4 sütunlu şerit (puan yok, yalnız sıra); yeni gelen satır yukarıdan iner */
 .cer-mini{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:2vh; border-top:var(--rule); border-bottom:var(--rule)}
 .cer-mini .cm-row{display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:1vw; padding:1.4vh 1.2vw; min-width:0}
 .cer-mini .cm-row + .cm-row{border-left:var(--rule)}
+.cer-mini .cm-row.new{animation:cerRowIn .3s var(--ease) both}
 .cer-mini .cm-rk{font-size:clamp(40px,7.4vh,92px)}
 .cer-mini .cm-t{min-width:0}
 .cer-mini .cm-name{font:600 clamp(16px,2.4vh,28px)/1.1 var(--font-text); overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere}
 .cer-mini .cm-team{display:block; font:400 clamp(13px,1.7vh,19px)/1.25 var(--font-text); color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
 
+/* kapanış: kürsü tablosu (2 · 1 · 3), düz bloklar; birinci mürekkep dolu */
+.cer-podium{display:grid; grid-template-rows:auto minmax(0,1fr); min-height:0}
+.cer-podium .cpd-head{font:600 clamp(18px,2.8vh,34px)/1.1 var(--font-text); display:flex; align-items:center; gap:.8vw; padding:.4vh 0 1.2vh; animation:cerUp .5s var(--ease) both}
+.cer-podium .cpd-head::before{content:""; width:clamp(28px,2.6vw,52px); height:3px; background:currentColor}
+.cpd-row{display:flex; justify-content:center; align-items:flex-end; gap:1.6vw; min-height:0; border-bottom:var(--rule)}
+.cpd-col{width:min(29vw,540px); display:flex; flex-direction:column; min-width:0}
+.cpd-top{display:grid; justify-items:center; gap:1.2vh; padding:0 .6vw 1.8vh; text-align:center; min-width:0; animation:cerUp .5s var(--ease) var(--td,.6s) both}
+.cpd-covers{position:relative; display:flex; gap:.8vw; justify-content:center; line-height:0}
+.cpd-covers .cer-cover{height:min(15vh,8vw); aspect-ratio:4/3; display:grid; place-items:center; border-radius:2px; overflow:hidden; background:#111312 center/contain no-repeat; margin:0}
+.cpd-covers .cer-cover.ph{background:var(--hair); color:var(--ink-2)}
+.cpd-covers .cer-cover.ph svg{width:30%; height:auto; stroke-width:1.4}
+.cpd-col.p1 .cpd-covers .cer-cover{height:min(20vh,11vw)}
+.cpd-covers .cer-seal{top:calc(-1 * clamp(22px,2vw,34px)); right:calc(-1 * clamp(18px,1.6vw,28px)); width:clamp(84px,6.4vw,110px); font-size:clamp(50px,4vw,70px); animation:cerSealIn .34s var(--ease) 1.5s both}
+.cpd-nm{font:400 clamp(26px,2.3vw,46px)/1.05 var(--font-num); overflow-wrap:anywhere; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.cpd-col.p1 .cpd-nm{font-size:clamp(32px,3vw,60px)}
+.cpd-tm{font:500 clamp(15px,2vh,24px)/1.2 var(--font-text); color:var(--ink-2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%}
+.cpd-block{display:grid; place-items:center; border:var(--rule); border-bottom:0; transform-origin:50% 100%; animation:cerRise .5s var(--ease) var(--bd,0s) both}
+.cpd-block .num{font-size:min(14vh,8vw); line-height:1}
+.cpd-col.p1 .cpd-block{background:var(--st-ink); color:var(--st-bg); height:min(25vh,14vw)}
+.cpd-col.p2 .cpd-block{height:min(17vh,10vw)}
+.cpd-col.p3 .cpd-block{height:min(11vh,7vw)}
+.cpd-col.p3 .cpd-block .num{font-size:min(9vh,5vw)}
+.cer-podium.still *{animation:none !important}
+
 /* alt kontrol çubuğu */
-.cer-controls{display:flex; align-items:center; gap:14px; padding-top:1.8vh}
+.cer-controls{display:flex; align-items:center; gap:14px; padding-top:1.8vh; position:relative; z-index:4}
 .cer-controls .spacer{flex:1}
 .cer-count{font:400 clamp(20px,2.8vh,30px)/1 var(--font-num); font-variant-numeric:tabular-nums; padding:0 8px; min-width:72px}
 #cerShowAll[hidden]{display:none}
 
 @media (prefers-reduced-motion:reduce){
-  .cer-konfeti i,.cer-reveal.go::before,.cer-reveal.go .cer-digit,.cer-reveal.go .cer-txt,.cer-reveal.go .cer-cover,.cer-intro,.cer-reveal.go .cer-seal{animation:none}
+  /* damga, kayma, dönme, harf, sarsıntı yok: her durum anında yerinde */
+  #screen-ceremony *,#screen-ceremony *::before{animation:none !important; transition:none !important}
+  #screen-ceremony.hush>#cerFx{opacity:1}
 }
 /* ═══ /EKRAN: results ═══ */
 
@@ -7882,9 +7982,9 @@ function renderVoting(){ wireVtTabs(); wireVoting(); wireBonus(); renderBonus();
 let LAST_RESULTS=null;
 let RES_VARIANT="top3";
 // Sonuç sekmesi spoiler kapısı + ödül töreni durumu
-const CEREMONY={depth:5, list:[], order:[], pos:0, fx:null, lock:false};   // fx: eski canvas efekti; artık hep null
+const CEREMONY={depth:5, list:[], order:[], pos:0, fx:null, lock:false, phase:"intro", settled:false, timers:[]};   // fx: eski canvas efekti; artık hep null
 let cerForceAll=false;   // törenden "Tüm Sıralamayı Göster" ile gelindiğinde kapıyı atla
-let cerBurst=null;       // konfeti şeridi durumu: {parts:[<i>…]} (her açılışta yeniden dolar)
+let cerBurst=null;       // kutlama katmanı durumu: {parts:[parçacık…]} (her açılışta yeniden dolar)
 
 /* bu ekranların ihtiyaç duyduğu, ortak ICONS'ta olmayan çizgi ikonlar (aynı 1.5 çizgi dili) */
 function resFmt(key,n){ return tn(key,n); }
@@ -7922,9 +8022,10 @@ function screenResultStage(){
 function screenCeremony(){
   return `<section class="screen" id="screen-ceremony" data-screen-label="Ceremony">
     <canvas class="stage-fx" id="cerFx" aria-hidden="true"></canvas>
+    <canvas class="cer-party" id="cerParty" aria-hidden="true"></canvas>
     <div class="cer-wrap">
       <header class="cer-top"><b id="cerJam"></b><span id="cerMeta"></span></header>
-      <div class="cer-konfeti" id="cerBurst" aria-hidden="true"></div>
+      <div class="cer-prog" id="cerProg" aria-hidden="true"></div>
       <div class="cer-stage" id="cerStage" aria-live="polite"></div>
       <div class="cer-controls">
         <button class="btn" id="cerPrev">${icon("left")}<span>${t("cer_prev")}</span></button>
@@ -8173,10 +8274,23 @@ function showResultsGate(){
 function revealAllResults(){ setResultsHeadVisible(true); renderResults(); }
 
 /* ============================================================
-   ÖDÜL TÖRENİ — sondan başa açıklama (Tabela)
-   Her açılış: panel boyanır, sıra rakamı tabeladan düşer, ad yükselir, şeride konfeti dökülür.
-   1. tek an: vurgu paneli + en yoğun şerit. Hareket yalnız transform/opacity.
+   ÖDÜL TÖRENİ — sondan başa açıklama (Pusula)
+   Her adım iki vuruş: BEKLEYİŞ (sıra rakamı damgalanır, yüzü kapalı pusula kayar, çetele sayılır)
+   → AÇILIŞ (pusula döner ve kapak görünür, ad harf harf yükselir, 1–3'e mühür basılır, konfeti topları).
+   Birinci: sahne efekti kısılır, "Ve birinci…" + beşli çetele; son çizikte darbe: mürekkep paneli,
+   sarsıntı, iki konfeti yaylımı + mühürden patlama + şok halkası + yağmur. Son adımdan ~8 sn sonra kürsü tablosu.
+   KİLİT bekleyişi + 420 ms kapsar: bu arada gelen basış yok sayılır (eskiden de kilit içindeki basış yok
+   sayılırdı); telefonun cer.next'i kilidin açılmasını bekler, basış kaybolmaz. Adım sayısı/sırası değişmedi.
+   Hareket azaltmada: bekleyiş yok, her şey anında yerinde, konfeti tek durağan kare.
    ============================================================ */
+const CER_PRE={n:560, podium:1200, win:2800};   // bekleyiş (ms): 4. ve sonrası, 2–3, birinci
+const CER_SETTLE_MS=6500;                         // birinci açıldıktan sonra kürsü tablosuna geçiş
+function cerRM(){ return !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches); }
+function cerPreMs(rank){ return cerRM()?0: rank===1?CER_PRE.win: rank<=3?CER_PRE.podium: CER_PRE.n; }
+function cerClearTimers(){ (CEREMONY.timers||[]).forEach(clearTimeout); CEREMONY.timers=[]; }
+function cerLater(fn,ms){ (CEREMONY.timers=CEREMONY.timers||[]).push(setTimeout(fn,ms)); }
+function cerHush(on){ const sc=$("#screen-ceremony"); if(sc) sc.classList.toggle("hush",!!on); }
+
 function startCeremony(){
   const games=resultsSorted();
   if(!games.length){ navigate("results"); return; }
@@ -8184,43 +8298,219 @@ function startCeremony(){
   CEREMONY.depth=Math.max(1,Math.min(CEREMONY.depth||5,games.length));
   // adım = bir SIRA (sondan başa): sırası ≤ derinlik olan oyunlar; eşitler aynı adımda birlikte açılır
   CEREMONY.order=[...new Set(games.filter(g=>g.rank<=CEREMONY.depth).map(g=>g.rank))].sort((a,b)=>b-a);
-  CEREMONY.pos=0; CEREMONY.lock=false; CEREMONY.fx=null;
-  cerBurstStop(); cerLabels();
+  cerClearTimers();
+  CEREMONY.pos=0; CEREMONY.lock=false; CEREMONY.fx=null; CEREMONY.phase="intro"; CEREMONY.settled=false;
+  cerBurstStop(); cerHush(false); cerLabels();
   cerRender(false);
 }
-function stopCeremony(){ CEREMONY.fx=null; cerBurstStop(); }
+function stopCeremony(){ CEREMONY.fx=null; cerClearTimers(); cerBurstStop(); cerHush(false); CEREMONY.lock=false; }
 function exitCeremony(){ navigate("results"); }
 
 function cerCover(meta){
   return meta.cover ? `<figure class="cer-cover" style="background-image:url('${meta.cover}')"></figure>`
                     : `<figure class="cer-cover ph">${icon("gamepad")}</figure>`;
 }
-/* konfeti şeridi: düz renkli kareler bandın altındaki şeride dökülür (kazananın adının üstüne değil) */
-function cerFireSides(power){
-  const host=$("#cerBurst"); if(!host) return;
-  const pal=["var(--st-ink)","var(--accent-2)","color-mix(in oklab, var(--st-ink) 45%, var(--st-bg))"];   /* sahne vurgu zemininde: mürekkep + ikincil */
-  const n=Math.round(30*power);
-  let html="";
-  for(let i=0;i<n;i++){
-    html+=`<i style="--x:${(Math.random()*99).toFixed(1)}%;--y:${(Math.random()*62).toFixed(0)}%;--r:${Math.round(Math.random()*90)}deg;--c:${pal[i%3]};--d:${(Math.random()*.5).toFixed(2)}s"></i>`;
-  }
-  host.innerHTML=html;
-  cerBurst={parts:Array.from(host.children)};
+/* çetele: dört çizik + çapraz (beşli kapı). --k sırayla çizilir. */
+function cerTally(){
+  return `<svg class="cer-tally" viewBox="0 0 120 84" aria-hidden="true">${
+    ["M22 12V72","M44 12V72","M66 12V72","M88 12V72","M8 62L106 20"].map((d,k)=>`<path pathLength="1" style="--k:${k}" d="${d}"/>`).join("")}</svg>`;
 }
-function cerBurstStop(){
-  const host=$("#cerBurst"); if(host) host.innerHTML="";
-  cerBurst=null;
+/* pusula kartı: ön = kapak, arka = yüzü kapalı pusula (başlık, üç kutu, çetele) */
+function cerSlip(meta){
+  return `<div class="cer-slip"><div class="sl-front">${cerCover(meta)}</div>
+    <div class="sl-back" aria-hidden="true"><i class="sl-h"></i><i class="sl-r"></i><i class="sl-r"></i><i class="sl-r"></i>${cerTally()}</div></div>`;
+}
+/* ad → kelime kutuları içinde harfler (satır kelime arasında kırılır; textContent = ad) */
+function cerLetters(str, stepMs, capMs){
+  const s=String(str||""), n=Math.max(1,[...s.replace(/\s+/g,"")].length), st=Math.min(stepMs, capMs/n);
+  let i=0;
+  return s.split(/(\s+)/).map(w=>!w?"":/^\s+$/.test(w)?" ":
+    `<span class="w">${[...w].map(ch=>`<span class="l" style="--d:${Math.round((i++)*st)}ms">${escHtml(ch)}</span>`).join("")}</span>`).join("");
+}
+/* "{n}. sıra" — İngilizce/Fransızca sıra eki */
+function cerOrd(n){
+  if(LANG==="en"){ const v=n%100; return n+((v>=11&&v<=13)?"th":(["th","st","nd","rd"][n%10]||"th")); }
+  if(LANG==="fr") return n===1?"1re":n+"e";
+  return String(n);
+}
+function cerPlace(n){ return t("cer_place").replace("{n}",cerOrd(n)); }
+
+/* ---------- kutlama katmanı: düz renkli konfeti, pusula kâğıtları, şok halkası (canvas, içeriğin üstünde) ---------- */
+const CerParty=(()=>{
+  const parts=[], rings=[];
+  let cv=null, ctx=null, W=0, H=0, dpr=1, raf=0, last=0, rainLeft=0, rainRate=0, rainAcc=0;
+  let pal=["#ffffff"], paper="#ffffff", paperInk="#000000", ringCol="#ffffff";
+  const cost={n:0, sum:0, max:0, peak:0};   // kare başına JS süresi (ms) ve en yüksek parçacık sayısı — ölçüm/test için
+  function size(){
+    cv=$("#cerParty"); if(!cv) return false;
+    ctx=cv.getContext("2d");
+    const r=cv.getBoundingClientRect(); dpr=Math.min(window.devicePixelRatio||1,1.5);
+    W=r.width; H=r.height; if(!(W>0&&H>0)) return false;
+    const w=Math.round(W*dpr), h=Math.round(H*dpr);
+    if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; }
+    return true;
+  }
+  function colors(){
+    const c=(CONFIG.theme&&CONFIG.theme.colors)||{};
+    const acc=normHex(c.accent)||"#ff5a1f", acc2=normHex(c.accent2)||"#1f7a8c";
+    const light=document.documentElement.getAttribute("data-mode")==="light";
+    const v=cdStageColors(acc,acc2,light?"light":"dark"), bg=v["--stage-bg"], ink=v["--stage-ink"];
+    const other=contrastRatio(ink,"#ffffff")>contrastRatio(ink,"#141414")?"#ffffff":"#141414";
+    const a2=contrastRatio(acc2,bg)>=1.7?acc2:mixHex(acc2,ink,.5);
+    // açık sahne: zemin = vurgu → mürekkep + karşıt + ikincil; koyu: beyaz + vurgu + ikincil
+    pal=light?[ink,ink,other,a2]:["#ffffff","#ffffff",acc,a2,mixHex(acc,"#ffffff",.5)];
+    paper=ink; paperInk=bg; ringCol=ink;
+  }
+  function add(x,y,ang,spd,ballotP){
+    if(parts.length>1200) return;
+    const s=H/1080, b=Math.random()<ballotP;
+    parts.push({x,y,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd,
+      w:(b?24:9+Math.random()*9)*s, h:(b?32:5+Math.random()*6)*s,
+      a:Math.random()*6.283, va:(Math.random()-.5)*12, ph:Math.random()*6.283, vph:5+Math.random()*9,
+      c:(Math.random()*pal.length)|0, k:b?1:0, drag:b?4.2:2.9+Math.random()*1.1, sw:Math.random()*6.283, t:0});
+  }
+  function cannon(side,n,power){
+    const s=H/1080, x0=side<0?-8:W+8, y0=H*.96;
+    for(let i=0;i<n;i++){
+      const ang=(side<0?-1.05:-2.09)+(Math.random()-.5)*.55;
+      add(x0,y0+(Math.random()-.5)*60*s,ang,(1700+Math.random()*1500)*s*power,.05);
+    }
+  }
+  function burst(x,y,n,power){
+    const s=H/1080;
+    for(let i=0;i<n;i++) add(x,y,Math.random()*6.283,(350+Math.random()*1100)*s*power,.08);
+    rings.push({x,y,r:0,t:0,max:.75,v:2100*s*power,w:12*s});
+  }
+  function ring(x,y,power){ const s=H/1080; rings.push({x,y,r:0,t:0,max:.6,v:1500*s*power,w:8*s}); }
+  function rain(sec,rate){ rainLeft=Math.max(rainLeft,sec); rainRate=rate; }
+  function step(dt){
+    const s=H/1080, g=760*s;
+    if(rainLeft>0){ rainLeft-=dt; rainAcc+=dt*rainRate; while(rainAcc>=1){ rainAcc--; add(Math.random()*W,-30*s,1.5708,(60+Math.random()*120)*s,.04); } }
+    for(let i=parts.length-1;i>=0;i--){
+      const p=parts[i]; p.t+=dt;
+      const d=Math.exp(-p.drag*dt); p.vx*=d; p.vy=p.vy*d+g*dt*(1-d)/Math.max(.0001,p.drag*dt);
+      p.x+=(p.vx+Math.sin(p.t*3.1+p.sw)*46*s)*dt; p.y+=p.vy*dt;
+      p.a+=p.va*dt; p.ph+=p.vph*dt;
+      if(p.y>H+80*s||p.t>14) parts.splice(i,1);
+    }
+    for(let i=rings.length-1;i>=0;i--){ const r=rings[i]; r.t+=dt; r.r+=r.v*dt*(1-r.t/r.max); if(r.t>=r.max) rings.splice(i,1); }
+  }
+  function draw(){
+    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height);
+    for(let ci=0;ci<pal.length;ci++){
+      ctx.fillStyle=pal[ci];
+      for(const p of parts){ if(p.k||p.c!==ci) continue;
+        const cs=Math.cos(p.a), sn=Math.sin(p.a), fl=Math.cos(p.ph);
+        ctx.setTransform(cs*dpr,sn*dpr,-sn*fl*dpr,cs*fl*dpr,p.x*dpr,p.y*dpr);
+        ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); }
+    }
+    for(const p of parts){ if(!p.k) continue;   // pusula kâğıdı: düz kâğıt + başlık + iki satır + çarpı kutusu
+      const cs=Math.cos(p.a), sn=Math.sin(p.a), fl=Math.cos(p.ph)*.7+.3*Math.sign(Math.cos(p.ph)||1);
+      ctx.setTransform(cs*dpr,sn*dpr,-sn*fl*dpr,cs*fl*dpr,p.x*dpr,p.y*dpr);
+      const w=p.w, h=p.h;
+      ctx.fillStyle=paper; ctx.fillRect(-w/2,-h/2,w,h);
+      ctx.fillStyle=paperInk; ctx.fillRect(-w*.34,-h*.36,w*.5,h*.08);
+      ctx.fillRect(-w*.34,-h*.12,w*.18,h*.13); ctx.fillRect(-w*.08,-h*.08,w*.42,h*.05);
+      ctx.fillRect(-w*.34,h*.14,w*.18,h*.13); ctx.fillRect(-w*.08,h*.18,w*.42,h*.05);
+    }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.strokeStyle=ringCol;
+    for(const r of rings){ const k=1-r.t/r.max; ctx.globalAlpha=Math.max(0,k); ctx.lineWidth=Math.max(1,r.w*k);
+      ctx.beginPath(); ctx.arc(r.x,r.y,Math.max(1,r.r),0,6.2832); ctx.stroke(); }
+    ctx.globalAlpha=1;
+  }
+  function loop(now){
+    raf=0;
+    if(!cv||!cv.isConnected) return;
+    const dt=Math.min(.05,Math.max(0,(now-last)/1000)); last=now;
+    if(!document.hidden){ const t0=performance.now(); step(dt); draw(); const ms=performance.now()-t0;
+      cost.n++; cost.sum+=ms; if(ms>cost.max) cost.max=ms; if(parts.length>cost.peak) cost.peak=parts.length; }
+    if(parts.length||rings.length||rainLeft>0) raf=requestAnimationFrame(loop);
+    else { ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,cv.width,cv.height); }
+  }
+  function run(){ if(!raf){ last=performance.now(); raf=requestAnimationFrame(loop); } }
+  function prep(){ if(!size()) return false; colors(); cerBurst={parts}; return true; }
+  /* sahnedeki bir öğenin merkezi (kanvas koordinatında) */
+  function at(el){
+    const r=cv.getBoundingClientRect(), b=el&&el.getBoundingClientRect();
+    return b&&b.width?{x:b.left+b.width/2-r.left, y:b.top+b.height/2-r.top}:{x:W/2,y:H*.45};
+  }
+  /* hareket azaltma: dağılmış konfetiden tek durağan kare (hareket yok) */
+  function still(n){
+    clear(); if(!prep()) return;
+    for(let i=0;i<n;i++){ add(Math.random()*W, Math.random()<.5?Math.random()*H*.12:H*(.12+Math.random()*.8), 0, 0, .06); const p=parts[parts.length-1]; if(p&&p.y>H*.12) p.x=Math.random()<.5?Math.random()*W*.06:W*(.94+Math.random()*.06); }
+    draw();
+  }
+  /* bir açılışın kutlaması: 4+ küçük yaylım; 2–3 yaylım + mühür halkası; 1 iki yaylım + mühürden patlama + yağmur */
+  function celebrate(rank,host){
+    if(cerRM()){ still(rank===1?160:rank<=3?90:50); return; }
+    if(!prep()) return;
+    const seal=host&&host.querySelector(".cer-seal");
+    if(rank===1){
+      cannon(-1,150,1.15); cannon(1,150,1.15);
+      cerLater(()=>{ if(!prep()) return; cannon(-1,110,1.05); cannon(1,110,1.05); run(); },650);
+      cerLater(()=>{ if(!prep()) return; const c=at(seal); burst(c.x,c.y,140,1.2); rain(5.5,46); run(); },1180);
+    }else if(rank<=3){
+      cannon(-1,80,rank===2?1:.92); cannon(1,80,rank===2?1:.92);
+      cerLater(()=>{ if(!prep()) return; const c=at(seal); ring(c.x,c.y,1); burst(c.x,c.y,40,.7); run(); },720);
+    }else{
+      cannon(-1,42,.8); cannon(1,42,.8);
+    }
+    run();
+  }
+  function finale(){ if(cerRM()){ still(140); return; } if(!prep()) return; cannon(-1,120,1.1); cannon(1,120,1.1); rain(3.5,40); run(); }
+  function clear(){
+    parts.length=0; rings.length=0; rainLeft=0; rainAcc=0;
+    if(raf){ cancelAnimationFrame(raf); raf=0; }
+    const c=$("#cerParty"); if(c&&c.width){ const x=c.getContext("2d"); x.setTransform(1,0,0,1,0,0); x.clearRect(0,0,c.width,c.height); }
+  }
+  return {celebrate, finale, clear, still, get parts(){ return parts; }, get running(){ return !!raf; },
+    get cost(){ return {frames:cost.n, avg:cost.n?cost.sum/cost.n:0, max:cost.max, peak:cost.peak}; },
+    resetCost(){ cost.n=0; cost.sum=0; cost.max=0; cost.peak=0; }};
+})();
+function cerBurstStop(){ CerParty.clear(); cerBurst=null; }
+
+/* numaralı program: her adımın sırası bir bilet; açıklanan dolu, şimdiki çerçeveli */
+function cerProg(stampIdx){
+  const host=$("#cerProg"); if(!host) return;
+  const C=CEREMONY, done=C.pos-(C.phase==="pre"?1:0);
+  host.innerHTML=C.order.map((rk,i)=>`<span class="cp-pip${i<done?" on":""}${i===C.pos-1?" cur":""}${i===stampIdx?" stamp":""}"><b class="num">${rk}</b></span>`).join("");
 }
 /* bir sıradaki oyun(lar) — eşitlikte birden çok */
 function cerGroup(rank){ return CEREMONY.list.filter(g=>g.rank===rank); }
+function cerMiniHTML(exclude, newRank){
+  const C=CEREMONY;
+  const revealed=C.order.slice(0,C.pos).filter(rk=>!exclude(rk)).sort((a,b)=>a-b).flatMap(rk=>cerGroup(rk)).slice(0,4);
+  return revealed.length?`<div class="cer-mini">${revealed.map(gg=>{
+    const mm=gameMeta(gg.id);
+    return `<div class="cm-row${gg.rank===newRank?" new":""}"><span class="num cm-rk">${gg.rank}</span><span class="cm-t"><span class="cm-name">${escHtml(gg.name||gg.id||"")}</span>${mm.team?`<span class="cm-team" lang="${nameLang(mm.team)}">${escHtml(mm.team)}</span>`:""}</span></div>`;
+  }).join("")}</div>`:"";
+}
+/* kapanış tablosu: 2 · 1 · 3 kürsü (eşitler aynı blokta alt alta), altında 4+ şeridi */
+function cerPodiumHTML(animate){
+  const C=CEREMONY, ranks=[2,1,3].filter(r=>C.order.includes(r));
+  const bd={1:.28,2:.12,3:0}, td={1:.75,2:.6,3:.5};
+  const cols=ranks.map(rk=>{
+    const grp=cerGroup(rk);
+    const covers=grp.slice(0,rk===1?2:1).map(g=>cerCover(gameMeta(g.id))).join("");
+    const names=grp.slice(0,3).map(g=>{ const gm=gameMeta(g.id);
+      return `<div><div class="cpd-nm">${escHtml(g.name||g.id||"")}</div>${gm.team?`<div class="cpd-tm" lang="${nameLang(gm.team)}">${escHtml(gm.team)}</div>`:""}</div>`; }).join("");
+    return `<div class="cpd-col p${rk}">
+      <div class="cpd-top" style="--td:${td[rk]}s"><div class="cpd-covers">${covers}${rk===1?`<span class="num cer-seal s1" aria-hidden="true">1</span>`:""}</div>${names}</div>
+      <div class="cpd-block" style="--bd:${bd[rk]}s"><span class="num">${rk}</span></div></div>`;
+  }).join("");
+  return `<div class="cer-podium${animate?"":" still"}"><p class="cpd-head">${escHtml(t("cer_congrats"))}</p><div class="cpd-row">${cols}</div></div>${cerMiniHTML(rk=>rk<=3,null)}`;
+}
 function cerRender(animate){
   const stage=$("#cerStage"); if(!stage) return;
   const C=CEREMONY, total=C.depth, steps=C.order.length;
   const showAll=$("#cerShowAll"), count=$("#cerCount"), prev=$("#cerPrev");
   const jam=$("#cerJam"); if(jam) jam.textContent=CONFIG.jam.name||"";
   const meta=$("#cerMeta"); if(meta) meta.textContent=`${t("cer_intro_title")} · ${resFmt("res_games_n",C.list.length)}`;
+  if(!animate){ cerClearTimers(); C.lock=false; cerHush(false); }
   // giriş (henüz açılış yok)
   if(C.pos===0){
+    C.phase="intro";
     const logo=CONFIG.jam.logo;
     stage.innerHTML=`<div class="cer-intro">
         <span class="num cer-depth" aria-hidden="true">${total}</span>
@@ -8234,31 +8524,8 @@ function cerRender(animate){
     if(count) count.textContent=`0 / ${steps}`;
     if(prev) prev.style.visibility="hidden";
     if(showAll) showAll.hidden=true;
-    cerNextVis();
+    cerProg(-1); cerNextVis();
     return;
-  }
-  const rank=C.order[C.pos-1];
-  const grp=cerGroup(rank), tie=grp.length>1;
-  const cls=rank===1?"r-gold":rank===2?"r-silver":rank===3?"r-bronze":"r-n";
-  const digits=String(rank).length;
-  // alt şerit: bu açılış HARİÇ açıklananlar (artan sırada, eşitler aynı numarayla), en çok 4 satır
-  const revealed=C.order.slice(0,C.pos).filter(rk=>rk!==rank).sort((a,b)=>a-b).flatMap(rk=>cerGroup(rk)).slice(0,4);
-  const miniHTML=revealed.length?`<div class="cer-mini">${revealed.map(gg=>{
-    const mm=gameMeta(gg.id);
-    return `<div class="cm-row"><span class="num cm-rk">${gg.rank}</span><span class="cm-t"><span class="cm-name">${escHtml(gg.name||gg.id||"")}</span>${mm.team?`<span class="cm-team" lang="${nameLang(mm.team)}">${escHtml(mm.team)}</span>`:""}</span></div>`;
-  }).join("")}</div>`:"";
-  // eşitlik: tek sıra rakamı, adlar alt alta, kapaklar yan yana (en çok 3, küçültülmüş)
-  const names=grp.map(g=>{ const gm=gameMeta(g.id);
-    return `<div class="cer-one"><h1 class="cer-name ${resNameCls(g.name||g.id)}">${escHtml(g.name||g.id||"")}</h1>${gm.team?`<p class="cer-team" lang="${nameLang(gm.team)}">${escHtml(gm.team)}</p>`:""}</div>`; }).join("");
-  const covers=grp.slice(0,3).map(g=>cerCover(gameMeta(g.id))).join("");
-  stage.innerHTML=`<div class="cer-reveal ${cls}${tie?" tie":""}${animate?" go":""}">
-      <div class="cer-rk"><span class="num cer-digit${digits>1?" d"+Math.min(digits,3):""}">${rank}</span></div>
-      <div class="cer-txt">${names}</div>
-      <div class="cer-cw${tie?" multi":""}">${covers}${rank===1?`<span class="num cer-seal" aria-hidden="true">1</span>`:""}</div>
-    </div>${miniHTML}`;
-  if(animate){
-    // her açılışta şerit konfeti (1.'ye doğru yoğunlaşır)
-    cerFireSides(rank===1?3.6:rank===2?2:rank===3?1.6:1);
   }
   if(count) count.textContent=`${C.pos} / ${steps}`;
   if(prev) prev.style.visibility="visible";
@@ -8267,20 +8534,77 @@ function cerRender(animate){
     if(C.pos>=steps) showAll.innerHTML=`${icon("list")}<span>${t("cer_show_all")}</span>`;
   }
   cerNextVis();
+  // kapanış: kürsü tablosu
+  if(C.settled && C.pos>=steps){
+    C.phase="podium"; cerProg(-1);
+    stage.innerHTML=cerPodiumHTML(animate==="podium");
+    return;
+  }
+  const rank=C.order[C.pos-1];
+  const grp=cerGroup(rank), tie=grp.length>1, gold=rank===1;
+  const cls=gold?"r-gold":rank===2?"r-silver":rank===3?"r-bronze":"r-n";
+  const digits=String(rank).length;
+  const pre=animate?cerPreMs(rank):0;
+  C.phase=pre>0?"pre":"open";
+  // alt şerit: bu açılış HARİÇ açıklananlar (artan sırada, eşitler aynı numarayla), en çok 4 satır; bir önceki adım yeni satır
+  const prevRank=animate&&C.pos>1?C.order[C.pos-2]:null;
+  const miniHTML=cerMiniHTML(rk=>rk===rank, prevRank);
+  // eşitlik: tek sıra rakamı, adlar alt alta, pusulalar yan yana (en çok 3, küçültülmüş)
+  const lstep=gold?46:30, lcap=gold?950:620;
+  const names=grp.map(g=>{ const gm=gameMeta(g.id);
+    const nm=String(g.name||g.id||""), sh=!tie&&[...nm].length<=7&&!/\s/.test(nm.trim())?"short":resNameCls(nm);
+    return `<div class="cer-one"><h1 class="cer-name ${sh}">${cerLetters(g.name||g.id||"",lstep,lcap)}</h1>${gm.team?`<p class="cer-team" lang="${nameLang(gm.team)}">${escHtml(gm.team)}</p>`:""}</div>`; }).join("");
+  const slips=grp.slice(0,3).map(g=>cerSlip(gameMeta(g.id))).join("");
+  const tal=gold?300:Math.round(Math.max(70,(pre-260)/5));
+  const drum=gold&&pre>0?`<div class="cer-drum" aria-hidden="true"><p>${cerLetters(t("cer_drumroll"),42,760)}</p>${cerTally()}</div>`:"";
+  stage.innerHTML=`<div class="cer-reveal ${cls}${tie?" tie":""}${animate?" go "+(pre>0?"pre":"open"):""}" style="--tal:${tal}ms; --tal0:${gold?1000:120}ms">
+      ${drum}
+      <div class="cer-rk"><span class="num cer-digit${digits>1?" d"+Math.min(digits,3):""}">${rank}</span></div>
+      <div class="cer-txt"><p class="cer-place">${escHtml(cerPlace(rank))}</p>${names}</div>
+      <div class="cer-cw${tie?" multi":""}">${slips}${rank<=3?`<span class="num cer-seal s${rank}" aria-hidden="true">${rank}</span>`:""}</div>
+    </div>${miniHTML}`;
+  cerProg(-1);
+  if(!animate){ if(C.pos>=steps && rank===1 && !C.settled) cerLater(cerSettle,CER_SETTLE_MS); return; }
+  if(pre>0){
+    if(gold) cerHush(true);
+    cerLater(cerOpen,pre);
+  } else cerOpen(true);
+}
+/* bekleyiş biter → açılış */
+function cerOpen(immediate){
+  const C=CEREMONY, el=$("#cerStage .cer-reveal");
+  if(!el) { C.lock=false; return; }
+  if(immediate!==true){ if(C.phase!=="pre") return; el.classList.remove("pre"); el.classList.add("open"); }
+  C.phase="open";
+  const rank=C.order[C.pos-1];
+  cerHush(false);
+  cerProg(C.pos-1);
+  CerParty.celebrate(rank, el);
+  cerLater(()=>{ C.lock=false; }, rank===1&&!cerRM()?900:420);
+  if(rank===1 && C.pos>=C.order.length) cerLater(cerSettle, CER_SETTLE_MS);
+}
+/* kapanış tablosuna geç (adım sayısı değişmez; ileri → tüm sıralama, geri → bir önceki sıra) */
+function cerSettle(){
+  const C=CEREMONY;
+  if(currentScreen!=="ceremony" || C.pos<C.order.length || C.settled) return;
+  C.settled=true;
+  cerRender("podium");
+  cerLater(()=>CerParty.finale(), cerRM()?0:1250);
 }
 function cerNextVis(){ const nb=$("#cerNextBtn"), C=CEREMONY, n=C.order.length; if(nb) nb.hidden=C.pos>=n; const k=$(".cer-keys"); if(k) k.hidden=C.pos>=n; }
 function cerNext(){
   const C=CEREMONY;
   if(C.lock) return;
   if(C.pos>=C.order.length){ cerForceAll=true; navigate("results"); return; }   // son dereceden sonra → tüm sıralama
-  C.lock=true; C.pos++; cerRender(true);
-  setTimeout(()=>{ C.lock=false; }, 420);
+  cerClearTimers(); CerParty.clear();
+  C.lock=true; C.pos++; C.settled=false;
+  cerRender(true);
 }
 function cerBack(){
   const C=CEREMONY;
   if(C.lock || C.pos<=0) return;
-  C.pos--; cerRender(false);
-  if(C.pos===0) cerBurstStop();
+  cerClearTimers(); CerParty.clear(); cerBurst=null;
+  C.pos--; C.settled=false; cerRender(false);
 }
 /* dil değişince tören denetimlerinin metnini yenile (ikonlar korunur) */
 function cerLabels(){
@@ -8467,7 +8791,7 @@ async function admRun(c){
       return {ok:true}; }
     case "cer.next": case "cer.prev": {
       if(currentScreen!=="ceremony") return {ok:false,error:"not_ceremony"};
-      await admWait(()=>!CEREMONY.lock, 600);
+      await admWait(()=>!CEREMONY.lock, 4500);   // kilit bekleyişi kapsar (birinci ~3,7 sn): telefon basışı kaybolmaz
       if(act==="cer.next") cerNext(); else cerBack();
       return {ok:true}; }
     case "cer.all": cerForceAll=true; navigate("results"); return {ok:true};

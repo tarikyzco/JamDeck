@@ -176,7 +176,7 @@ chk('PNG yedek posteri: 1,1,3,4', poster.join() === '1,1,3,4', poster.join());
 await setRes([9, 8, 8, 7, 5, 5]);
 await page.evaluate(() => { CEREMONY.depth = 5; navigate('ceremony'); }); await W(300);
 chk('tören adımları 5,4,2,1', (await page.evaluate(() => CEREMONY.order)).join() === '5,4,2,1');
-const reveal = async () => { await page.evaluate(() => cerNext()); await W(480);
+const reveal = async () => { await page.evaluate(() => cerNext()); await page.waitForFunction(() => !CEREMONY.lock, null, { timeout: 8000 });   // kilit = bekleyiş + 420 ms
   return page.evaluate(() => ({ rk: document.querySelector('#cerStage .cer-digit')?.textContent.trim(), names: [...document.querySelectorAll('#cerStage .cer-name')].map(e => e.textContent.trim()),
     cnt: document.querySelector('#cerCount').textContent.trim(), cls: document.querySelector('#cerStage .cer-reveal')?.className || '', txt: document.querySelector('#cerStage').innerText })); };
 let r1 = await reveal();

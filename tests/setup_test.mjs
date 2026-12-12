@@ -34,9 +34,9 @@ step('setup screen activates', await page.$eval('#screen-setup', el => el.classL
 const themeCards = await page.$$('.theme-card');
 step('19 theme preset cards', themeCards.length === 19, `count=${themeCards.length}`);
 
-// 4. fx gallery: 14 canvas thumbnails, sized (live previews)
+// 4. fx gallery: 22 canvas thumbnails (14 + 8 new effects), sized (live previews)
 const fxThumbs = await page.$$('.fx-thumb');
-step('14 effect thumbnails present', fxThumbs.length === 14, `count=${fxThumbs.length}`);
+step('22 effect thumbnails present', fxThumbs.length === 22, `count=${fxThumbs.length}`);
 const thumbSize = fxThumbs.length ? await fxThumbs[1].evaluate(c => ({w:c.width,h:c.height})) : {w:0,h:0};
 step('effect thumbnail canvas sized', thumbSize.w > 0 && thumbSize.h > 0, JSON.stringify(thumbSize));
 
@@ -113,7 +113,7 @@ await page.click('.modal-backdrop.show [data-ok]').catch(()=>{});
 await page.waitForTimeout(700);
 const thumbsAfter = await page.$$('.fx-thumb');
 const thumbAfterSize = thumbsAfter.length ? await thumbsAfter[1].evaluate(c=>({w:c.width,h:c.height})) : {w:0,h:0};
-step('setup rebuilt after reset (14 thumbs alive)', thumbsAfter.length === 14 && thumbAfterSize.w > 0, `count=${thumbsAfter.length} ${JSON.stringify(thumbAfterSize)}`);
+step('setup rebuilt after reset (22 thumbs alive)', thumbsAfter.length === 22 && thumbAfterSize.w > 0, `count=${thumbsAfter.length} ${JSON.stringify(thumbAfterSize)}`);
 
 await page.screenshot({ path: path.resolve(__dirname, '../scratch/setup_screenshot.png'), fullPage: false });
 

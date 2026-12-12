@@ -12,7 +12,7 @@ const log = []; const chk = (n, ok, x = '') => log.push(`${ok ? 'PASS' : 'FAIL'}
 await page.evaluate(() => { navigate('launcher'); }); await page.waitForTimeout(300);
 const st = async () => page.evaluate(() => ({ again: !!document.querySelector('#llInterAgain'), next: !!document.querySelector('#llInterNext'), start: !!document.querySelector('#llInterStart'),
   txt: document.querySelector('#llInterAgain')?.textContent.trim(), primary: document.querySelectorAll('.ll-inter-card .li-go').length }));
-await page.evaluate(() => { const g = GAMES.find(x => !llIsProblem(x)); window.__g = g.id; llSelect(g.id); llSetStaged(true); }); await page.waitForTimeout(400);
+await page.evaluate(() => { const g = GAMES.find(x => !llIsProblem(x)); window.__g = g.id; LL.begun = true; llSelect(g.id); llSetStaged(true); }); await page.waitForTimeout(400);
 let s = await st();
 chk('sunulmamış oyunda "Yeniden sun" yok, "Başlat" var', !s.again && s.start, s);
 await page.evaluate(() => { LL.presented.add(window.__g); LL.browse = true; llSelect(window.__g); renderInterlude(GAMES.find(x=>x.id===window.__g)); }); await page.waitForTimeout(400);
@@ -24,7 +24,7 @@ const started = await page.evaluate(async () => { let got = null; const o = wind
 chk('tıklayınca aynı oyun yeniden başlar', started === await page.evaluate(() => window.__g), started);
 chk('7 dilde metin', await page.evaluate(() => ['tr','en','fr','de','es','pt','ja'].every(l => (window.JAMDECK_I18N[l].app.ll_present_again || '').length > 2)));
 // "Sunumu sıfırla"
-await page.evaluate(() => { llSetStaged(false); LL.presented.clear(); LL.deferred.clear(); renderGameRows(); }); await page.waitForTimeout(300);
+await page.evaluate(() => { llSetStaged(false); LL.presented.clear(); LL.begun=true; LL.deferred.clear(); renderGameRows(); }); await page.waitForTimeout(300);
 chk('sıfırlanacak şey yokken düğme pasif', await page.evaluate(() => document.querySelector('#llResetShow').disabled === true));
 await page.evaluate(() => { LL.presented.add(GAMES[0].id); LL.presented.add(GAMES[1].id); LL.deferred.add(GAMES[2].id); renderGameRows(); }); await page.waitForTimeout(200);
 chk('sunulmuş oyun varken düğme etkin', await page.evaluate(() => document.querySelector('#llResetShow').disabled === false));

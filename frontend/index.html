@@ -1105,6 +1105,12 @@ body.ll-staged.ll-inter .ll-stage>.stage-fx{opacity:1}
 /* "Sunumlar bitti" */
 .li-alldone .li-name{-webkit-line-clamp:3; font-size:clamp(48px, min(11vh, 6vw), 150px)}
 .li-alldone .li-team{-webkit-line-clamp:3}
+/* açılış kartı: büyük jam logosu + bekleme yazısı; oyun adı yok */
+.li-pre{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.li-pre:not(:has(.li-pre-art)){grid-template-columns:minmax(0,1fr)}
+.li-pre-art{display:flex; align-items:center; justify-content:center; min-width:0; min-height:0; height:100%}
+.li-pre-logo{display:block; width:100%; height:56vh; max-height:100%; object-fit:contain}
+.li-pre-jam{margin:0 0 2vh; font:700 clamp(22px, 3.2vh, 44px)/1.1 var(--name-font); opacity:.85}
 
 .li-foot{display:flex; align-items:center; gap:2.2vw; min-width:0; padding-top:1.8vh; border-top:.25vh solid color-mix(in oklab, var(--st-ink) 40%, transparent)}
 .li-qr{display:flex; align-items:center; gap:1.2vw; min-width:0}
@@ -6009,7 +6015,7 @@ function llSavePresented(){
 /* "Sunumu sıfırla": yalnız sıfırlanacak bir şey varken etkin (sahnedeki oyun sayılmaz) */
 function llSyncResetBtn(){ const b=$("#llResetShow"); if(!b) return;
   b.disabled=!([...LL.presented].some(id=>id!==LL.liveId) || LL.deferred.size); }
-function llClearPresented(){ LL.presented.clear(); LL.deferred.clear(); if(LL.liveId) LL.presented.add(LL.liveId); else LL.lastLiveId=null; llSavePresented();
+function llClearPresented(){ LL.begun=false; LL.presented.clear(); LL.deferred.clear(); if(LL.liveId) LL.presented.add(LL.liveId); else LL.lastLiveId=null; llSavePresented();
   if(currentScreen==="launcher"){ renderGameRows(); renderHero(); } }
 let _llOrderT=null;
 /* düzenlenen sırayı kaydet (+ çalışan oylama sunucusuna numaraları ilet). persist=false: yalnız numaralar */
@@ -6327,6 +6333,9 @@ function renderInterlude(g){
   const problem=llIsProblem(g)&&!g.customLauncher;
   const next=llNextOf(g);
   const allDone=!live && !LL.browse && llAllDone();
+  /* açılış: hiçbir oyun sahneye çıkmadıysa seyirci ilk oyunun adını GÖRMEZ; "sunumlar birazdan başlıyor" yazar.
+     Hangi oyunun başlayacağı yalnız düzenleyicinin (fare durunca solan) düğmesinde yazar. */
+  const pre=!live && !allDone && !LL.begun && LL.presented.size===0 && hs!=="done";
   const jam=CONFIG.jam.name?`<span class="li-jam">${escHtml(CONFIG.jam.name)}</span>`:"";
   /* durum etiketi (sol üst) */
   let stKey="ll_inter_next", stIc=`<span class="stamp">${icon("right")}</span>`, stCls="";
@@ -6335,7 +6344,8 @@ function renderInterlude(g){
   else if(live){ stKey="ll_now_on_stage"; stIc=`<span class="stamp solid">${icon("play")}</span>`; }
   else if(hs==="done"){ stKey=g.id===LL.lastLiveId?"ll_now_on_stage":"ll_done"; stIc=`<span class="stamp">${icon("check")}</span>`; }
   else if(hs==="deferred"){ stKey="ll_deferred"; stIc=`<span class="stamp">${icon("skip")}</span>`; }
-  const top=`<div class="li-top"><span class="li-state${stCls}">${stIc}<span data-t="${stKey}">${t(stKey)}</span></span>${jam}<span class="ll-sp"></span>${llExitBtns()}</div>`;
+  if(pre) stKey="ll_pre_title";
+  const top=`<div class="li-top">${pre?"":`<span class="li-state${stCls}">${stIc}<span data-t="${stKey}">${t(stKey)}</span></span>`}${pre?"":jam}<span class="ll-sp"></span>${llExitBtns()}</div>`;
 
   /* tek ana düğme */
   let go="";
@@ -6345,6 +6355,7 @@ function renderInterlude(g){
     else if(live) go=`<button class="btn btn-lg li-go li-ctl" id="llInterFinish" type="button">${icon("stop")}<span>${escHtml(t("ll_finish"))}${next?` · ${pad2(llIndex(next)+1)} ${escHtml(next.game)}`:""}</span></button>`;
     else if(hs==="done"){ if(next) go=`<button class="btn btn-lg li-go li-ctl" id="llInterNext" type="button"><span>${escHtml(t("ll_inter_next"))}: ${pad2(llIndex(next)+1)} ${escHtml(next.game)}</span>${icon("right")}</button>`; }
     else if(!(problem&&!llCanManual())) go=`<button class="btn btn-lg li-go li-ctl" id="llInterStart" type="button">${icon(problem?"monitor":"play")}<span data-t="${problem?"ll_manual_start":"play"}">${t(problem?"ll_manual_start":"play")}</span></button>`;
+    if(pre) go=`<button class="btn btn-lg li-go li-ctl" id="llInterBegin" type="button">${icon("play")}<span data-t="ll_pre_begin">${t("ll_pre_begin")}</span></button>`;
   }
   /* süre: sahnedeyken canlı saat (#llTimerVal, tikte güncellenir); değilken ayarlı sunum süresi */
   const mins=window.__llMinutes||CONFIG.launcher.defaultMinutes;
@@ -6353,7 +6364,7 @@ function renderInterlude(g){
     const tm=LL.timer, rem=tm?tm.remaining:Math.round(mins*60);
     const ck=hs==="load"?"gate_loading":hs==="wait"?"ll_gate_wait":hs==="over"?"time_limit":hs==="run"?"ll_time_left":"ll_time_starting";
     dur=`<div class="li-dur is-${hs}" aria-live="polite"><small data-t="${ck}">${t(ck)}</small><b class="num" id="llTimerVal">${llFmt(hs==="over"?0:rem)}</b></div>`;
-  } else if(!allDone && hs!=="done"){
+  } else if(!allDone && !pre && hs!=="done"){
     dur=`<div class="li-dur"><small data-t="time_limit">${t("time_limit")}</small><b class="num">${String(mins).replace(".",",")} <small style="display:inline;font:inherit;font-size:.45em">${escHtml(t("min_unit"))}</small></b></div>`;
   }
   /* sunulmuş oyun: sahneden çıkmadan yeniden sun (ikincil; ana düğme "Sıradaki" olarak kalır) */
@@ -6368,6 +6379,13 @@ function renderInterlude(g){
         <div class="li-id"><h1 class="li-name" data-t="ll_all_done">${t("ll_all_done")}</h1>
           <p class="li-team">${escHtml(tn(llStageQrUrl()?"ll_all_done_sub":"ll_all_done_thanks",n))}</p></div>
         <div class="li-artbox" style="container-type:normal">${llStageQrHTML(true)}</div>
+      </div>`;
+  } else if(pre){
+    _llStageShown=null;
+    main=`<div class="li-main li-alldone li-pre">
+        <div class="li-id">${CONFIG.jam.name?`<p class="li-pre-jam" lang="${nameLang(CONFIG.jam.name)}">${escHtml(CONFIG.jam.name)}</p>`:""}<h1 class="li-name" data-t="ll_pre_title">${t("ll_pre_title")}</h1>
+          <p class="li-team">${escHtml(t(llStageQrUrl()?"ll_pre_sub_vote":"ll_pre_sub"))}</p></div>
+        ${CONFIG.jam.logo?`<div class="li-pre-art"><img class="li-pre-logo" src="${CONFIG.jam.logo}" alt=""></div>`:""}
       </div>`;
   } else {
     const plat=llPlatformLabel(g);
@@ -6404,6 +6422,7 @@ function renderInterlude(g){
   on("llInterGate",llAct(e=>{ e.currentTarget.disabled=true; Promise.resolve(Bridge.startTimer&&Bridge.startTimer()).catch(()=>{}); }));
   on("llInterFinish",llAct(()=>llFinish(g)));
   on("llInterAgain",llAct(()=>{ LL.browse=false; startGame(g,{manual:problem}); }));
+  on("llInterBegin",llAct(()=>{ LL.begun=true; renderInterlude(g); }));
   on("llInterNext",llAct(()=>{ if(next){ LL.browse=false; llSelect(next.id); } }));
   llWireExit();
   llInterQr();

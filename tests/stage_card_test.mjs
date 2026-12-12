@@ -29,7 +29,7 @@ await page.waitForFunction(() => GAMES.length > 5);
 await wait(300);
 
 // ---- sahneye yansıt: aynı pencere, kabuk gizli, kart
-await page.evaluate(() => { LL.presented.clear(); llSelect(GAMES[0].id); });
+await page.evaluate(() => { LL.presented.clear(); LL.begun=true; llSelect(GAMES[0].id); });
 await page.click('#llFull');
 await wait(300);
 const s1 = await page.evaluate(() => ({ kiosk: document.body.classList.contains('kiosk-mode'), card: !!document.querySelector('.ll-inter-card'),
@@ -90,7 +90,7 @@ step('next button selects next game', await page.evaluate(c => selectedGameId !=
 // ---- sunumlar bitti
 await page.evaluate(() => { GAMES.forEach(g => LL.presented.add(g.id)); LL.browse = false; renderHero(); });
 step('all presented → "Sunumlar bitti" card, no main button', await page.evaluate(() => !!document.querySelector('.li-alldone') && !document.querySelector('.ll-inter-card .li-go')));
-await page.evaluate(() => { LL.presented.clear(); llSelect(GAMES[0].id); });
+await page.evaluate(() => { LL.presented.clear(); LL.begun=true; llSelect(GAMES[0].id); });
 
 // ---- fare hareketsiz → imleç/kumanda solar; hareket → geri gelir
 await page.mouse.move(400, 400); await wait(2900);

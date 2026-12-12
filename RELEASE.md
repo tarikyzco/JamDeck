@@ -19,15 +19,15 @@ zip'i indirir, tek tıkla kendini günceller (ayarlar/oylar/kodlar korunur).
    Görüntüler uydurma demo verisiyle üretilir; gerçek kullanıcı verisine dokunulmaz.
    Çekilen her görüntüye bakın (taşma, yarım yüklenmiş ekran).
 
-1. `backend\version.py` → `APP_VERSION = "3.1.0"` (tek kaynak; arayüz buradan okur).
+1. `backend\version.py` → `APP_VERSION = "3.1.1"` (tek kaynak; arayüz buradan okur).
 2. ```powershell
    .\build_release.ps1
    ```
-   → `release\JamDeck-v3.1.0-win64.zip` (güncelleyicinin indirdiği asset — ŞART)
-   → `release\JamDeck-Setup-v3.1.0.exe` (Inno Setup kurulum exe'si — ilk kurulum için)
-3. Sürüm notlarını bir dosyaya yazın (örn. `release\notlar-v3.1.0.md`) ve:
+   → `release\JamDeck-v3.1.1-win64.zip` (güncelleyicinin indirdiği asset — ŞART)
+   → `release\JamDeck-Setup-v3.1.1.exe` (Inno Setup kurulum exe'si — ilk kurulum için)
+3. Sürüm notlarını bir dosyaya yazın (örn. `release\notlar-v3.1.1.md`) ve:
    ```powershell
-   & "C:\Program Files\GitHub CLI\gh.exe" release create v3.1.0 release\JamDeck-v3.1.0-win64.zip release\JamDeck-Setup-v3.1.0.exe --title "v3.1.0" --notes-file release\notlar-v3.1.0.md
+   & "C:\Program Files\GitHub CLI\gh.exe" release create v3.1.1 release\JamDeck-v3.1.1-win64.zip release\JamDeck-Setup-v3.1.1.exe --title "v3.1.1" --notes-file release\notlar-v3.1.1.md
    ```
    Notlar uygulamadaki güncelleme kartında "Sürüm notları" olarak görünür.
    (PowerShell 5.1'de çok satırlı `--notes` parametresi tırnak içerince bozuluyor — `--notes-file` kullanın.)

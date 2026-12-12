@@ -19,12 +19,12 @@ sonuçları törenle açıklar ve jam sayacını mekan ekranına ya da yayına k
 
 ## ⬇️ İndir
 
-**[Son sürümü indirin →](../../releases/latest)** · güncel sürüm: **v3.1.0**
+**[Son sürümü indirin →](../../releases/latest)** · güncel sürüm: **v3.1.1**
 
 | Dosya | Ne için |
 |---|---|
-| [`JamDeck-Setup-v3.1.0.exe`](../../releases/download/v3.1.0/JamDeck-Setup-v3.1.0.exe) | **Önerilen.** Klasik kurulum: Başlat menüsü ve masaüstü kısayolu, kaldırıcı. |
-| [`JamDeck-v3.1.0-win64.zip`](../../releases/download/v3.1.0/JamDeck-v3.1.0-win64.zip) | Taşınabilir: bir klasöre açın, `JamDeck.exe` çalıştırın. |
+| [`JamDeck-Setup-v3.1.1.exe`](../../releases/download/v3.1.1/JamDeck-Setup-v3.1.1.exe) | **Önerilen.** Klasik kurulum: Başlat menüsü ve masaüstü kısayolu, kaldırıcı. |
+| [`JamDeck-v3.1.1-win64.zip`](../../releases/download/v3.1.1/JamDeck-v3.1.1-win64.zip) | Taşınabilir: bir klasöre açın, `JamDeck.exe` çalıştırın. |
 
 - **Gereksinim:** Windows 10/11 (WebView2; Windows 11'de hazır gelir).
 - Uygulama imzasız olduğu için Windows SmartScreen uyarı verir: **Daha fazla bilgi → Yine de çalıştır**.
@@ -112,6 +112,10 @@ Telefonun bağlanabilmesi için oylama sunucusu çalışıyor ve internet adresi
 - 🌍 **7 dil:** Türkçe, English, Français, Deutsch, Español, Português, 日本語. Uygulama ve telefon sayfaları.
 - 📋 **Teslim kılavuzu:** katılımcılara gönderilecek 1080×1920 afiş; metne tıklayıp değiştirirsiniz.
 - 🔄 **Otomatik güncelleme** ve çevrimdışı için **Zip'ten güncelle**.
+
+## 🆕 v3.1.1
+- Oylama ekranındaki "Tek QR" etiketi dar sütunda kesiliyordu; kısaltıldı.
+- Rehber ve ekran görüntüleri tek QR ve tören sesiyle güncellendi.
 
 ## 🆕 v3.1.0
 - **Tek QR.** Jüri, seyirci ve ekip için ayrı ayrı kod yok: herkes aynı QR'ı okutur, telefonda açılan menüden grubunu seçer. Kod, PIN ya da isim isteyen gruplar menüde kilit işaretiyle görünür. Tek grup açıksa menü atlanır. Gruba özel bağlantılar Oylama ekranında kopyalanabilir durur.

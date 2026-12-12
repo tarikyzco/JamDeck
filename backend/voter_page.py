@@ -254,7 +254,8 @@ li.bos .s-name{color:var(--muted)}
   font:23px/1 var(--f-num); transition:background-color .12s, border-color .12s, color .12s}
 .rating.s5 button{height:66px; font-size:26px}
 .rating button:active{transform:translateY(1px)}
-.rating button.peak{background:var(--accent); border-color:var(--accent-edge); color:var(--accent-ink)}
+/* verilen puana KADAR bütün kutular dolu (yıldız puanlama gibi); .peak = verilen puanın kendisi */
+.rating button.selected,.rating button.peak{background:var(--accent); border-color:var(--accent-edge); color:var(--accent-ink)}
 
 /* gönderildi: mühür + tek teşekkür cümlesi, delikli kenarlı "Senin pusulan" makbuzu, bekleyiş.
    Puanlar makbuzda; liste ve ilerleme gizlenir ("Puanlarımı değiştir" listeyi geri açar). */

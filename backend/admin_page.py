@@ -473,7 +473,12 @@ function renderVote(){
   var g=v.groups||{}; Object.keys(g).forEach(function(k){ h+='<div class="kv"><span>'+esc(g[k].label)+'</span><b>'+esc(String(g[k].n||0))+'</b></div>'; });
   h+='</div>';
   var onQr=d.screen==='qr';
-  h+='<div class="row-acts"><button class="ghost" type="button" data-act="stage.show" data-view="'+(onQr?'off':'qr')+'">'+ic(onQr?'x':'qr')+esc(T(onQr?'stage_leave':'qr_stage'))+'</button></div>';
+  // hangi grubun QR'ı sahneye çıksın (jüri / seyirci / ekip…): birden çok grup varsa seçilir
+  var qg=(d.qr&&d.qr.groups)||[];
+  if(qg.length>1){ h+='<div class="sec"><div class="sec-h"><h2>'+esc(T('qr_stage'))+'</h2></div><div class="seg" role="group" aria-label="'+esc(T('qr_stage'))+'">';
+    qg.forEach(function(x){ h+='<button type="button" data-act="stage.show" data-view="qr" data-group="'+esc(x.k)+'" aria-pressed="'+(onQr&&d.qr.cur===x.k)+'">'+esc(x.label)+'</button>'; });
+    h+='</div></div>'; }
+  if(onQr||qg.length<=1) h+='<div class="row-acts"><button class="ghost" type="button" data-act="stage.show" data-view="'+(onQr?'off':'qr')+'">'+ic(onQr?'x':'qr')+esc(T(onQr?'stage_leave':'qr_stage'))+'</button></div>';
   $('tp-vote').innerHTML=h;
   return closed?{act:'vote.open',label:T('vote_reopen'),icon:'unlock'}:{act:'vote.close',confirm:'vote_close',label:T('vote_close'),icon:'lock'};
 }
@@ -594,6 +599,7 @@ document.addEventListener('click',function(e){
   var args={};
   if(t.hasAttribute('data-gid')) args.gameId=t.getAttribute('data-gid');
   if(t.hasAttribute('data-view')) args.view=t.getAttribute('data-view');
+  if(t.hasAttribute('data-group')) args.group=t.getAttribute('data-group');
   if(act==='present.order'){ args.order=EDIT||[]; send(act,args).then(function(j){ if(j&&j.ok){ EDIT=null; render(); } }); return; }
   runMain({act:act,args:args,confirm:t.getAttribute('data-confirm')||null});
 });

@@ -3247,6 +3247,13 @@ class JamDeckAPI:
             if v not in self._ADMIN_VIEWS:
                 return None, "bad_view"
             out["view"] = v
+            # QR sahnesinde hangi grubun kodu (jüri/seyirci/ekip…): yalnız ayarlı bir grup anahtarı
+            grp = args.get("group")
+            if grp is not None:
+                groups = ((self._load_config().get("voting") or {}).get("groups") or {})
+                if v != "qr" or not isinstance(grp, str) or grp not in groups:
+                    return None, "bad_group"
+                out["group"] = grp
         elif action == "cer.start":
             d = args.get("depth")
             if isinstance(d, bool) or not isinstance(d, int) or not (1 <= d <= 100):

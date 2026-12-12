@@ -89,6 +89,15 @@ try {
     && Math.round(top.sel.width) === 44 && Math.round(top.mode.width) === 44, JSON.stringify(top));
   chk('üst başlık tek satır', top.whoH <= top.lh * 1.5, top.whoH + ' / ' + top.lh);
   chk('kategori başlığında "n / t" tekrarı yok', (await p.$$('.cat-pos')).length === 0 && !(await p.textContent('.cat-block.cur')).match(/\d+\s*\/\s*\d+/));
+  // 3 verince 1-2-3 dolu görünür (yıldız puanlama gibi), 4-5 boş; 2'ye inince 3 boşalır
+  await p.click('.cat-block.cur .rating button:nth-child(3)');
+  const fill = () => p.$$eval('.cat-block.cur .rating button', bs => { const off = getComputedStyle(bs[bs.length - 1]).backgroundColor;
+    return bs.map(b => getComputedStyle(b).backgroundColor !== off ? 1 : 0).join(''); });
+  await p.waitForTimeout(250);
+  chk('3 puan → ilk üç kutu dolu', (await fill()) === '11100', await fill());
+  chk('aria-pressed yalnız verilen puanda', (await p.$$eval('.cat-block.cur .rating button', bs => bs.map(b => b.getAttribute('aria-pressed') === 'true' ? 1 : 0).join(''))) === '00100');
+  await p.click('.cat-block.cur .rating button:nth-child(2)'); await p.waitForTimeout(250);
+  chk('2 puana inince üçüncü boşalır', (await fill()) === '11000', await fill());
   for (let i = 0; i < 7; i++) {
     await p.click('.cat-block.cur .rating button:nth-child(' + (i % 5 + 1) + ')');
     if (i < 6) await p.click('#nextCatBtn');

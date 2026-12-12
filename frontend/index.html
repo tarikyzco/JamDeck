@@ -922,6 +922,7 @@ body.ll-staged #screen-launcher{height:100vh}
 .ll-none{padding:24px 16px; color:var(--muted)}
 .ll-legend{display:flex; flex-wrap:wrap; gap:6px 12px; padding:10px 16px; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted)}
 .ll-legend>span{display:inline-flex; align-items:center; gap:6px}
+.ll-reset{display:flex; justify-content:flex-end; padding:0 10px 8px}
 .ll-legend .stamp{--s:18px; border-width:1.5px}
 .ll-legend .stamp::before{inset:2px; border-width:1px}
 
@@ -5303,6 +5304,7 @@ function screenLauncher(){
         <span><span class="stamp solid">${icon("play")}</span><span data-t="ll_on_stage">${t("ll_on_stage")}</span></span>
         <span><span class="stamp later">${icon("skip")}</span><span data-t="ll_deferred">${t("ll_deferred")}</span></span>
       </div>
+      <div class="ll-reset"><button class="btn btn-ghost btn-sm" id="llResetShow" type="button" disabled>${icon("rotate")}<span data-t="ll_reset_show">${t("ll_reset_show")}</span></button></div>
     </aside>
     <div class="ll-stage">
       <canvas class="stage-fx" id="llFx" aria-hidden="true"></canvas>
@@ -5343,6 +5345,9 @@ function llSavePresented(){
   _llPresT=setTimeout(()=>{ _llPresT=null; try{ const r=Bridge.saveConfig(CONFIG); if(r&&r.catch) r.catch(()=>{}); }catch(e){} },300);
 }
 /* yeni etkinlik (oylar sıfırlandı) / başka oyun klasörü: sunum ilerlemesi baştan */
+/* "Sunumu sıfırla": yalnız sıfırlanacak bir şey varken etkin (sahnedeki oyun sayılmaz) */
+function llSyncResetBtn(){ const b=$("#llResetShow"); if(!b) return;
+  b.disabled=!([...LL.presented].some(id=>id!==LL.liveId) || LL.deferred.size); }
 function llClearPresented(){ LL.presented.clear(); LL.deferred.clear(); if(LL.liveId) LL.presented.add(LL.liveId); else LL.lastLiveId=null; llSavePresented();
   if(currentScreen==="launcher"){ renderGameRows(); renderHero(); } }
 let _llOrderT=null;
@@ -5891,7 +5896,7 @@ function llCounts(states){
   GAMES.forEach(g=>{ const s=states.get(g.id); if(s==="done") c.done++; else if(s==="broken") c.problem++; else c.queue++; });
   return c;
 }
-function renderGameRows(filter){
+function renderGameRows(filter){ llSyncResetBtn();
   const rows=$("#llRows"); if(!rows) return;
   if(filter==null) filter=$("#llSearch")?.value||"";
   const f=String(filter).toLowerCase();
@@ -6007,6 +6012,9 @@ function wireLauncher(){
   });
   $("#llShuffle").onclick=llShuffle;
   $("#llOrderReset").onclick=llOrderDefault;
+  const rs=$("#llResetShow");
+  if(rs) rs.onclick=()=>modal({title:t("ll_reset_show_q"), body:t("ll_reset_show_body"), danger:true, confirmLabel:t("ll_reset_show"), onConfirm:()=>{ llClearPresented(); llSyncResetBtn(); }});
+  llSyncResetBtn();
   llWireExit();
   wireStageKeys();
   /* oyun açılıyor (pencere henüz yok): kapı basılamaz — startTimer no_gate döner */
@@ -7809,6 +7817,13 @@ function admRender(){
     admRender(); }; });
 }
 /* masaüstünün anlık durumu → telefon (puan/sıralama YOK; törende yalnız açıklanmış sıra) */
+/* telefondan yönetim: QR sahnesinde gösterilebilecek gruplar (masaüstündeki sekmelerle aynı küme) */
+function admQrGroups(){
+  const st=_voteState, groups=(CONFIG.voting&&CONFIG.voting.groups)||{};
+  if(!st) return [];
+  return Object.keys(st.group_tokens||st.urls||{}).filter(k=>!groups[k]||groups[k].enabled)
+    .map(k=>({k, label:String((groups[k]&&groups[k].label)||k)}));
+}
 function admSnap(){
   const live=GAMES.find(x=>x.id===LL.liveId)||null, sel=GAMES.find(x=>x.id===selectedGameId)||null;
   const anchor=llAnchorNext(), nx=llNextOf(live||sel);
@@ -7822,6 +7837,7 @@ function admSnap(){
     minutes:window.__llMinutes||CONFIG.launcher.defaultMinutes,
     games:GAMES.map((g,i)=>({id:g.id, no:i+1, name:String(g.game||""), team:String(g.team||""), st:llRowState(g,anchor),
       problem:!!(llIsProblem(g)&&!g.customLauncher), manualOk:llCanManual()})),
+    qr:(()=>{ const gs=admQrGroups(); return {groups:gs, cur:(QR_GROUP&&gs.some(x=>x.k===QR_GROUP))?QR_GROUP:(gs[0]?gs[0].k:null)}; })(),
     cer, cd:{startMs:isNaN(sm)?null:sm, endMs:isNaN(sm)?null:sm+hrs*3600e3, hours:hrs} };
 }
 async function admPush(force){
@@ -7876,7 +7892,8 @@ async function admRun(c){
     case "stage.show": {
       const v=A.view;
       if(v==="present"){ if(currentScreen!=="launcher") navigate("launcher"); if(!llStaged) llSetStaged(true); }
-      else if(v==="qr") navigate("qr");
+      else if(v==="qr"){ if(typeof A.group==="string" && admQrGroups().some(x=>x.k===A.group)) QR_GROUP=A.group;
+        if(currentScreen==="qr") renderQrStage(); else navigate("qr"); }
       else if(v==="countdown") navigate("countdownstage");
       else if(v==="off"){
         if(currentScreen==="launcher"){ if(llStaged) llSetStaged(false); }

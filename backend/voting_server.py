@@ -862,7 +862,8 @@ class VotingServer:
                 rg["weighted"] = round(rg["weighted"] + pts * scale / 100.0, 10)
                 seen.add(rg["id"])
             for gid, b in bonus.items():   # oy almamış ama ek puanı olan oyun
-                if gid in seen or b["points"] <= 0:
+                # liste dışı oyun ek puanıyla da sıralamaya girmez (oyları gibi ek puanı da saklı kalır)
+                if gid in seen or gid in self.excluded or b["points"] <= 0:
                     continue
                 result_games.append({
                     "id": gid, "name": b.get("name") or gid,

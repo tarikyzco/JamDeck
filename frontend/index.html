@@ -681,7 +681,10 @@ body.kiosk-mode .main{grid-column:1; grid-row:1}
 .su-pv-cap{display:flex; align-items:center; gap:6px; margin:0 0 8px; font-size:11px; font-weight:600; letter-spacing:.04em; text-transform:uppercase; color:var(--muted)}
 .su-pv-cap svg{width:13px; height:13px}
 .su-pv{display:flex; flex-direction:column; gap:12px; pointer-events:none; user-select:none; zoom:.82}
-.su-pv-stage{display:flex; flex-direction:column; gap:14px; padding:14px 16px 18px; border-radius:var(--r)}
+/* sahne karosu: gerçek sahne oranında (16:9), arkasında SEÇİLİ sahne efekti canlı oynar */
+.su-pv-stage{position:relative; isolation:isolate; overflow:hidden; aspect-ratio:16/9; display:flex; flex-direction:column; justify-content:space-between;
+  gap:14px; padding:14px 16px 18px; border-radius:var(--r)}
+.su-pv-fx{position:absolute; inset:0; width:100%; height:100%; z-index:-1; display:block}
 html[data-mode="dark"] .su-pv-stage{background:color-mix(in oklab, var(--accent) 30%, #0c0d11); color:#fff}
 .su-pv-brand{display:flex; align-items:center; gap:8px; min-width:0; font-size:12px}
 .su-pv-brand .jam-mark{width:20px; height:20px; font-size:9px; background:var(--accent-ink); color:var(--accent)}
@@ -3703,6 +3706,7 @@ function makeBridge(){
     return `<figure class="su-pv-frame"><figcaption class="su-pv-cap">${icon("eye")}<span data-t="su_pv_sample">${t("su_pv_sample")}</span></figcaption>
     <div class="su-pv" aria-hidden="true">
       <div class="su-pv-stage band">
+        <canvas class="su-pv-fx" id="suPvFx"></canvas>
         <span class="su-pv-brand">${j.logo?`<img class="su-pv-logo" src="${j.logo}" alt="">`:`<span class="jam-mark">${escHtml(jamInitials(j.name))}</span>`}<b class="su-pv-name" data-t-text="jamname">${escHtml(j.name||"")}</b></span>
         <span class="su-pv-big"><span class="num">07</span><span class="su-pv-txt"><small data-t="su_pv_now">${t("su_pv_now")}</small><b data-t="su_pv_game">${t("su_pv_game")}</b><small data-t="su_pv_team">${t("su_pv_team")}</small></span></span>
       </div>
@@ -3893,7 +3897,19 @@ function makeBridge(){
     startThumbs();
   };
 
-  window.unmountSetup=function(){
+  /* önizlemedeki sahne karosunda seçili efekt canlı oynar (sahne renkleri + seçili yoğunluk); kapalıysa/"Yok"sa boş */
+  let pvFxCtl=null;
+  function suPvFx(){
+    if(pvFxCtl){ pvFxCtl.destroy(); pvFxCtl=null; }
+    const cv=$("#suPvFx");
+    if(!cv || currentScreen!=="setup" || !fxWanted()) return;
+    const e=CONFIG.effect;
+    pvFxCtl=makeEffectController(cv,stageFxColors,{fps:30,maxDpr:2});
+    pvFxCtl.setEffect(e.name,e.intensity,1); pvFxCtl.setEnabled(true);
+  }
+  window.__suPvFx=()=>pvFxCtl;
+  const _unmountPvFx=()=>{ if(pvFxCtl){ pvFxCtl.destroy(); pvFxCtl=null; } };
+  window.unmountSetup=function(){ _unmountPvFx();
     // ekran dışındayken 14 önizleme canvas'ının rAF döngüleri durdurulur
     thumbCtls.forEach(c=>c.setEnabled&&c.setEnabled(false));
   };
@@ -3902,6 +3918,7 @@ function makeBridge(){
      her biri durağan kare çizer, yalnız fare üstündeki / klavye odağındaki kart canlanır.
      Önizleme SAHNE renkleriyle çizilir (açık modda zemin = vurgu): kart, efektin sahnede nasıl görüneceğini gösterir. */
   function startThumbs(){
+    suPvFx();
     thumbCtls.forEach(c=>c.destroy&&c.destroy());
     thumbCtls=[];
     const grid=$("#fxGrid"); if(grid) grid.style.setProperty("--fx-thumb-bg",stageFxColors().bg);
@@ -3964,7 +3981,7 @@ function makeBridge(){
     $("#dzLogo",root).onclick=()=>Bridge.pickImage("logo").then(r=>{ if(!r||!r.dataUrl) return;
       CONFIG.jam.logo=r.dataUrl;
       const th=$("#suLogoThumb"); if(th) th.innerHTML=logoThumb();
-      const pv=$("#suPreview"); if(pv) pv.innerHTML=previewHTML();
+      const pv=$("#suPreview"); if(pv){ pv.innerHTML=previewHTML(); suPvFx(); }
       if(window.__refreshBrand) window.__refreshBrand(); autoSave(); });
 
     // tema presetleri
@@ -3993,11 +4010,11 @@ function makeBridge(){
 
     // efekt — değişiklik DİSKE de yazılır (dil gibi oto-kaydet) ki tarayıcı/OBS
     // sayaç sayfası (config'i diskten okur) seçilen efekti anında göstersin.
-    $("#suFxOn",root).onchange=e=>{ CONFIG.effect.enabled=e.target.checked; Bridge.saveConfig(CONFIG); };
+    $("#suFxOn",root).onchange=e=>{ CONFIG.effect.enabled=e.target.checked; suPvFx(); Bridge.saveConfig(CONFIG); };
     $$("[data-fx]",root).forEach(b=>b.onclick=()=>{ const k=b.dataset.fx; CONFIG.effect.name=k;
       $$("[data-fx]",root).forEach(x=>{ x.classList.toggle("selected",x===b); x.setAttribute("aria-pressed",String(x===b)); });
-      Bridge.saveConfig(CONFIG); });
-    $("#suFxInt",root).oninput=e=>{ CONFIG.effect.intensity=+e.target.value; };
+      suPvFx(); Bridge.saveConfig(CONFIG); });
+    $("#suFxInt",root).oninput=e=>{ CONFIG.effect.intensity=+e.target.value; clearTimeout(window.__suPvT); window.__suPvT=setTimeout(suPvFx,120); };
     $("#suFxInt",root).onchange=()=>Bridge.saveConfig(CONFIG);   // sürükleme bitince kaydet (oninput'u spam'lama)
 
     // dil

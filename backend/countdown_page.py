@@ -405,6 +405,17 @@ function cdInitials(name){
 function cdBgDim(cd){ const v=Number(cd&&cd.bgDim); return isNaN(v)||cd.bgDim==null?22:Math.max(0,Math.min(80,v)); }
 function cdBgBright(cd){ const v=Number(cd&&cd.bgBright); return isNaN(v)||cd.bgBright==null?100:Math.max(50,Math.min(200,v)); }
 function cdBgStyle(cd){ return `--bg-dim:${cdBgDim(cd)/100};filter:brightness(${cdBgBright(cd)/100})`; }
+/* logo yerleşimi (yuva başına): boyut % + yatay/dikey kaydırma. transform kullanılır → düzeni itmez,
+   logo sayacın üstüne/yanına serbestçe taşınabilir. Köken yuvaya göre: sol=sol, orta=orta, sağ=sağ. */
+function cdLogoLay(cd,slot){
+  const n=(v,d,lo,hi)=>{ v=Number(v); return isFinite(v)?Math.min(hi,Math.max(lo,v)):d; };
+  const k="logo"+slot;
+  return { s:n(cd&&cd[k+"Size"],100,30,400), x:n(cd&&cd[k+"X"],0,-60,60), y:n(cd&&cd[k+"Y"],0,-10,90) };
+}
+function cdLogoStyle(cd,slot){
+  const L=cdLogoLay(cd,slot), o={Left:"left center",Center:"center center",Right:"right center"}[slot];
+  return (L.s===100&&!L.x&&!L.y)?"":`transform:translate(${L.x}cqw,${L.y}cqh) scale(${L.s/100});transform-origin:${o}`;
+}
 function cdClockLayout(cd){
   const n=(v,d,lo,hi)=>{ if(v==null||v==="") return d; v=Number(v); return isNaN(v)?d:Math.max(lo,Math.min(hi,v)); };
   return { s:n(cd&&cd.clockSize,100,30,130), x:n(cd&&cd.clockX,0,-45,45), y:n(cd&&cd.clockY,0,-70,10) };
@@ -453,15 +464,17 @@ function cdStageHTML(c,st){
   const cls=`cd-stage cd-style-${style}${st.phase==="done"?" done":""}${c.transparent?" is-transparent":""}`;
   if(c.transparent)
     return `<div class="${cls}" data-phase="${st.phase}"${id("stage")}>${cdPlateHTML(c,st,style,id)}</div>`;
-  const img=src=>src?`<img src="${cdEsc(src)}" alt="">`:"";
+  const img=(src,slot)=>{ if(!src) return ""; const ls=slot?cdLogoStyle(cd,slot):"";
+    return `<img src="${cdEsc(src)}" alt=""${slot?` data-cdlogo="${slot}"`:""}${ls?` style="${ls}"`:""}>`; };
   const center=cd.logoCenter||c.jamLogo;
   const bg=(c.bg&&cd.background)?`<div class="cd-bg"${id("bg")} style="background-image:url('${cdEsc(cd.background)}');${cdBgStyle(cd)}"></div>`:"";
   const fx=c.fx?`<canvas class="cd-fx"${id("fx")}></canvas>`:"";
   const ini=cdInitials(c.jamName);
-  const mark=center?img(center):(ini?`<span class="cd-mark" aria-hidden="true">${cdEsc(ini)}</span>`:"");
-  const top=`<div class="cd-top"><div class="cd-side">${img(cd.logoLeft)}</div>
-    <div class="cd-mid">${mark}${c.jamName?`<span class="cd-name">${cdEsc(c.jamName)}</span>`:""}</div>
-    <div class="cd-side r">${img(cd.logoRight)}</div></div>`;
+  const mark=center?img(center,"Center"):(ini?`<span class="cd-mark" aria-hidden="true">${cdEsc(ini)}</span>`:"");
+  /* jam adı yalnız logo YOKKEN yazılır (baş harf işaretinin yanında); logo varsa logo tek başına durur */
+  const top=`<div class="cd-top"><div class="cd-side">${img(cd.logoLeft,"Left")}</div>
+    <div class="cd-mid">${mark}${(c.jamName&&!center)?`<span class="cd-name">${cdEsc(c.jamName)}</span>`:""}</div>
+    <div class="cd-side r">${img(cd.logoRight,"Right")}</div></div>`;
   let body, foot="";
   if(st.phase==="idle"){
     body=`<div class="cd-idle"><span class="cd-pict" aria-hidden="true">${CD_PICT.clock}</span><span>${cdEsc(T("empty"))}</span></div>`;

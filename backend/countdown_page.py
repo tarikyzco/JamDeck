@@ -1019,7 +1019,7 @@ function cdBgStyle(cd){ return `--bg-dim:${cdBgDim(cd)/100};filter:brightness(${
 function cdLogoLay(cd,slot){
   const n=(v,d,lo,hi)=>{ v=Number(v); return isFinite(v)?Math.min(hi,Math.max(lo,v)):d; };
   const k="logo"+slot;
-  return { s:n(cd&&cd[k+"Size"],100,30,400), x:n(cd&&cd[k+"X"],0,-60,60), y:n(cd&&cd[k+"Y"],0,-10,90) };
+  return { s:n(cd&&cd[k+"Size"],100,30,1000), x:n(cd&&cd[k+"X"],0,-60,60), y:n(cd&&cd[k+"Y"],0,-10,90) };
 }
 function cdLogoStyle(cd,slot){
   const L=cdLogoLay(cd,slot), o={Left:"left center",Center:"center center",Right:"right center"}[slot];

@@ -51,7 +51,10 @@ await page.screenshot({ path: path.resolve(d, '../scratch/cd-logo-stage.png') })
 await page.evaluate(() => navigate('countdown')); await W(700);
 
 // sınırlar + sıfırla
-chk('sınır dışı değerler kırpılır', await page.evaluate(() => { const L = cdLogoLay({ logoLeftSize: 9999, logoLeftX: -999, logoLeftY: 'x' }, 'Left'); return L.s === 400 && L.x === -60 && L.y === 0; }));
+chk('sınır dışı değerler kırpılır', await page.evaluate(() => { const L = cdLogoLay({ logoLeftSize: 9999, logoLeftX: -999, logoLeftY: 'x' }, 'Left'); return L.s === 1000 && L.x === -60 && L.y === 0; }));
+// kaydırıcı üst sınırı %1000: organizatör logoyu sahnenin büyük kısmına yayabilir
+chk('boyut kaydırıcısı %1000 sunar ve logo 10 katına çıkar', await page.evaluate(async () => { const r = document.querySelector('[data-cdlogo-r="logoCenterSize"]'), im = () => document.querySelector('#cdPv [data-cdlogo="Center"]').getBoundingClientRect().height;
+  const set = v => { r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); }; set(100); const h1 = im(); set(1000); const h10 = im(), ok = r.max === '1000' && +r.value === 1000 && CONFIG.countdown.logoCenterSize === 1000 && Math.abs(h10 / h1 - 10) < 0.2; set(100); return ok; }));
 await page.click('[data-cdlogo-reset="logoLeft"]'); await W(500);
 s = await page.evaluate(() => ({ cfg: ['logoLeftSize', 'logoLeftX', 'logoLeftY'].map(k => CONFIG.countdown[k]), st: document.querySelector('#cdPv [data-cdlogo="Left"]').getAttribute('style') || '',
   dis: document.querySelector('[data-cdlogo-reset="logoLeft"]').disabled }));

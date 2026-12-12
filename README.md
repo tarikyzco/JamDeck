@@ -116,6 +116,8 @@ Telefonun bağlanabilmesi için oylama sunucusu çalışıyor ve internet adresi
 ## 🆕 v3.1.1
 - Oylama ekranındaki "Tek QR" etiketi dar sütunda kesiliyordu; kısaltıldı.
 - Rehber ve ekran görüntüleri tek QR ve tören sesiyle güncellendi.
+- Ödül töreninin açılışında jam logosu belirgin biçimde büyüdü; küçük logo dosyası da büyütülür.
+- Sayaç ekranında logo boyutu %1000'e kadar ayarlanabilir (önceden %400).
 
 ## 🆕 v3.1.0
 - **Tek QR.** Jüri, seyirci ve ekip için ayrı ayrı kod yok: herkes aynı QR'ı okutur, telefonda açılan menüden grubunu seçer. Kod, PIN ya da isim isteyen gruplar menüde kilit işaretiyle görünür. Tek grup açıksa menü atlanır. Gruba özel bağlantılar Oylama ekranında kopyalanabilir durur.

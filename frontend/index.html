@@ -1650,7 +1650,8 @@ html[data-mode="dark"] :is(#screen-ceremony,#screen-qr),html[data-mode="dark"] b
 .cer-intro .ci-t{min-width:0; display:grid; gap:2.2vh; justify-items:start}
 .cer-intro .ci-t>*{animation:cerUp .5s var(--ease) both}
 .cer-intro .ci-t>:nth-child(2){animation-delay:.12s} .cer-intro .ci-t>:nth-child(3){animation-delay:.22s} .cer-intro .ci-t>:nth-child(4){animation-delay:.34s}
-.cer-intro img{max-height:14vh; max-width:min(420px,40vw); object-fit:contain; display:block}
+/* logo salonun arkasından okunmalı: küçük dosya da büyütülür, oran --ar ile korunur */
+.cer-intro img{height:min(26vh, calc(min(760px,44vw) / var(--ar,1.7))); width:auto; max-width:none; display:block}
 .cer-intro h1{font:600 clamp(44px,min(11vh,6vw),140px)/1 var(--font-text); letter-spacing:-.02em; text-wrap:balance; overflow-wrap:anywhere}
 .cer-intro p{font:500 clamp(18px,3.2vh,38px)/1.25 var(--font-text); color:var(--ink-2); max-width:30ch}
 .cer-intro .hint{display:inline-flex; align-items:center; gap:14px; font:500 clamp(15px,2.2vh,24px)/1.2 var(--font-text); color:var(--ink)}
@@ -4606,7 +4607,7 @@ function cdBgStyle(cd){ return `--bg-dim:${cdBgDim(cd)/100};filter:brightness(${
 function cdLogoLay(cd,slot){
   const n=(v,d,lo,hi)=>{ v=Number(v); return isFinite(v)?Math.min(hi,Math.max(lo,v)):d; };
   const k="logo"+slot;
-  return { s:n(cd&&cd[k+"Size"],100,30,400), x:n(cd&&cd[k+"X"],0,-60,60), y:n(cd&&cd[k+"Y"],0,-10,90) };
+  return { s:n(cd&&cd[k+"Size"],100,30,1000), x:n(cd&&cd[k+"X"],0,-60,60), y:n(cd&&cd[k+"Y"],0,-10,90) };
 }
 function cdLogoStyle(cd,slot){
   const L=cdLogoLay(cd,slot), o={Left:"left center",Center:"center center",Right:"right center"}[slot];
@@ -4900,7 +4901,7 @@ function cdSlotHTML(key,labelKey,hintKey){
     ${hintKey?`<small data-t="${hintKey}">${t(hintKey)}</small>`:""}
     ${img?(()=>{ const s=key.slice(4), L=cdLogoLay(CONFIG.countdown,s);
       return `<div class="cd-slot-lay">
-        ${cdRangeRow("cd_clock_size","data-cdlogo-r",key+"Size",30,400,5,L.s,"%")}
+        ${cdRangeRow("cd_clock_size","data-cdlogo-r",key+"Size",30,1000,5,L.s,"%")}
         ${cdRangeRow("cd_clock_x","data-cdlogo-r",key+"X",-60,60,1,L.x,"")}
         ${cdRangeRow("cd_clock_y","data-cdlogo-r",key+"Y",-10,90,1,L.y,"")}
         <button type="button" class="btn btn-ghost btn-sm" data-cdlogo-reset="${key}"${(L.s===100&&!L.x&&!L.y)?" disabled":""}>${t("cd_bg_reset")}</button>
@@ -8774,7 +8775,7 @@ function cerRender(animate){
     stage.innerHTML=`<div class="cer-intro">
         <span class="num cer-depth" aria-hidden="true">${total}</span>
         <div class="ci-t">
-          ${logo?`<img src="${logo}" alt="">`:""}
+          ${logo?`<img src="${logo}" alt="" onload="this.style.setProperty('--ar',(this.naturalWidth/this.naturalHeight)||1.7)">`:""}
           <h1>${t("cer_intro_title")}</h1>
           <p>${escHtml(resFmt("cer_intro_depth",total))}</p>
           <span class="hint"><span class="pict">${icon("right")}</span>${t("cer_intro_hint")}</span>

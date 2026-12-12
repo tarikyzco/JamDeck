@@ -3411,8 +3411,10 @@ class JamDeckAPI:
         return {
             "countdown": cd,
             # theme: jam teması ("Tema: …" satırı; boşsa satır yok)
-            "jam": {"name": jam.get("name"), "logo": jam.get("logo"),
-                    "language": lang, "theme": jam_theme_text(jam)},
+            # ad / slogan Kurulum'dan gizlenebilir (showName / showTagline)
+            "jam": {"name": "" if jam.get("showName") is False else jam.get("name"), "logo": jam.get("logo"),
+                    "language": lang,
+                    "theme": "" if jam.get("showTagline") is False else jam_theme_text(jam)},
             # mode: arayüzün GERÇEK açık/koyu modu (sayfa artık zeminden tahmin etmez)
             "theme": {"colors": cfg.get("theme", {}).get("colors", {}),
                       "mode": resolve_ui_mode(cfg.get("theme"))},

@@ -322,7 +322,7 @@ for g in games: vs.set_current(g)   # telefon en son sahneye çıkan oyunu göst
 # kod panosu: birkaç kod kullanılmış görünsün
 for i, c in enumerate(list(vs.access["codes"].get("team", []))[:18]):
     if i in (0, 2, 3, 7, 8, 11, 14): vs.claim_access("team", "demo%d" % i, code=c["code"])
-print(json.dumps({"port": r["port"], "tok": r["group_tokens"]["audience"], "team": r["group_tokens"]["team"]}), flush=True)
+print(json.dumps({"port": r["port"], "tok": r["group_tokens"]["audience"], "team": r["board_tokens"]["team"]}), flush=True)
 sys.stdin.readline(); vs.stop()
 `;
 const dfile = path.join(tmpData, 'jd_shot_driver.py'); fs.writeFileSync(dfile, driver);

@@ -131,6 +131,10 @@ def main():
         text_select=False,
     )
     api.set_window(window)
+    try:    # ana pencere kapanınca ayrı sayaç penceresi de kapansın
+        window.events.closed += api._close_countdown_window
+    except Exception:
+        pass
     # gui="edgechromium" ZORUNLU: WebView2 yoksa pywebview sessizce eski IE/MSHTML
     # motoruna düşüp modern JS'i çalıştıramaz (siyah ekran / kilitlenme). edgechromium
     # zorlanınca WebView2 eksikse net hata verir (kurulum WebView2'yi zaten yükler).

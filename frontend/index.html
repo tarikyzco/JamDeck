@@ -2903,6 +2903,7 @@ function makeBridge(){
     },
     selectGamesFolder(){ return wait(250).then(()=>({path:"C:\\JamGames"})); },
     openGamesFolder(){ return Promise.resolve({ok:true}); },
+    openCountdownWindow(){ this.__cdWin=(this.__cdWin||0)+1; return wait(60).then(()=>({ok:true})); },
     startCountdownServer(){ return wait(250).then(()=>({ok:true,url:"http://192.168.1.42:8771/",transparentUrl:"http://192.168.1.42:8771/?transparent=1"})); },
     openCountdownPage(){ return Promise.resolve({ok:true}); },
     getAppInfo(){ return Promise.resolve({version:"2.0.0", frozen:false, repo:"tarikyzco/JamDeck"}); },
@@ -4440,6 +4441,7 @@ function renderCountdownSetup(){
       <div class="cd-pv" id="cdPv"></div>
       <p class="cd-pv-hint" data-t="cd_layout_hint">${t("cd_layout_hint")}</p>
       <button type="button" class="btn btn-primary btn-lg" id="cdOpenStage">${icon("expand")}<span id="cdOpenLbl">${cd.startAt?escHtml(t("cd_open_stage")):escHtml(t("cd_start_now").replace("{n}",cd.durationHours||48))}</span></button>
+      ${Bridge.openCountdownWindow?`<p class="cd-pv-hint" data-t="cd_win_hint">${t("cd_win_hint")}</p>`:""}
       <table class="t sik cd-when"><tbody>
         <tr><td data-t="cd_starts">${t("cd_starts")}</td><td class="r"><b id="cdWhenStart">${whenTxt(tm&&tm.start)}</b></td></tr>
         <tr><td data-t="cd_deadline">${t("cd_deadline")}</td><td class="r"><b id="cdWhenEnd">${whenTxt(tm&&tm.end)}</b></td></tr>
@@ -4586,7 +4588,12 @@ function renderCountdownSetup(){
       if(inp) inp.value=iso;
     }
     save();
-    navigate("countdownstage");
+    /* sahne AYRI pencerede açılır (ikinci ekrana sürüklenir, F11 ile o ekranda tam ekran); pencere açılamazsa uygulama içi sahne */
+    if(!Bridge.openCountdownWindow){ navigate("countdownstage"); return; }
+    const ob=$("#cdOpenStage"); if(ob) ob.disabled=true;
+    Promise.resolve(Bridge.saveConfig(CONFIG)).catch(()=>{}).then(()=>Bridge.openCountdownWindow())
+      .then(r=>{ if(!r||!r.ok) navigate("countdownstage"); }, ()=>navigate("countdownstage"))
+      .then(()=>{ const b=$("#cdOpenStage"); if(b) b.disabled=false; });
   };
   // yerel <-> LAN değişince sunucu açıksa yeni adresle yeniden başlat
   $("#cdLan").onchange=async e=>{ CONFIG.countdown.lan=e.target.checked; await save();
@@ -4663,6 +4670,7 @@ function makePyBridge(){
     openGamesFolder:   ()       => api.openGamesFolder(),
     savePng:           (dataUrl, name) => api.savePng(dataUrl, name),
     startCountdownServer: ()    => api.startCountdownServer(),
+    openCountdownWindow: ()     => api.openCountdownWindow(),
     openCountdownPage:    ()    => api.openCountdownPage(),
     getAppInfo:     ()      => api.getAppInfo(),
     checkUpdate:    ()      => api.checkUpdate(),

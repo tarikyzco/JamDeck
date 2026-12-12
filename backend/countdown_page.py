@@ -61,6 +61,15 @@ body.transparent{background:transparent}
 /* efekt yalnız sahne süsü: metnin arkasında, en fazla %35 */
 #fx{position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none; opacity:.35}
 body.transparent #cdBg{display:none !important}
+/* ayrı pencere (?win=…): fare oynayınca çıkan tam ekran düğmesi; fare durunca düğme ve imleç gizlenir */
+#fsBtn{position:fixed; right:18px; bottom:18px; z-index:5; width:48px; height:48px; display:grid; place-items:center; padding:0;
+  border-radius:6px; border:1.5px solid currentColor; background:var(--stage-bg); color:var(--stage-ink); cursor:pointer;
+  opacity:0; pointer-events:none; transition:opacity .25s}
+#fsBtn[hidden]{display:none}
+#fsBtn svg{width:22px; height:22px}
+#fsBtn:focus-visible{outline:3px solid currentColor; outline-offset:3px}
+body.fs-show #fsBtn{opacity:.92; pointer-events:auto}
+body.fs-idle{cursor:none}
 #frame{position:relative; z-index:1; width:100vw; height:100vh; animation:cdIn .4s ease-out both}
 @keyframes cdIn{from{opacity:0}}
 #frame .cd-stage{background:transparent}
@@ -273,6 +282,7 @@ body.transparent #cdBg{display:none !important}
 <div class="cd-bg" id="cdBg"></div>
 <canvas id="fx"></canvas>
 <div class="cd-frame" id="frame"></div>
+<button id="fsBtn" type="button" hidden title="F11" aria-label="F11"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 <script>
 const qs=new URLSearchParams(location.search);
 const TRANSPARENT=!!qs.get("transparent");
@@ -755,6 +765,22 @@ async function poll(){
     CFG=j; apply();
   }catch(e){ /* launcher kapalı olabilir; eldeki config ile saymaya devam */ }
 }
+/* Ayrı pencere (uygulama ?win=<anahtar> ile açar): F11 / çift tık / düğme → pencere BULUNDUĞU ekranda tam ekran.
+   İstek uygulamaya gider (pencereyi o yönetir); anahtar yoksa ya da yanlışsa sunucu reddeder. */
+const WIN=qs.get("win");
+if(WIN){
+  const fb=document.getElementById("fsBtn"); fb.hidden=false;
+  const act=a=>fetch("/win/"+a+"?k="+encodeURIComponent(WIN),{method:"POST"}).catch(()=>{});
+  let idleT=0;
+  const wake=()=>{ document.body.classList.add("fs-show"); document.body.classList.remove("fs-idle"); clearTimeout(idleT);
+    idleT=setTimeout(()=>{ document.body.classList.remove("fs-show"); document.body.classList.add("fs-idle"); },2500); };
+  document.addEventListener("mousemove",wake);
+  fb.addEventListener("click",e=>{ e.stopPropagation(); act("fullscreen"); });
+  document.addEventListener("dblclick",()=>act("fullscreen"));
+  document.addEventListener("keydown",e=>{
+    if(e.key==="F11"){ e.preventDefault(); act("fullscreen"); }
+    else if(e.key==="Escape") act("exitfullscreen"); });
+}
 poll();
 setInterval(poll,5000);
 setInterval(tick,250);
@@ -777,7 +803,7 @@ PAGE_CSP = page_csp(PAGE, frame_ancestors=None, style_attrs=True)
 
 
 
-def _make_handler(get_state):
+def _make_handler(get_state, on_action=None):
     class Handler(BaseHTTPRequestHandler):
         server_version = "JamDeck"   # sürüm sızdırma yok ("BaseHTTP/0.6 Python/3.x.y")
         sys_version = ""
@@ -822,6 +848,28 @@ def _make_handler(get_state):
             except (BrokenPipeError, ConnectionResetError):
                 pass
 
+        def do_POST(self):
+            """Ayrı sayaç penceresinin eylemleri (/win/fullscreen …). Yalnız uygulamanın pencereye
+            verdiği anahtarla; on_action anahtarı doğrular ve pencereyi yönetir."""
+            try:
+                path, _, query = self.path.partition("?")
+                key = ""
+                for part in query.split("&"):
+                    if part.startswith("k="):
+                        key = part[2:]
+                ok = False
+                if on_action and path.startswith("/win/") and key:
+                    try:
+                        ok = bool(on_action(path[5:], key))
+                    except Exception:
+                        ok = False
+                self.send_response(204 if ok else 403)
+                self.send_header("Content-Length", "0")
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+
         def do_HEAD(self):
             path = self.path.split("?", 1)[0]
             if path in ("/", "/index.html", "/config.json"):
@@ -832,7 +880,7 @@ def _make_handler(get_state):
     return Handler
 
 
-def start_countdown_server(get_state, port=DEFAULT_PORT, lan=False):
+def start_countdown_server(get_state, port=DEFAULT_PORT, lan=False, on_action=None):
     """Serve the countdown page on <port> (free port if busy).
 
     Varsayılan YALNIZ bu bilgisayar (127.0.0.1): aynı PC'deki tarayıcı/OBS için
@@ -846,9 +894,9 @@ def start_countdown_server(get_state, port=DEFAULT_PORT, lan=False):
     """
     host = "0.0.0.0" if lan else "127.0.0.1"
     try:
-        httpd = _ThreadingHTTPServer((host, port), _make_handler(get_state))
+        httpd = _ThreadingHTTPServer((host, port), _make_handler(get_state, on_action))
     except OSError:
-        httpd = _ThreadingHTTPServer((host, 0), _make_handler(get_state))
+        httpd = _ThreadingHTTPServer((host, 0), _make_handler(get_state, on_action))
     port = httpd.server_address[1]
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     return httpd, port

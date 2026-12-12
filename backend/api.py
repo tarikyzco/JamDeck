@@ -3437,7 +3437,8 @@ class JamDeckAPI:
             self.stopCountdownServer()
         if not getattr(self, "_cd_httpd", None):
             try:
-                self._cd_httpd, self._cd_port = start_countdown_server(self._countdown_state, lan=lan)
+                self._cd_httpd, self._cd_port = start_countdown_server(
+                    self._countdown_state, lan=lan, on_action=self._cd_win_action)
                 self._cd_lan = lan
             except Exception as e:
                 return {"ok": False, "error": str(e)}
@@ -3449,6 +3450,69 @@ class JamDeckAPI:
                 pass
         url = f"http://{ip}:{self._cd_port}/"
         return {"ok": True, "url": url, "transparentUrl": url + "?transparent=1", "lan": lan}
+
+    # ------------------------------------------------------------- ayrı sayaç penceresi
+    def openCountdownWindow(self):
+        """Sayaç sahnesini AYRI pencerede aç: organizatör ikinci ekrana sürükler, F11 (ya da fareyle
+        çıkan düğme) pencereyi bulunduğu ekranda tam ekran yapar. Pencere yerel sayaç sayfasını
+        gösterir; ayarlar oradan canlı yansır. Zaten açıksa öne getirilir."""
+        import secrets
+        import webview
+        r = self.startCountdownServer()
+        if not r.get("ok"):
+            return r
+        w = getattr(self, "_cd_window", None)
+        if w is not None:
+            try:
+                w.restore()
+                w.show()
+                return {"ok": True, "reused": True}
+            except Exception:
+                self._cd_window = None
+        self._cd_win_token = secrets.token_urlsafe(16)
+        self._cd_win_fs = False
+        try:
+            w = webview.create_window(
+                title="JamDeck — Sayaç",
+                url=f"http://127.0.0.1:{self._cd_port}/?win={self._cd_win_token}",
+                width=1280, height=720, min_size=(480, 270),
+                resizable=True, text_select=False, background_color="#0c0d11")
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+        self._cd_window = w
+        try:
+            w.events.closed += self._cd_win_closed
+        except Exception:
+            pass
+        return {"ok": True}
+
+    def _cd_win_closed(self, *a):
+        self._cd_window = None
+        self._cd_win_fs = False
+        self._cd_win_token = None
+
+    def _close_countdown_window(self, *a):
+        """Ana pencere kapanırken sayaç penceresi de kapansın (uygulama arkada asılı kalmasın)."""
+        w = getattr(self, "_cd_window", None)
+        self._cd_win_closed()
+        if w is not None:
+            try:
+                w.destroy()
+            except Exception:
+                pass
+
+    def _cd_win_action(self, name, token):
+        """Sayaç sayfasından gelen pencere eylemi. Anahtar yalnız bizim açtığımız pencerede var."""
+        import hmac
+        tok = getattr(self, "_cd_win_token", None)
+        w = getattr(self, "_cd_window", None)
+        if not tok or w is None or not hmac.compare_digest(str(token), tok):
+            return False
+        if name == "fullscreen" or (name == "exitfullscreen" and getattr(self, "_cd_win_fs", False)):
+            w.toggle_fullscreen()
+            self._cd_win_fs = not getattr(self, "_cd_win_fs", False)
+            return True
+        return name == "exitfullscreen"
 
     def stopCountdownServer(self):
         httpd = getattr(self, "_cd_httpd", None)

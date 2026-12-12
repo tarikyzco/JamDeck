@@ -1394,8 +1394,8 @@ class VotingServer:
 
     def reset_votes(self):
         """Wipe all collected votes (memory + votes.json) so the live counter /
-        results start fresh. The launched-game list and current game are kept (a
-        mid-session reset shouldn't blank out voters' active game). Credential
+        results start fresh. The current game is kept (a mid-session reset shouldn't
+        blank out voters' active game); other launched games leave the phone list. Credential
         seats (pin authorizations + code claims) are left intact (use 'Regenerate'
         for those), but open-access auto-admit seats AND name-list claims ARE freed so a fresh event
         starts with an empty audience (open seats are participation, not a key).
@@ -1405,6 +1405,12 @@ class VotingServer:
                 self._rotate_links_locked()
                 self.votes = []
                 self._vote_index = {}
+                # Arayüz sıfırlamada sunumu da baştan alır: provada sunulan oyunlar telefon oy
+                # listesinde kalırsa seyirci henüz görmediği oyunlara oy verebiliyordu. Yalnız
+                # şu an sunulan oyun (varsa) listede kalır.
+                cur = (self.current_game or {}).get("id")
+                self.launched_order = [g for g in self.launched_order if g == cur]
+                self.launched_games = {g: n for g, n in self.launched_games.items() if g == cur}
                 self._dirty = False
                 for gname, gcfg in self.config.get("groups", {}).items():
                     acc = gcfg.get("access", "open")

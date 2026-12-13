@@ -50,13 +50,16 @@ if ($LASTEXITCODE -ne 0) { Write-Error "pyinstaller basarisiz (exit $LASTEXITCOD
 if (-not (Test-Path "dist\JamDeck\JamDeck.exe")) {
     Write-Error "dist\JamDeck\JamDeck.exe uretilmedi"; exit 1
 }
+# paket sismesin: kullanilmayan kitapliklar iceri sizdiysa (JamDeck.spec _excludes) derleme durur
+python "tools\bundle_check.py" "dist\JamDeck"
+if ($LASTEXITCODE -ne 0) { Write-Error "paket denetimi basarisiz (tools\bundle_check.py)"; exit 1 }
 
 # 3) zip (kok klasor dahil) — guncelleyicinin indirdigi asset BU; her release'te sart
 if (-not (Test-Path "release")) { New-Item -ItemType Directory "release" | Out-Null }
 $zip = "release\JamDeck-v$ver-win64.zip"
 if (Test-Path $zip) { Remove-Item -Force $zip }
 # Compress-Archive buyuk klasorde takiliyor; Python zipfile ile paketle (kok "JamDeck/")
-python -c "import zipfile,os,sys; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED,compresslevel=6); [z.write(os.path.join(r,f), os.path.join('JamDeck', os.path.relpath(os.path.join(r,f),'dist/JamDeck'))) for r,_,fs in os.walk('dist/JamDeck') for f in fs]; z.close()" $zip
+python -c "import zipfile,os,sys; z=zipfile.ZipFile(sys.argv[1],'w',zipfile.ZIP_DEFLATED,compresslevel=9); [z.write(os.path.join(r,f), os.path.join('JamDeck', os.path.relpath(os.path.join(r,f),'dist/JamDeck'))) for r,_,fs in os.walk('dist/JamDeck') for f in fs]; z.close()" $zip
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path $zip)) { Write-Error "zip olusturulamadi"; exit 1 }
 Write-Host "Hazir: $zip" -ForegroundColor Green
 

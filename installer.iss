@@ -25,7 +25,7 @@ OutputBaseFilename=JamDeck-Setup-v{#MyAppVersion}
 SetupIconFile=JamDeck.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 UninstallDisplayName={#MyAppName}
-Compression=lzma2
+Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
 

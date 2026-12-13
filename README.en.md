@@ -4,14 +4,18 @@
 
 </div>
 
-<p align="center"><img src="JamDeck.png" width="400" alt="JamDeck"></p>
+<p align="center"><img src="JamDeck.png" width="240" alt="JamDeck"></p>
 
 # JamDeck
 
-**Run your game jam from one program.** JamDeck downloads and prepares the games
-from itch.io, presents them on stage one by one, lets the audience and the jury
-vote from their phones, reveals the results in a ceremony, and puts the jam
-countdown on the venue screen or the stream. Free, open source, for Windows.
+**Run your game jam from one laptop.** JamDeck imports the entries from itch.io,
+opens the games on stage one by one, collects votes from the audience and the jury
+on their phones, reveals the winners in a ceremony, and puts the jam countdown on
+the venue screen or the stream. Free, open source, for Windows.
+
+**[⬇️ Download JamDeck](https://github.com/tarikyzco/JamDeck/releases/latest)** · [Guide](JamDeck-Guide.html)
+
+<p align="center"><img src="docs/tanitim-en.gif" width="820" alt="JamDeck in five steps: itch.io import, stage presentation, phone voting, award ceremony and jam countdown"></p>
 
 > **[v3.1.1](https://github.com/tarikyzco/JamDeck/releases/tag/v3.1.1)** · Scale the countdown logo up to 1000% and move the clock lower without covering the progress bar. The [guide](JamDeck-Guide.html) now shows single-QR voting and ceremony audio with updated screenshots.
 

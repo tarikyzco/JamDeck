@@ -15,6 +15,8 @@ the venue screen or the stream. Free, open source, for Windows.
 
 **[⬇️ Download JamDeck](https://github.com/tarikyzco/JamDeck/releases/latest)** · [Guide](JamDeck-Guide.html)
 
+Developed by the **ACM Gazi** and **Ayazjam** team.
+
 <p align="center"><img src="docs/tanitim-en.gif" width="820" alt="JamDeck in five steps: itch.io import, stage presentation, phone voting, award ceremony and jam countdown"></p>
 
 > **[v3.1.1](https://github.com/tarikyzco/JamDeck/releases/tag/v3.1.1)** · Scale the countdown logo up to 1000% and move the clock lower without covering the progress bar. The [guide](JamDeck-Guide.html) now shows single-QR voting and ceremony audio with updated screenshots.

@@ -15,6 +15,8 @@ kazananları törenle açıklar ve jam sayacını mekan ekranına ya da yayına 
 
 **[⬇️ JamDeck'i indirin](https://github.com/tarikyzco/JamDeck/releases/latest)** · [Rehber](JamDeck-Guide.html)
 
+Bu uygulamayı **ACM Gazi** ve **Ayazjam** ekibi geliştirmiştir.
+
 <p align="center"><img src="docs/tanitim.gif" width="820" alt="JamDeck beş adımda: itch.io'dan indirme, sahnede sunum, telefondan oylama, ödül töreni ve jam sayacı"></p>
 
 > **[v3.1.1](https://github.com/tarikyzco/JamDeck/releases/tag/v3.1.1)** · Sayaç logosunu %1000’e kadar büyütebilir, süreyi ilerleme çubuğunu kapatmadan aşağı taşıyabilirsiniz. [Rehber](JamDeck-Guide.html) tek QR ile oylamayı ve tören sesini güncel ekran görüntüleriyle anlatıyor.

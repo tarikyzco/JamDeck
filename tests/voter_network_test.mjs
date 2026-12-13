@@ -108,10 +108,12 @@ try {
   await p.unroute('**/api/current**');
 
   // 5) telefon kilitlenip geri gelince bir sonraki turu beklemeden tazelenir
+  // önceden kurulmuş (kısa aralıklı) tur bir kez daha yoklar; ondan sonraki tur 60 sn'ye kurulur
+  const lastShort = p.waitForRequest(q => q.url().includes('/api/current'), { timeout: 12000 });
   await p.evaluate(() => { _pollMs = 60000; });
-  await p.waitForTimeout(5200);          // uzun aralıklı tur kurulsun
+  await lastShort; await p.waitForTimeout(150);
   await cmd('next');   // g5
-  await p.waitForTimeout(400);
+  await p.waitForTimeout(300);
   chk('uzun aralık: yeni oyun henüz gelmedi (ön koşul)', await p.evaluate(() => !games.some(g => g.id === 'g5')));
   t0 = Date.now();
   await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));

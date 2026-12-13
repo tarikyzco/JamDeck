@@ -19,16 +19,16 @@ Developed by the **ACM Gazi** and **Ayazjam** team.
 
 <p align="center"><img src="docs/tanitim-en.gif" width="820" alt="JamDeck in five steps: itch.io import, stage presentation, phone voting, award ceremony and jam countdown"></p>
 
-> **[v3.1.1](https://github.com/tarikyzco/JamDeck/releases/tag/v3.1.1)** · Scale the countdown logo up to 1000% and move the clock lower without covering the progress bar. The [guide](JamDeck-Guide.html) now shows single-QR voting and ceremony audio with updated screenshots.
+> **[v3.5.0](https://github.com/tarikyzco/JamDeck/releases/tag/v3.5.0)** · The installer is four times smaller (100 MB → 24 MB), and phone voting now recovers from short connection drops on venue Wi-Fi without making voters wait.
 
 ## ⬇️ Download
 
-**[Get the latest release →](https://github.com/tarikyzco/JamDeck/releases/latest)** · current version: **v3.1.1**
+**[Get the latest release →](https://github.com/tarikyzco/JamDeck/releases/latest)** · current version: **v3.5.0**
 
 | File | What for |
 |---|---|
-| [`JamDeck-Setup-v3.1.1.exe`](https://github.com/tarikyzco/JamDeck/releases/download/v3.1.1/JamDeck-Setup-v3.1.1.exe) | **Recommended.** Classic installer: Start menu and desktop shortcut, uninstaller. |
-| [`JamDeck-v3.1.1-win64.zip`](https://github.com/tarikyzco/JamDeck/releases/download/v3.1.1/JamDeck-v3.1.1-win64.zip) | Portable: unzip to a folder and run `JamDeck.exe`. |
+| [`JamDeck-Setup-v3.5.0.exe`](https://github.com/tarikyzco/JamDeck/releases/download/v3.5.0/JamDeck-Setup-v3.5.0.exe) | **Recommended.** Classic installer: Start menu and desktop shortcut, uninstaller. |
+| [`JamDeck-v3.5.0-win64.zip`](https://github.com/tarikyzco/JamDeck/releases/download/v3.5.0/JamDeck-v3.5.0-win64.zip) | Portable: unzip to a folder and run `JamDeck.exe`. |
 
 - **Requires:** Windows 10/11 (WebView2; preinstalled on Windows 11).
 - The app is unsigned, so Windows SmartScreen warns: **More info → Run anyway**.
@@ -117,6 +117,12 @@ The phone can connect while the voting server is running and its internet addres
 - 🌍 **7 languages:** Türkçe, English, Français, Deutsch, Español, Português, 日本語. App and phone pages.
 - 📋 **Submission guide:** a 1080×1920 poster to send to participants; click the text to edit it.
 - 🔄 **Automatic updates**, plus **Update from zip** for offline machines.
+
+## 🆕 v3.5.0
+- **Four times smaller install.** The installer went from 100 MB to 24 MB and the installed folder from 278 MB to 62 MB; the bundle used to carry libraries the app never uses. Download, install and update are shorter accordingly.
+- **Phone voting does not stall on short drops.** A request swallowed by the network is cancelled after 8 seconds and retried; an undelivered vote is resent at once and still counted exactly once.
+- The voting page refreshes immediately when the phone returns from lock or another app.
+- At code, PIN or name entry, a transient connection error is retried without showing it to the voter.
 
 ## 🆕 v3.1.1
 - The "One QR" label on the Voting screen was cut off in its narrow column; it is shorter now.

@@ -556,8 +556,16 @@ async function submitAccess(){
   try{
     const body={t:TOKEN,voter:voterId};
     if(access==='pin')body.pin=val;else if(access==='names')body.name=val;else body.code=val;
-    const resp=await fetch('/api/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-    const data=await resp.json();
+    // geçici kopmada (zaman aşımı / 502) seçmene hata göstermeden yeniden dene: istek idempotent
+    // (aynı cihaz aynı kodu/ismi yeniden gönderirse sunucu yine "ok" der)
+    let data=null;
+    for(let n=0;n<3&&!data;n++){
+      try{
+        const resp=await tfetch('/api/access',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)},NET_T);
+        if(resp.status>=500) throw new Error('http '+resp.status);
+        data=await resp.json();
+      }catch(e){ if(n===2) throw e; await new Promise(function(r){setTimeout(r,[600,1500][n]*(0.8+Math.random()*0.4));}); }
+    }
     if(data.ok){authed=true;document.getElementById('gate').dataset.mode='';renderGame();fetchCurrent();}
     else{err.textContent=accessErr(data.error);inp.setAttribute('aria-invalid','true');}
   }catch(e){err.textContent=S.err_conn;}
@@ -860,6 +868,20 @@ function renderGame(){
 // SONSUZ retry GÜVENLİDİR: 502/ağ hatası/rate olsa bile oy ASLA kaybolmaz
 // (cihaz bağlı kaldıkça). Bekleyen oylar localStorage'da → sayfa yenilense veya
 // bağlantı kopsa bile korunur ve eninde sonunda teslim edilir.
+// ===== AĞ DAYANIKLILIĞI =====
+// Salon Wi-Fi'si / mobil veri / tünel ara sıra bir isteği YUTAR: yanıt ne gelir ne hata verir.
+// Zaman aşımı olmadan o istek tarayıcının kendi sınırına (30-120 sn) kadar asılı kalır ve bu sürede
+// ne oy gönderilir ne ekran güncellenir → seçmen "bağlantı koptu" sanır. NET_T sonra istek iptal
+// edilir ve yeniden denenir (oy ve erişim istekleri idempotent: yeniden göndermek güvenli).
+let NET_T=8000;
+function tfetch(url,opts,ms){
+  opts=opts||{};
+  if(typeof AbortController==='undefined') return fetch(url,opts);
+  const ac=new AbortController();
+  setTimeout(function(){ try{ac.abort();}catch(e){} },ms);   // gövde okunurken de geçerli; biten istekte etkisiz
+  opts.signal=ac.signal;
+  return fetch(url,opts);
+}
 const OUTBOX_KEY='jamdeck_outbox_'+TOKEN;
 let outbox={};
 try{ outbox=JSON.parse(localStorage.getItem(OUTBOX_KEY)||'{}')||{}; }catch(e){ outbox={}; }
@@ -875,20 +897,20 @@ function reflectDelivery(){
 function enqueueVote(game_id,scores){
   saveVoted(game_id,scores);
   outbox[game_id]={scores:scores,ts:Date.now()};
-  saveOutbox(); _lostVote=false;
+  saveOutbox(); _lostVote=false; _quick=0;
   updateNav();
   setStatus(S.vote_sending||'gönderiliyor…','');
   flushOutbox();   // hemen dene
 }
-let _flushing=false;
+let _flushing=false, _quick=0, _quickT=null;
 async function flushOutbox(){
   if(_flushing||pendingCount()===0) return; _flushing=true;
   try{
     for(const gid of Object.keys(outbox)){
       const item=outbox[gid];
       try{
-        const resp=await fetch('/api/vote',{method:'POST',headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({t:TOKEN,game_id:gid,scores:item.scores,voter:voterId})});
+        const resp=await tfetch('/api/vote',{method:'POST',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({t:TOKEN,game_id:gid,scores:item.scores,voter:voterId})},NET_T);
         if(resp.status===200){ saveAcked(gid,item.scores); delete outbox[gid]; saveOutbox(); continue; }
         // KALICI ret (full/need_access/unknown_game…) → kuyruktan düş; sonsuz denenmesin
         let err=''; try{ err=(await resp.json()).error||''; }catch(e){}
@@ -903,17 +925,32 @@ async function flushOutbox(){
         // 429/5xx/diğer GEÇİCİ → bırak, sonraki turda yeniden denenir
       }catch(e){ /* ağ hatası / 502 → bırak, yeniden denenir */ }
     }
-  } finally { _flushing=false; reflectDelivery(); }
+  } finally { _flushing=false; reflectDelivery();
+    // ilk iki başarısızlıkta 3 sn'lik turu beklemeden hemen yeniden dene (kısa kopmalar fark edilmesin);
+    // sonrası 3 sn'lik arka plan turuna kalır → sunucu zorlanırken istek yağdırılmaz
+    if(pendingCount()===0){ _quick=0; }
+    else if(_quick<2){ clearTimeout(_quickT); _quickT=setTimeout(flushOutbox,[700,1500][_quick++]*(0.8+Math.random()*0.4)); }
+  }
 }
 // arka plan: bekleyen oy varsa başarılı olana dek her 3 sn'de bir yeniden dene
 setInterval(function(){ flushOutbox(); },3000);
 window.addEventListener('online',flushOutbox);   // ağ geri gelince hemen dene
-let _curEtag=null, _pollMs=__POLL_MS__;
+let _curEtag=null, _pollMs=__POLL_MS__, _polling=false, _pollAgain=false, _pollFail=0;
+// tek uçuş: aynı anda iki yoklama yanıtı ekranı yarıştırmasın; uçuş sırasında gelen istek, biten
+// yoklamanın hemen ardından bir kez daha çalıştırılır (ör. kod girildikten sonraki tazeleme)
 async function fetchCurrent(){
+  if(_polling){ _pollAgain=true; return; }
+  _polling=true;
+  try{ await fetchCurrentOnce(); }
+  finally{ _polling=false; if(_pollAgain){ _pollAgain=false; fetchCurrent(); } }
+}
+async function fetchCurrentOnce(){
   const dbg=document.getElementById('dbg');
   try{
-    const resp=await fetch('/api/current?t='+TOKEN+'&voter='+encodeURIComponent(voterId),
-      {cache:'no-store', headers:_curEtag?{'If-None-Match':_curEtag}:{}});
+    const resp=await tfetch('/api/current?t='+TOKEN+'&voter='+encodeURIComponent(voterId),
+      {cache:'no-store', headers:_curEtag?{'If-None-Match':_curEtag}:{}},NET_T);
+    if(resp.status>=500||resp.status===429) throw new Error('http '+resp.status);
+    _pollFail=0;
     _pollMs=+resp.headers.get('X-Poll-Ms')||_pollMs;   // sunucu kişi sayısına göre aralığı söyler (dinamik)
     if(resp.status===304) return;   // durum değişmedi → eldeki ekran aynen kalır (sunucu yükü ~sıfır)
     _curEtag=resp.headers.get('ETag')||_curEtag;
@@ -945,12 +982,22 @@ async function fetchCurrent(){
     if(dbg)dbg.textContent=S.status_label+': '+localGrpLabel(groupId,groupLabel)+' · '+(displayed()?displayed().name:S.none)+' · '+games.length;
     renderGame();
     if(flashOnRender){flashCard();window.scrollTo({top:0,behavior:'smooth'});showToast(S.vote_saved_new+(displayed()?displayed().name:''));}
-  }catch(e){if(dbg)dbg.textContent=S.status_label+': '+S.err_conn+' — '+e;}
+  }catch(e){_pollFail++;if(dbg)dbg.textContent=S.status_label+': '+S.err_conn+' — '+e;}
 }
 // DİNAMİK poll: sabit aralık yerine her seferinde sunucunun önerdiği (X-Poll-Ms) süre
 // kadar bekleyip tekrar sor. Az kişi → hızlı, çok kişi → seyrek (funnel yükü sabit kalır).
 // ±%20 rastgele: yüzlerce telefon aynı anda sunucuya yığılmasın (dalgalar dağılır)
-(function loopPoll(){ fetchCurrent().finally(function(){ setTimeout(loopPoll, _pollMs*(0.8+Math.random()*0.4)); }); })();
+// Başarısız yoklamadan sonra YALNIZ ilk deneme hızlıdır (~1,2 sn): tek kayıp istek sıradaki oyunun
+// telefona geç düşmesine yol açmaz. Üst üste hatada normal aralığa dönülür (zorlanan sunucuya yük binmez).
+function pollDelay(){ const d=_pollMs*(0.8+Math.random()*0.4); return _pollFail===1?Math.min(d,1200*(0.8+Math.random()*0.4)):d; }
+(function loopPoll(){ fetchCurrent().finally(function(){ setTimeout(loopPoll, pollDelay()); }); })();
+// Telefon kilitlenince / başka uygulamaya geçilince tarayıcı zamanlayıcıları dondurur. Geri dönüldüğünde
+// bir sonraki tur beklenmez: hemen yoklanır ve bekleyen oy gönderilir.
+let _lastWake=0;
+function wake(){ const n=Date.now(); if(n-_lastWake<1500) return; _lastWake=n; _quick=0; fetchCurrent(); flushOutbox(); }
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) wake(); });
+window.addEventListener('pageshow',function(e){ if(e.persisted) wake(); });
+window.addEventListener('online',wake);
 document.getElementById('prevBtn').addEventListener('click',function(){selectGameIndex(idx-1,false);window.scrollTo({top:0});});
 document.getElementById('nextStepBtn').addEventListener('click',function(){selectGameIndex(idx+1,false);});
 document.getElementById('gameSelect').addEventListener('change',function(){const n=parseInt(this.value,10);if(!isNaN(n))selectGameIndex(n,false);});

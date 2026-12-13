@@ -13,18 +13,16 @@ hazırlar, sahnede sırayla sunar, seyirciye ve jüriye telefondan oy verdirir,
 sonuçları törenle açıklar ve jam sayacını mekan ekranına ya da yayına koyar.
 Ücretsiz, açık kaynak, Windows için.
 
-> **Yeni: sahneden ayrılmadan, telefonunuzdan yönetin.** v3.0.0 ile organizatör
-> sunumu, oylamayı, ödül törenini ve sayacı kendi telefonundan yürütebilir.
-> Dizüstünün başında biri beklemek zorunda değil. [Ayrıntılar aşağıda.](#-telefondan-yönetim)
+> **[v3.1.1](https://github.com/tarikyzco/JamDeck/releases/tag/v3.1.1)** · Sayaç logosunu %1000’e kadar büyütebilir, süreyi ilerleme çubuğunu kapatmadan aşağı taşıyabilirsiniz. [Rehber](JamDeck-Guide.html) tek QR ile oylamayı ve tören sesini güncel ekran görüntüleriyle anlatıyor.
 
 ## ⬇️ İndir
 
-**[Son sürümü indirin →](../../releases/latest)** · güncel sürüm: **v3.1.1**
+**[Son sürümü indirin →](https://github.com/tarikyzco/JamDeck/releases/latest)** · güncel sürüm: **v3.1.1**
 
 | Dosya | Ne için |
 |---|---|
-| [`JamDeck-Setup-v3.1.1.exe`](../../releases/download/v3.1.1/JamDeck-Setup-v3.1.1.exe) | **Önerilen.** Klasik kurulum: Başlat menüsü ve masaüstü kısayolu, kaldırıcı. |
-| [`JamDeck-v3.1.1-win64.zip`](../../releases/download/v3.1.1/JamDeck-v3.1.1-win64.zip) | Taşınabilir: bir klasöre açın, `JamDeck.exe` çalıştırın. |
+| [`JamDeck-Setup-v3.1.1.exe`](https://github.com/tarikyzco/JamDeck/releases/download/v3.1.1/JamDeck-Setup-v3.1.1.exe) | **Önerilen.** Klasik kurulum: Başlat menüsü ve masaüstü kısayolu, kaldırıcı. |
+| [`JamDeck-v3.1.1-win64.zip`](https://github.com/tarikyzco/JamDeck/releases/download/v3.1.1/JamDeck-v3.1.1-win64.zip) | Taşınabilir: bir klasöre açın, `JamDeck.exe` çalıştırın. |
 
 - **Gereksinim:** Windows 10/11 (WebView2; Windows 11'de hazır gelir).
 - Uygulama imzasız olduğu için Windows SmartScreen uyarı verir: **Daha fazla bilgi → Yine de çalıştır**.

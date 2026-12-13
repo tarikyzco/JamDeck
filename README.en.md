@@ -13,19 +13,16 @@ from itch.io, presents them on stage one by one, lets the audience and the jury
 vote from their phones, reveals the results in a ceremony, and puts the jam
 countdown on the venue screen or the stream. Free, open source, for Windows.
 
-> **New: run it from your phone, without leaving the stage.** With v3.0.0 the
-> organizer can drive the presentations, the voting, the award ceremony and the
-> countdown from their own phone. Nobody has to stand by the laptop.
-> [Details below.](#-phone-control)
+> **[v3.1.1](https://github.com/tarikyzco/JamDeck/releases/tag/v3.1.1)** · Scale the countdown logo up to 1000% and move the clock lower without covering the progress bar. The [guide](JamDeck-Guide.html) now shows single-QR voting and ceremony audio with updated screenshots.
 
 ## ⬇️ Download
 
-**[Get the latest release →](../../releases/latest)** · current version: **v3.1.1**
+**[Get the latest release →](https://github.com/tarikyzco/JamDeck/releases/latest)** · current version: **v3.1.1**
 
 | File | What for |
 |---|---|
-| [`JamDeck-Setup-v3.1.1.exe`](../../releases/download/v3.1.1/JamDeck-Setup-v3.1.1.exe) | **Recommended.** Classic installer: Start menu and desktop shortcut, uninstaller. |
-| [`JamDeck-v3.1.1-win64.zip`](../../releases/download/v3.1.1/JamDeck-v3.1.1-win64.zip) | Portable: unzip to a folder and run `JamDeck.exe`. |
+| [`JamDeck-Setup-v3.1.1.exe`](https://github.com/tarikyzco/JamDeck/releases/download/v3.1.1/JamDeck-Setup-v3.1.1.exe) | **Recommended.** Classic installer: Start menu and desktop shortcut, uninstaller. |
+| [`JamDeck-v3.1.1-win64.zip`](https://github.com/tarikyzco/JamDeck/releases/download/v3.1.1/JamDeck-v3.1.1-win64.zip) | Portable: unzip to a folder and run `JamDeck.exe`. |
 
 - **Requires:** Windows 10/11 (WebView2; preinstalled on Windows 11).
 - The app is unsigned, so Windows SmartScreen warns: **More info → Run anyway**.
